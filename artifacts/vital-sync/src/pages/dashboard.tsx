@@ -1,36 +1,72 @@
-import { useGetStats, useGetTodayMission, useCompleteMission, getGetStatsQueryKey, getGetTodayMissionQueryKey, getGetProfileQueryKey } from "@workspace/api-client-react";
+import {
+  useGetStats, useGetTodayMission, useCompleteMission,
+  useGetDailyReward, useClaimDailyReward,
+  getGetStatsQueryKey, getGetTodayMissionQueryKey, getGetProfileQueryKey, getGetDailyRewardQueryKey
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Flame, Shield, Target, Zap, ChevronRight, CheckCircle2 } from "lucide-react";
+import { Flame, Shield, Target, Zap, ChevronRight, CheckCircle2, Star, Award, Gift, X } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
+function cn(...classes: (string | undefined | null | false)[]) {
+  return classes.filter(Boolean).join(" ");
+}
+
 export function DashboardPage() {
   const { data: stats, isLoading: statsLoading } = useGetStats();
   const { data: mission, isLoading: missionLoading } = useGetTodayMission();
+  const { data: dailyReward } = useGetDailyReward();
   const completeMission = useCompleteMission();
+  const claimReward = useClaimDailyReward();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  const [showBriefing, setShowBriefing] = useState(false);
+  const [promotionData, setPromotionData] = useState<{ identity: string } | null>(null);
   const [isAnimatingXP, setIsAnimatingXP] = useState(false);
 
-  const handleCompleteMission = () => {
+  const handleMissionClick = () => {
+    if (!mission || mission.completed) return;
+    setShowBriefing(true);
+  };
+
+  const handleAcceptMission = () => {
     if (!mission) return;
+    setShowBriefing(false);
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
         setIsAnimatingXP(true);
         setTimeout(() => setIsAnimatingXP(false), 2000);
-        
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
-        
+
+        if (result.promoted && result.newIdentity) {
+          setPromotionData({ identity: result.newIdentity });
+          setTimeout(() => setPromotionData(null), 4000);
+        } else {
+          toast({
+            title: "Mission Accomplished!",
+            description: `+${result.xpEarned} XP Earned. Discipline Score: ${result.newDisciplineScore}`,
+            className: "border-primary bg-primary/10 text-primary",
+          });
+        }
+      }
+    });
+  };
+
+  const handleClaimReward = () => {
+    claimReward.mutate({}, {
+      onSuccess: (reward) => {
+        queryClient.invalidateQueries({ queryKey: getGetDailyRewardQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
         toast({
-          title: "Mission Accomplished!",
-          description: `+${result.xpEarned} XP Earned. ${result.leveledUp ? 'LEVEL UP!' : ''}`,
-          variant: "default",
+          title: reward.crateType ? `${reward.crateType} Acquired!` : "Daily Reward Claimed!",
+          description: `+${reward.xpBonus} XP added to your profile.`,
           className: "border-primary bg-primary/10 text-primary",
         });
       }
@@ -38,12 +74,102 @@ export function DashboardPage() {
   };
 
   return (
-    <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6 animate-in fade-in duration-500">
-      <header className="flex justify-between items-end mb-8 pt-4">
+    <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6 animate-in fade-in duration-500 pb-24">
+
+      {/* PROMOTION OVERLAY */}
+      {promotionData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 animate-in fade-in duration-300">
+          <div className="text-center space-y-6 animate-in zoom-in-50 duration-500">
+            <div className="text-xs uppercase tracking-[0.4em] text-primary font-bold mb-2">Vital Sync Command</div>
+            <div className="text-5xl md:text-7xl font-black uppercase tracking-tight text-white drop-shadow-[0_0_60px_rgba(0,255,0,0.4)]">
+              PROMOTION<br />GRANTED
+            </div>
+            <div className="w-32 h-1 bg-primary mx-auto shadow-[0_0_20px_rgba(0,255,0,0.8)]" />
+            <div className="text-2xl md:text-3xl font-bold uppercase tracking-widest text-primary">
+              NEW IDENTITY: {promotionData.identity}
+            </div>
+            <div className="text-sm text-muted-foreground uppercase tracking-widest animate-pulse">Updating records...</div>
+          </div>
+        </div>
+      )}
+
+      {/* MISSION BRIEFING MODAL */}
+      {showBriefing && mission && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-4 animate-in fade-in duration-200">
+          <div className="bg-card border border-primary/40 rounded-3xl p-8 max-w-lg w-full shadow-[0_0_60px_rgba(0,255,0,0.08)] animate-in slide-in-from-bottom-8 duration-300">
+            <div className="flex justify-between items-start mb-6">
+              <div>
+                <div className="text-[10px] uppercase tracking-[0.3em] text-primary font-bold mb-1">Vital Sync Command</div>
+                <h2 className="text-2xl font-black uppercase tracking-tight">Mission Briefing</h2>
+              </div>
+              <button onClick={() => setShowBriefing(false)} className="text-muted-foreground hover:text-white transition-colors p-1">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="border-t border-border pt-6 mb-6 space-y-4">
+              <p className="text-muted-foreground italic">Operative,</p>
+              <p className="text-white leading-relaxed">
+                {(mission as any).briefing || mission.description}
+              </p>
+              <div className="bg-background/60 border border-primary/20 rounded-xl p-4 mt-4">
+                <div className="text-xs uppercase tracking-widest text-muted-foreground mb-1">Mission Reward</div>
+                <div className="flex items-center gap-2 text-primary font-bold text-lg">
+                  <Zap className="w-5 h-5" /> +{mission.xpReward} XP
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <Button
+                onClick={handleAcceptMission}
+                disabled={completeMission.isPending}
+                className="flex-1 h-12 bg-primary text-black font-bold uppercase tracking-wider hover:bg-primary/90 hover:shadow-[0_0_20px_rgba(0,255,0,0.4)] transition-all"
+              >
+                {completeMission.isPending ? "Executing..." : "Accept Mission"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setShowBriefing(false)}
+                className="h-12 px-6 border-border font-bold uppercase tracking-wider"
+              >
+                Stand Down
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DAILY REWARD BANNER */}
+      {dailyReward?.canClaim && (
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-center justify-between gap-4 animate-in slide-in-from-top-4 duration-500">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <Gift className="w-5 h-5 text-amber-400" />
+            </div>
+            <div>
+              <div className="text-sm font-bold uppercase tracking-wider text-amber-400">
+                Daily Reward Available — Day {dailyReward.loginDay}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {dailyReward.crateType ? `${dailyReward.crateType} incoming` : `+${dailyReward.xpBonus} XP waiting`}
+              </div>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            onClick={handleClaimReward}
+            disabled={claimReward.isPending}
+            className="shrink-0 bg-amber-500 text-black font-bold uppercase tracking-wider hover:bg-amber-400 transition-all text-xs h-9"
+          >
+            Claim +{dailyReward.xpBonus} XP
+          </Button>
+        </div>
+      )}
+
+      <header className="flex justify-between items-end pt-4">
         <div>
-          <h1 className="text-3xl font-black uppercase tracking-tight text-white flex items-center gap-2">
-            Status Report
-          </h1>
+          <h1 className="text-3xl font-black uppercase tracking-tight text-white">Status Report</h1>
           <p className="text-muted-foreground uppercase text-sm font-bold tracking-wider mt-1">Ready for action</p>
         </div>
       </header>
@@ -53,44 +179,91 @@ export function DashboardPage() {
           {[1,2,3,4].map(i => <Skeleton key={i} className="h-28 rounded-2xl" />)}
         </div>
       ) : stats ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-card p-4 rounded-2xl border border-card-border flex flex-col justify-between">
-            <div className="flex items-center gap-2 text-muted-foreground mb-2">
-              <Zap className="w-4 h-4 text-primary" />
-              <span className="text-xs uppercase font-bold tracking-wider">Level {stats.level}</span>
+        <div className="space-y-4">
+          {/* OPERATIVE IDENTITY — full width */}
+          <div className="bg-card border border-primary/30 p-5 rounded-2xl shadow-[0_0_30px_rgba(0,255,0,0.04)]">
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-bold mb-1">Identity</div>
+                <div className="text-3xl font-black uppercase tracking-tight text-primary drop-shadow-[0_0_20px_rgba(0,255,0,0.4)]">
+                  {stats.identityName}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-[10px] uppercase tracking-widest text-muted-foreground">Next</div>
+                <div className="text-sm font-bold text-white mt-0.5">{stats.nextIdentityName ?? "MAXIMUM"}</div>
+              </div>
             </div>
-            <div>
-              <div className="text-2xl font-black">{stats.rank}</div>
-              <div className="text-xs text-primary font-bold mt-1 uppercase">{stats.levelName}</div>
-            </div>
-          </div>
-          
-          <div className="bg-card p-4 rounded-2xl border border-card-border flex flex-col justify-between relative overflow-hidden group">
-            <div className="absolute inset-0 bg-orange-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-            <div className="flex items-center gap-2 text-muted-foreground mb-2 relative z-10">
-              <Flame className="w-4 h-4 text-orange-500" />
-              <span className="text-xs uppercase font-bold tracking-wider">Streak</span>
-            </div>
-            <div className="relative z-10">
-              <div className="text-3xl font-black text-orange-500">{stats.streak} <span className="text-lg text-muted-foreground">Days</span></div>
+            <Progress
+              value={stats.identityProgress}
+              className="h-2.5 bg-secondary"
+              indicatorClassName="bg-primary shadow-[0_0_10px_rgba(0,255,0,0.5)]"
+            />
+            <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground mt-2">
+              <span>{stats.identityProgress}% to promotion</span>
+              {stats.nextIdentityName && <span>→ {stats.nextIdentityName}</span>}
             </div>
           </div>
 
-          <div className="bg-card p-4 rounded-2xl border border-card-border flex flex-col justify-between col-span-2">
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-xs uppercase font-bold tracking-wider text-muted-foreground">XP Progression</span>
-              <span className={cn("text-xs font-bold text-primary transition-all", isAnimatingXP && "text-lg drop-shadow-[0_0_10px_rgba(0,255,0,0.8)] scale-110")}>
-                {stats.xp} / {stats.xp + stats.xpToNextLevel}
-              </span>
+          {/* STAT CARDS ROW */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {/* Discipline Score */}
+            <div className="bg-card p-4 rounded-2xl border border-amber-500/20 flex flex-col justify-between relative overflow-hidden group col-span-2 md:col-span-1">
+              <div className="absolute inset-0 bg-amber-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div className="flex items-center gap-2 text-muted-foreground mb-2 relative z-10">
+                <Award className="w-4 h-4 text-amber-400" />
+                <span className="text-xs uppercase font-bold tracking-wider">Discipline</span>
+              </div>
+              <div className="relative z-10">
+                <div className="text-2xl font-black text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.4)]">{stats.disciplineScore}</div>
+                <div className="text-[9px] text-amber-400/60 font-bold uppercase tracking-widest mt-1">Never Resets</div>
+              </div>
             </div>
-            <Progress value={stats.xpProgress} className="h-3 bg-secondary" indicatorClassName="bg-primary shadow-[0_0_10px_rgba(0,255,0,0.5)]" />
-            <div className="text-right text-[10px] uppercase tracking-widest text-muted-foreground mt-2">
-              {stats.xpToNextLevel} XP to Next Level
+
+            {/* Streak */}
+            <div className="bg-card p-4 rounded-2xl border border-card-border flex flex-col justify-between relative overflow-hidden group">
+              <div className="absolute inset-0 bg-orange-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div className="flex items-center gap-2 text-muted-foreground mb-2 relative z-10">
+                <Flame className="w-4 h-4 text-orange-500" />
+                <span className="text-xs uppercase font-bold tracking-wider">Streak</span>
+              </div>
+              <div className="relative z-10">
+                <div className="text-3xl font-black text-orange-500">{stats.streak} <span className="text-lg text-muted-foreground">Days</span></div>
+              </div>
+            </div>
+
+            {/* Level/Rank */}
+            <div className="bg-card p-4 rounded-2xl border border-card-border flex flex-col justify-between">
+              <div className="flex items-center gap-2 text-muted-foreground mb-2">
+                <Shield className="w-4 h-4 text-primary" />
+                <span className="text-xs uppercase font-bold tracking-wider">Rank</span>
+              </div>
+              <div>
+                <div className="text-xl font-black">{stats.rank}</div>
+                <div className="text-xs text-primary font-bold mt-1 uppercase">Lv.{stats.level}</div>
+              </div>
+            </div>
+
+            {/* XP */}
+            <div className="bg-card p-4 rounded-2xl border border-card-border flex flex-col justify-between">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-xs uppercase font-bold tracking-wider text-muted-foreground flex items-center gap-1">
+                  <Zap className="w-3.5 h-3.5 text-primary" /> XP
+                </span>
+                <span className={cn("text-xs font-bold text-primary transition-all", isAnimatingXP && "text-base drop-shadow-[0_0_10px_rgba(0,255,0,0.8)] scale-110")}>
+                  {stats.xp}
+                </span>
+              </div>
+              <Progress value={stats.xpProgress} className="h-2 bg-secondary" indicatorClassName="bg-primary shadow-[0_0_8px_rgba(0,255,0,0.5)]" />
+              <div className="text-right text-[9px] uppercase tracking-widest text-muted-foreground mt-1.5">
+                {stats.xpToNextLevel} to next level
+              </div>
             </div>
           </div>
         </div>
       ) : null}
 
+      {/* TODAY'S MISSION */}
       <div className="mt-8">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
@@ -108,27 +281,25 @@ export function DashboardPage() {
             <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
               <Shield className="w-32 h-32 text-primary" />
             </div>
-            
             <div className="relative z-10">
               <div className="inline-flex items-center justify-center px-3 py-1 rounded-full border border-primary/50 bg-primary/20 text-primary text-xs font-bold uppercase tracking-wider mb-4">
                 {mission.category} • +{mission.xpReward} XP
               </div>
-              
               <h3 className="text-2xl md:text-3xl font-black uppercase leading-tight mb-2">{mission.title}</h3>
               <p className="text-muted-foreground mb-8 max-w-lg">{mission.description}</p>
-              
+
               {mission.completed ? (
                 <div className="inline-flex items-center px-6 py-3 rounded-xl bg-primary/20 text-primary border border-primary/50 font-bold uppercase tracking-wider">
                   <CheckCircle2 className="w-5 h-5 mr-2" /> Mission Accomplished
                 </div>
               ) : (
-                <Button 
-                  size="lg" 
-                  onClick={handleCompleteMission}
+                <Button
+                  size="lg"
+                  onClick={handleMissionClick}
                   disabled={completeMission.isPending}
                   className="w-full sm:w-auto h-14 px-8 text-base font-bold bg-primary text-black hover:bg-primary/90 hover:shadow-[0_0_20px_rgba(0,255,0,0.4)] transition-all uppercase tracking-wider rounded-xl"
                 >
-                  {completeMission.isPending ? "Transmitting..." : "Complete Mission"}
+                  {completeMission.isPending ? "Executing..." : "Complete Mission"}
                 </Button>
               )}
             </div>
@@ -141,9 +312,4 @@ export function DashboardPage() {
       </div>
     </div>
   );
-}
-
-// Needed local CN utility since I imported it
-function cn(...classes: (string | undefined | null | false)[]) {
-  return classes.filter(Boolean).join(" ");
 }

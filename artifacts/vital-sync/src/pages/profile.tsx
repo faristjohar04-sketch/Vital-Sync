@@ -1,13 +1,72 @@
-import { useGetProfile, useGetStats } from "@workspace/api-client-react";
+import { useGetProfile, useGetBadges } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Zap, Flame, Target, Dumbbell, Utensils, Award } from "lucide-react";
+import { Shield, Zap, Flame, Target, Dumbbell, Utensils, Award, Lock, Trophy, Star } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { Link } from "wouter";
+
+const IDENTITY_COLORS: Record<string, string> = {
+  Civilian: "from-zinc-600 to-zinc-700",
+  Cadet: "from-green-900 to-green-800",
+  Operative: "from-green-700 to-green-600",
+  Warrior: "from-green-600 to-emerald-500",
+  Spartan: "from-emerald-500 to-green-400",
+  Champion: "from-yellow-500 to-amber-400",
+};
+
+const IDENTITY_GLOW: Record<string, string> = {
+  Civilian: "",
+  Cadet: "shadow-[0_0_20px_rgba(0,255,0,0.15)]",
+  Operative: "shadow-[0_0_30px_rgba(0,255,0,0.25)]",
+  Warrior: "shadow-[0_0_40px_rgba(0,255,0,0.35)]",
+  Spartan: "shadow-[0_0_50px_rgba(0,255,0,0.45)]",
+  Champion: "shadow-[0_0_60px_rgba(251,191,36,0.6)]",
+};
+
+const BADGE_ICON_MAP: Record<string, React.ReactNode> = {
+  target: <Target className="w-5 h-5" />,
+  flame: <Flame className="w-5 h-5" />,
+  zap: <Zap className="w-5 h-5" />,
+  shield: <Shield className="w-5 h-5" />,
+  dumbbell: <Dumbbell className="w-5 h-5" />,
+  droplets: <Zap className="w-5 h-5" />,
+  skull: <Award className="w-5 h-5" />,
+  award: <Award className="w-5 h-5" />,
+  moon: <Star className="w-5 h-5" />,
+  swords: <Shield className="w-5 h-5" />,
+  trophy: <Trophy className="w-5 h-5" />,
+  activity: <Dumbbell className="w-5 h-5" />,
+  flag: <Target className="w-5 h-5" />,
+  "trending-up": <Zap className="w-5 h-5" />,
+};
+
+function AvatarSilhouette({ identity }: { identity: string }) {
+  const gradient = IDENTITY_COLORS[identity] ?? IDENTITY_COLORS["Civilian"];
+  const glow = IDENTITY_GLOW[identity] ?? "";
+  const rings = identity === "Champion" ? 3 : identity === "Spartan" ? 2 : identity === "Warrior" ? 2 : 1;
+
+  return (
+    <div className="relative w-32 h-32 flex items-center justify-center shrink-0">
+      {rings >= 3 && (
+        <div className={`absolute inset-0 rounded-full bg-gradient-to-br ${gradient} opacity-20 scale-125`} />
+      )}
+      {rings >= 2 && (
+        <div className={`absolute inset-0 rounded-full bg-gradient-to-br ${gradient} opacity-30 scale-110`} />
+      )}
+      <div className={`w-32 h-32 rounded-full bg-gradient-to-br ${gradient} border-4 border-current flex items-center justify-center ${glow} relative z-10`}
+        style={{ borderColor: identity === "Champion" ? "#f59e0b" : identity === "Civilian" ? "#52525b" : "#22c55e" }}>
+        <span className="text-4xl font-black uppercase text-white/90 select-none">
+          {identity === "Champion" ? "★" : identity === "Spartan" ? "Ψ" : identity === "Warrior" ? "⚔" : identity === "Operative" ? "◈" : identity === "Cadet" ? "▲" : "○"}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export function ProfilePage() {
   const { data: profile, isLoading: profileLoading } = useGetProfile();
-  const { data: stats, isLoading: statsLoading } = useGetStats();
+  const { data: badges, isLoading: badgesLoading } = useGetBadges();
 
-  const isLoading = profileLoading || statsLoading;
+  const identityName = profile?.identityName ?? "Civilian";
 
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500 pb-24">
@@ -17,31 +76,27 @@ export function ProfilePage() {
         </h1>
       </header>
 
-      {isLoading ? (
+      {profileLoading ? (
         <div className="space-y-6">
           <Skeleton className="h-48 rounded-3xl" />
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[1,2,3,4].map(i => <Skeleton key={i} className="h-32 rounded-2xl" />)}
           </div>
         </div>
-      ) : profile && stats ? (
+      ) : profile ? (
         <>
+          {/* PROFILE HERO */}
           <div className="bg-card border border-primary/30 p-6 md:p-10 rounded-3xl relative overflow-hidden shadow-[0_0_40px_rgba(0,255,0,0.05)]">
             <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[80px] rounded-full pointer-events-none" />
-            
             <div className="flex flex-col md:flex-row gap-8 items-center md:items-start relative z-10">
-              <div className="w-32 h-32 rounded-full border-4 border-primary bg-background flex items-center justify-center shadow-[0_0_30px_rgba(0,255,0,0.2)] shrink-0">
-                <span className="text-5xl font-black text-primary uppercase">{profile.name.substring(0,2)}</span>
-              </div>
-              
+              <AvatarSilhouette identity={identityName} />
               <div className="flex-1 text-center md:text-left space-y-4 w-full">
                 <div>
                   <h2 className="text-3xl font-black uppercase tracking-tight text-white">{profile.name}</h2>
                   <div className="text-primary font-bold tracking-widest uppercase text-sm mt-1 flex items-center justify-center md:justify-start gap-2">
-                    <Award className="w-4 h-4" /> {profile.rank}
+                    <Award className="w-4 h-4" /> {profile.rank}{profile.rank !== identityName ? ` · ${identityName}` : ""}
                   </div>
                 </div>
-
                 <div className="bg-background/50 border border-border p-4 rounded-xl space-y-2 max-w-md mx-auto md:mx-0">
                   <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider">
                     <span className="text-muted-foreground">Level {profile.level}</span>
@@ -52,57 +107,110 @@ export function ProfilePage() {
                     Next Level: {profile.xpToNextLevel} XP needed
                   </div>
                 </div>
+                {/* Identity progress */}
+                <div className="bg-background/50 border border-border p-4 rounded-xl space-y-2 max-w-md mx-auto md:mx-0">
+                  <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider">
+                    <span className="text-muted-foreground">Identity Progress</span>
+                    <span className="text-primary">{profile.identityProgress}%</span>
+                  </div>
+                  <Progress value={profile.identityProgress} className="h-2 bg-secondary" indicatorClassName="bg-primary/80 shadow-[0_0_8px_rgba(0,255,0,0.4)]" />
+                  {profile.nextIdentityName && (
+                    <div className="text-right text-[10px] text-muted-foreground uppercase tracking-widest">
+                      → {profile.nextIdentityName}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-card border border-card-border p-5 rounded-2xl hover:border-primary/50 transition-colors group">
-              <Flame className="w-8 h-8 text-orange-500 mb-3 group-hover:scale-110 transition-transform" />
-              <div className="text-3xl font-black text-white">{profile.streak}</div>
-              <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Current Streak</div>
-              <div className="text-xs text-orange-500/70 mt-2 font-bold uppercase">Best: {profile.bestStreak}</div>
+          {/* DISCIPLINE SCORE — Featured */}
+          <div className="bg-card border border-amber-500/30 p-6 rounded-2xl flex items-center justify-between shadow-[0_0_30px_rgba(251,191,36,0.05)]">
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <Award className="w-5 h-5 text-amber-400" />
+                <span className="text-xs uppercase font-bold tracking-widest text-amber-400/80">Discipline Score</span>
+              </div>
+              <div className="text-5xl font-black text-amber-400 drop-shadow-[0_0_20px_rgba(251,191,36,0.4)]">
+                {profile.disciplineScore}
+              </div>
+              <div className="text-xs text-muted-foreground uppercase tracking-widest mt-2">Permanent — Never Resets</div>
             </div>
-
-            <div className="bg-card border border-card-border p-5 rounded-2xl hover:border-primary/50 transition-colors group">
-              <Target className="w-8 h-8 text-primary mb-3 group-hover:scale-110 transition-transform" />
-              <div className="text-3xl font-black text-white">{profile.completedMissions}</div>
-              <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Missions Done</div>
-            </div>
-
-            <div className="bg-card border border-card-border p-5 rounded-2xl hover:border-primary/50 transition-colors group">
-              <Shield className="w-8 h-8 text-blue-500 mb-3 group-hover:scale-110 transition-transform" />
-              <div className="text-3xl font-black text-white">{profile.completedChallenges}</div>
-              <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Challenges Won</div>
-            </div>
-
-            <div className="bg-card border border-card-border p-5 rounded-2xl hover:border-primary/50 transition-colors group">
-              <Zap className="w-8 h-8 text-yellow-400 mb-3 group-hover:scale-110 transition-transform" />
-              <div className="text-3xl font-black text-white">{stats.totalMissions}</div>
-              <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Total Actions</div>
+            <div className="text-right text-muted-foreground text-sm space-y-1 hidden md:block">
+              <div className="text-xs uppercase tracking-wider">Score Formula</div>
+              <div className="text-[11px]">Streaks · Missions · Workouts</div>
+              <div className="text-[11px]">Meals · Challenges</div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-             <div className="bg-card border border-card-border p-6 rounded-2xl flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <Utensils className="w-5 h-5 text-primary" />
-                    <h3 className="font-bold uppercase tracking-wider text-sm text-muted-foreground">Meals Tracked</h3>
-                  </div>
-                  <div className="text-2xl font-black text-white">{stats.mealsToday} Today</div>
+          {/* LIFETIME STATS */}
+          <div>
+            <h2 className="text-lg font-black uppercase tracking-tight mb-4 flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-primary" /> Lifetime Statistics
+            </h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[
+                { icon: <Zap className="w-7 h-7 text-primary" />, value: profile.xp, label: "Total XP" },
+                { icon: <Target className="w-7 h-7 text-primary" />, value: profile.completedMissions, label: "Missions Completed" },
+                { icon: <Shield className="w-7 h-7 text-blue-400" />, value: profile.completedChallenges, label: "Challenges Won" },
+                { icon: <Dumbbell className="w-7 h-7 text-green-400" />, value: profile.totalWorkoutsLogged, label: "Workouts Logged" },
+                { icon: <Utensils className="w-7 h-7 text-yellow-400" />, value: profile.totalMealsLogged, label: "Meals Logged" },
+                { icon: <Flame className="w-7 h-7 text-orange-500" />, value: profile.longestStreak, label: "Longest Streak" },
+                { icon: <Flame className="w-7 h-7 text-orange-400" />, value: profile.streak, label: "Current Streak", sub: `Best: ${profile.bestStreak}` },
+                { icon: <Award className="w-7 h-7 text-amber-400" />, value: profile.disciplineScore, label: "Discipline Score" },
+              ].map((stat, i) => (
+                <div key={i} className="bg-card border border-card-border p-5 rounded-2xl hover:border-primary/40 transition-colors group">
+                  <div className="mb-3 group-hover:scale-110 transition-transform w-fit">{stat.icon}</div>
+                  <div className="text-2xl font-black text-white">{stat.value}</div>
+                  <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">{stat.label}</div>
+                  {(stat as any).sub && <div className="text-xs text-primary/60 mt-1 font-bold uppercase">{(stat as any).sub}</div>}
                 </div>
-             </div>
+              ))}
+            </div>
+          </div>
 
-             <div className="bg-card border border-card-border p-6 rounded-2xl flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <Dumbbell className="w-5 h-5 text-primary" />
-                    <h3 className="font-bold uppercase tracking-wider text-sm text-muted-foreground">Workouts</h3>
+          {/* BADGE CABINET */}
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
+                <Star className="w-5 h-5 text-primary" /> Badge Cabinet
+              </h2>
+              <Link href="/badges" className="text-xs uppercase font-bold text-muted-foreground hover:text-primary transition-colors">
+                View All →
+              </Link>
+            </div>
+
+            {badgesLoading ? (
+              <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
+                {[1,2,3,4,5].map(i => <Skeleton key={i} className="h-24 rounded-2xl" />)}
+              </div>
+            ) : badges && badges.length > 0 ? (
+              <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
+                {badges.slice(0, 10).map((badge) => (
+                  <div
+                    key={badge.id}
+                    title={badge.description}
+                    className={`p-4 rounded-2xl border flex flex-col items-center text-center gap-2 transition-all ${
+                      badge.unlocked
+                        ? "bg-primary/10 border-primary/30 shadow-[0_0_15px_rgba(0,255,0,0.05)]"
+                        : "bg-card border-card-border opacity-40"
+                    }`}
+                  >
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${badge.unlocked ? "bg-primary/20 text-primary" : "bg-secondary text-muted-foreground relative"}`}>
+                      {BADGE_ICON_MAP[badge.icon] ?? <Award className="w-5 h-5" />}
+                      {!badge.unlocked && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-background/70 rounded-xl">
+                          <Lock className="w-3 h-3 text-muted-foreground" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="text-[10px] font-bold uppercase tracking-wide leading-tight text-center">
+                      {badge.name}
+                    </div>
                   </div>
-                  <div className="text-2xl font-black text-white">{stats.workoutsThisWeek} This Week</div>
-                </div>
-             </div>
+                ))}
+              </div>
+            ) : null}
           </div>
         </>
       ) : null}

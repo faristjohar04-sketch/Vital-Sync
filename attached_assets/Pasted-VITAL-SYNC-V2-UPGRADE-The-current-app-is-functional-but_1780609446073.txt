@@ -1,0 +1,301 @@
+VITAL SYNC V2 UPGRADE
+
+The current app is functional but feels like a fitness tracker with gamification layered on top.
+
+I want Vital Sync to feel like users are progressing through a real-world fitness and discipline RPG.
+
+Focus on retention, identity transformation, progression, and daily engagement.
+
+DO NOT redesign the entire app.
+
+Keep the current dark military/futuristic theme.
+
+Improve the existing system with the following features:
+
+⸻
+
+1. OPERATIVE IDENTITY SYSTEM
+
+Replace generic levels with identity progression.
+
+Progression:
+
+Level 1-4 = Civilian
+
+Level 5-9 = Cadet
+
+Level 10-19 = Operative
+
+Level 20-34 = Warrior
+
+Level 35-49 = Spartan
+
+Level 50+ = Champion
+
+Display:
+
+* Current Identity
+* Next Identity
+* Progress toward promotion
+
+Add promotion animations.
+
+When promoted, show:
+
+PROMOTION GRANTED
+
+NEW RANK: WARRIOR
+
+⸻
+
+2. DISCIPLINE SCORE
+
+Create a permanent score.
+
+Formula based on:
+
+* Streaks
+* Missions completed
+* Workouts logged
+* Meals logged
+* Challenge completion
+
+Display:
+
+DISCIPLINE SCORE
+
+1275
+
+This score never resets.
+
+⸻
+
+3. DAILY REWARDS
+
+Add reward system.
+
+Day 1 = 50 XP
+
+Day 2 = 75 XP
+
+Day 3 = 100 XP
+
+Day 7 = Supply Crate
+
+Day 14 = Tactical Crate
+
+Day 30 = Legendary Crate
+
+Visual reward opening animations.
+
+⸻
+
+4. MISSION BRIEFING
+
+Before daily missions, show:
+
+MISSION BRIEFING
+
+Operative,
+Today’s objective is to maintain nutritional discipline.
+Log all meals before 2300 hours.
+
+Reward:
++50 XP
+
+Make missions feel important.
+
+⸻
+
+5. MISSION FAILURE SYSTEM
+
+Missing missions should matter.
+
+Do NOT remove all XP.
+
+Instead:
+
+* Streak resets
+* Discipline score reduced slightly
+* Warning appears
+
+Example:
+
+MISSION FAILED
+
+Consistency is earned daily.
+
+Return tomorrow.
+
+⸻
+
+6. BOSS BATTLES
+
+Replace some challenges with boss battles.
+
+Examples:
+
+BOSS BATTLE:
+SUGAR DEMON
+
+Objective:
+7 days without processed sugar
+
+Reward:
+500 XP
+
+Badge:
+Sugar Slayer
+
+⸻
+
+BOSS BATTLE:
+IRON WILL
+
+Objective:
+Wake before 6 AM for 7 days
+
+Reward:
+750 XP
+
+Badge:
+Iron Will
+
+⸻
+
+7. BADGE COLLECTION
+
+Create achievement system.
+
+Examples:
+
+First Mission
+
+7 Day Streak
+
+30 Day Streak
+
+100 Workouts
+
+Protein Master
+
+Hydration King
+
+Sugar Slayer
+
+Iron Will
+
+Display badge cabinet in profile.
+
+⸻
+
+8. AVATAR EVOLUTION
+
+Create a simple operative silhouette.
+
+Every major level unlock changes.
+
+Civilian -> Cadet -> Operative -> Warrior -> Spartan -> Champion
+
+Visual progression should make users feel transformed.
+
+⸻
+
+9. VIPER AI UPGRADE
+
+Improve Viper personality.
+
+Current personality:
+
+Military-style accountability coach.
+
+Examples:
+
+“Mission incomplete. What obstacle prevented execution?”
+
+“Excuses detected. Identify the real problem.”
+
+“Small actions win wars. Complete one task immediately.”
+
+“Report status, operative.”
+
+Avoid generic motivational quotes.
+
+Act like a commander.
+
+⸻
+
+10. LIFETIME STATISTICS
+
+Profile should show:
+
+Total XP Earned
+
+Missions Completed
+
+Challenges Completed
+
+Boss Battles Defeated
+
+Workouts Logged
+
+Meals Logged
+
+Longest Streak
+
+Current Rank
+
+Discipline Score
+
+⸻
+
+11. LANDING PAGE IMPROVEMENT
+
+Replace headline with:
+
+COMPLETE TODAY’S MISSION.
+BECOME UNRECOGNIZABLE IN 30 DAYS.
+
+Subheadline:
+
+Vital Sync turns discipline, fitness, nutrition, and consistency into a game you actually want to win.
+
+Show immediately:
+
+Current Rank
+
+XP
+
+Streak
+
+Mission Example
+
+Promotion Example
+
+Users must understand the progression loop within 5 seconds.
+
+⸻
+
+12. CORE LOOP
+
+Everything must reinforce:
+
+Receive Mission
+
+Complete Mission
+
+Earn XP
+
+Increase Discipline Score
+
+Maintain Streak
+
+Unlock Rank
+
+Defeat Boss Battles
+
+Become Stronger
+
+Return Tomorrow
+
+This progression loop is the foundation of Vital Sync.

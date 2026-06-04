@@ -1,31 +1,39 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Target, Zap, Activity, Flame, Shield, TrendingUp } from "lucide-react";
+import { Target, Zap, Flame, Shield, ChevronRight, Award, Skull, Star } from "lucide-react";
+
+const LOOP_STEPS = [
+  { icon: Target, label: "Receive Mission" },
+  { icon: Zap, label: "Complete It" },
+  { icon: Star, label: "Earn XP" },
+  { icon: Flame, label: "Build Streak" },
+  { icon: Shield, label: "Rank Up" },
+];
 
 export function LandingPage() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-background relative overflow-hidden text-center">
-      {/* Noise overlay */}
+    <div className="min-h-screen flex flex-col items-center p-6 bg-background relative overflow-hidden text-center">
       <div className="fixed inset-0 pointer-events-none opacity-20 mix-blend-overlay bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
-      
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/20 blur-[120px] rounded-full pointer-events-none" />
+      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-primary/15 blur-[140px] rounded-full pointer-events-none" />
 
-      <div className="max-w-3xl z-10 relative space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000">
+      <div className="max-w-3xl z-10 relative space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 pt-16">
         <div className="inline-flex items-center justify-center px-4 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-sm font-semibold tracking-widest uppercase mb-4 shadow-[0_0_20px_rgba(0,255,0,0.2)]">
           <Zap className="w-4 h-4 mr-2" />
-          Elite Performance Tracking
+          Elite Performance System
         </div>
-        
-        <h1 className="text-5xl md:text-7xl font-black tracking-tight text-white leading-tight uppercase font-sans">
-          Level Up Your Fitness.<br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary/80 to-primary/50 drop-shadow-[0_0_30px_rgba(0,255,0,0.5)]">Build Discipline Daily.</span>
+
+        <h1 className="text-5xl md:text-7xl font-black tracking-tight text-white leading-tight uppercase">
+          Complete Today's Mission.<br />
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary/80 to-primary/50 drop-shadow-[0_0_30px_rgba(0,255,0,0.5)]">
+            Become Unrecognizable<br />in 30 Days.
+          </span>
         </h1>
-        
+
         <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto font-light">
-          A ruthless daily mission system that turns fitness and discipline into a game you actually want to play. Earn XP, rank up, dominate.
+          Vital Sync turns discipline, fitness, nutrition, and consistency into a game you actually want to win.
         </p>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-8">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
           <Link href="/signup">
             <Button size="lg" className="w-full sm:w-auto h-16 px-10 text-lg font-bold bg-primary text-black hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(0,255,0,0.4)] transition-all uppercase tracking-wider rounded-xl">
               Start Your Mission
@@ -38,23 +46,58 @@ export function LandingPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-6 pt-16">
-          {[
-            { icon: Target, title: "Daily Missions", desc: "Complete objectives to earn XP" },
-            { icon: Flame, title: "Ruthless Streaks", desc: "Keep the momentum alive" },
-            { icon: Activity, title: "Workout Logging", desc: "Track sets, reps, and PRs" },
-            { icon: Shield, title: "Elite Challenges", desc: "30-day hardcore programs" },
-            { icon: TrendingUp, title: "Rank Progression", desc: "Climb the leaderboards" },
-            { icon: Zap, title: "AI Coach VIPER", desc: "Intense accountability" },
-          ].map((feature, i) => (
-            <div key={i} className="flex flex-col items-center text-center p-6 rounded-2xl bg-card border border-card-border hover:border-primary/50 transition-colors group">
-              <div className="w-12 h-12 rounded-xl bg-background border border-border flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-primary/10 transition-all">
-                <feature.icon className="w-6 h-6 text-primary" />
+        {/* CORE LOOP */}
+        <div className="pt-12">
+          <div className="text-xs uppercase tracking-[0.3em] text-primary font-bold mb-6">The Core Loop</div>
+          <div className="flex items-center justify-center gap-1 flex-wrap">
+            {LOOP_STEPS.map((step, i) => (
+              <div key={i} className="flex items-center gap-1">
+                <div className="flex flex-col items-center gap-2 p-3 rounded-xl bg-card border border-card-border hover:border-primary/50 transition-colors min-w-[80px]">
+                  <div className="w-9 h-9 rounded-lg bg-background border border-border flex items-center justify-center">
+                    <step.icon className="w-4 h-4 text-primary" />
+                  </div>
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-center leading-tight">{step.label}</span>
+                </div>
+                {i < LOOP_STEPS.length - 1 && (
+                  <ChevronRight className="w-4 h-4 text-primary/40 shrink-0" />
+                )}
               </div>
-              <h3 className="font-bold text-lg text-white mb-2">{feature.title}</h3>
-              <p className="text-sm text-muted-foreground">{feature.desc}</p>
+            ))}
+          </div>
+        </div>
+
+        {/* FEATURES */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-6">
+          {[
+            { icon: Target, title: "Daily Missions", desc: "Military-style daily directives that earn XP" },
+            { icon: Award, title: "Discipline Score", desc: "A permanent score that never resets" },
+            { icon: Skull, title: "Boss Battles", desc: "7-day elite challenges. Defeat the enemy within." },
+            { icon: Star, title: "Badge System", desc: "Earn badges that prove your discipline" },
+          ].map((feature, i) => (
+            <div key={i} className="flex flex-col items-center text-center p-5 rounded-2xl bg-card border border-card-border hover:border-primary/50 transition-colors group">
+              <div className="w-11 h-11 rounded-xl bg-background border border-border flex items-center justify-center mb-3 group-hover:scale-110 group-hover:bg-primary/10 transition-all">
+                <feature.icon className="w-5 h-5 text-primary" />
+              </div>
+              <h3 className="font-bold text-sm text-white mb-1">{feature.title}</h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">{feature.desc}</p>
             </div>
           ))}
+        </div>
+
+        {/* IDENTITY PREVIEW */}
+        <div className="pt-8 pb-16">
+          <div className="text-xs uppercase tracking-[0.3em] text-primary font-bold mb-4">Identity Progression</div>
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            {["Civilian", "Cadet", "Operative", "Warrior", "Spartan", "Champion"].map((rank, i) => (
+              <div key={rank} className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider border transition-all ${
+                i === 0 ? "bg-zinc-800 border-zinc-600 text-zinc-400" :
+                i === 5 ? "bg-amber-500/20 border-amber-500/40 text-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.2)]" :
+                "bg-primary/10 border-primary/30 text-primary"
+              }`}>
+                {rank}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

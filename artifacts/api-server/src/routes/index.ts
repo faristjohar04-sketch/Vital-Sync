@@ -7,6 +7,9 @@ import mealsRouter from "./meals";
 import workoutsRouter from "./workouts";
 import coachRouter from "./coach";
 import challengesRouter from "./challenges";
+import badgesRouter from "./badges";
+import bossBattlesRouter from "./boss-battles";
+import dailyRewardRouter from "./daily-reward";
 
 const router: IRouter = Router();
 
@@ -18,5 +21,8 @@ router.use(mealsRouter);
 router.use(workoutsRouter);
 router.use(coachRouter);
 router.use(challengesRouter);
+router.use(badgesRouter);
+router.use(bossBattlesRouter);
+router.use(dailyRewardRouter);
 
 export default router;

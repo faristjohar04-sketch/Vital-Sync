@@ -1,28 +1,23 @@
 openapi: 3.1.0
 info:
   title: Api
-  version: 0.1.0
-  description: Vital Sync API
+  version: 0.2.0
+  description: Vital Sync V2 API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
   - name: profile
-    description: User profile and stats
   - name: missions
-    description: Daily missions
   - name: meals
-    description: Meal tracking
   - name: workouts
-    description: Workout tracking
   - name: coach
-    description: AI coach chat
   - name: challenges
-    description: 30-day challenges
   - name: stats
-    description: Dashboard stats
+  - name: badges
+  - name: boss-battles
+  - name: daily-reward
 
 paths:
   /healthz:
@@ -318,6 +313,98 @@ paths:
               schema:
                 $ref: "#/components/schemas/ChallengeDetail"
 
+  /badges:
+    get:
+      operationId: getBadges
+      tags: [badges]
+      summary: Get all badges (earned and locked)
+      responses:
+        "200":
+          description: List of badges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Badge"
+
+  /boss-battles:
+    get:
+      operationId: getBossBattles
+      tags: [boss-battles]
+      summary: Get all boss battles
+      responses:
+        "200":
+          description: List of boss battles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BossBattle"
+
+  /boss-battles/{bossId}/start:
+    post:
+      operationId: startBossBattle
+      tags: [boss-battles]
+      summary: Start a boss battle
+      parameters:
+        - name: bossId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Boss battle started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BossBattle"
+
+  /boss-battles/{bossId}/check-in:
+    post:
+      operationId: checkInBossBattle
+      tags: [boss-battles]
+      summary: Daily check-in for active boss battle
+      parameters:
+        - name: bossId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Check-in recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BossBattle"
+
+  /daily-reward:
+    get:
+      operationId: getDailyReward
+      tags: [daily-reward]
+      summary: Get today's daily reward status
+      responses:
+        "200":
+          description: Daily reward info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyReward"
+    post:
+      operationId: claimDailyReward
+      tags: [daily-reward]
+      summary: Claim today's daily reward
+      responses:
+        "200":
+          description: Reward claimed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyReward"
+
 components:
   schemas:
     HealthStatus:
@@ -325,12 +412,11 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
     Profile:
       type: object
-      required: [id, name, email, xp, level, rank, streak, bestStreak, completedMissions, completedChallenges]
+      required: [id, name, email, xp, level, rank, streak, bestStreak, completedMissions, completedChallenges, disciplineScore, identityName, nextIdentityName, identityProgress, totalWorkoutsLogged, totalMealsLogged, longestStreak]
       properties:
         id:
           type: integer
@@ -346,13 +432,27 @@ components:
           type: string
         rank:
           type: string
+        identityName:
+          type: string
+        nextIdentityName:
+          type: ["string", "null"]
+        identityProgress:
+          type: integer
         streak:
           type: integer
         bestStreak:
           type: integer
+        longestStreak:
+          type: integer
         completedMissions:
           type: integer
         completedChallenges:
+          type: integer
+        disciplineScore:
+          type: integer
+        totalWorkoutsLogged:
+          type: integer
+        totalMealsLogged:
           type: integer
         xpToNextLevel:
           type: integer
@@ -369,7 +469,7 @@ components:
 
     Stats:
       type: object
-      required: [xp, level, streak, rank, todayCompleted, totalMissions, mealsToday, workoutsThisWeek, xpToday, levelName, xpToNextLevel, xpProgress]
+      required: [xp, level, streak, rank, todayCompleted, totalMissions, mealsToday, workoutsThisWeek, xpToday, levelName, xpToNextLevel, xpProgress, disciplineScore, identityName, nextIdentityName, identityProgress]
       properties:
         xp:
           type: integer
@@ -381,6 +481,12 @@ components:
           type: integer
         rank:
           type: string
+        identityName:
+          type: string
+        nextIdentityName:
+          type: ["string", "null"]
+        identityProgress:
+          type: integer
         todayCompleted:
           type: boolean
         totalMissions:
@@ -395,6 +501,8 @@ components:
           type: integer
         xpProgress:
           type: integer
+        disciplineScore:
+          type: integer
 
     Mission:
       type: object
@@ -405,6 +513,8 @@ components:
         title:
           type: string
         description:
+          type: string
+        briefing:
           type: string
         xpReward:
           type: integer
@@ -417,7 +527,7 @@ components:
 
     MissionResult:
       type: object
-      required: [mission, xpEarned, newXp, newLevel, leveledUp]
+      required: [mission, xpEarned, newXp, newLevel, leveledUp, newDisciplineScore, promoted, newIdentity]
       properties:
         mission:
           $ref: "#/components/schemas/Mission"
@@ -429,6 +539,12 @@ components:
           type: integer
         leveledUp:
           type: boolean
+        newDisciplineScore:
+          type: integer
+        promoted:
+          type: boolean
+        newIdentity:
+          type: ["string", "null"]
 
     Meal:
       type: object
@@ -564,3 +680,64 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ChallengeDay"
+
+    Badge:
+      type: object
+      required: [id, name, description, icon, unlocked]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        unlocked:
+          type: boolean
+        unlockedAt:
+          type: ["string", "null"]
+
+    BossBattle:
+      type: object
+      required: [id, title, description, objective, xpReward, badgeName, durationDays, enrolled, completedDays, status]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        objective:
+          type: string
+        xpReward:
+          type: integer
+        badgeName:
+          type: string
+        durationDays:
+          type: integer
+        enrolled:
+          type: boolean
+        completedDays:
+          type: integer
+        status:
+          type: string
+        lastCheckIn:
+          type: ["string", "null"]
+
+    DailyReward:
+      type: object
+      required: [loginDay, xpBonus, crateType, claimed, canClaim]
+      properties:
+        loginDay:
+          type: integer
+        xpBonus:
+          type: integer
+        crateType:
+          type: ["string", "null"]
+        claimed:
+          type: boolean
+        canClaim:
+          type: boolean
+        streak:
+          type: integer

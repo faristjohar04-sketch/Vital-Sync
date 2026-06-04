@@ -15,6 +15,7 @@ import { MealsPage } from "@/pages/meals";
 import { WorkoutsPage } from "@/pages/workouts";
 import { CoachPage } from "@/pages/coach";
 import { ProfilePage } from "@/pages/profile";
+import { BadgesPage } from "@/pages/badges";
 
 const queryClient = new QueryClient();
 
@@ -33,6 +34,7 @@ function Router() {
         <Route path="/workouts" component={WorkoutsPage} />
         <Route path="/coach" component={CoachPage} />
         <Route path="/profile" component={ProfilePage} />
+        <Route path="/badges" component={BadgesPage} />
         <Route component={NotFound} />
       </Switch>
     </Layout>

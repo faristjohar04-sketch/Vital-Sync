@@ -11,8 +11,12 @@ export const profileTable = pgTable("profile", {
   rank: text("rank").notNull().default("Civilian"),
   streak: integer("streak").notNull().default(0),
   bestStreak: integer("best_streak").notNull().default(0),
+  longestStreak: integer("longest_streak").notNull().default(0),
   completedMissions: integer("completed_missions").notNull().default(0),
   completedChallenges: integer("completed_challenges").notNull().default(0),
+  disciplineScore: integer("discipline_score").notNull().default(0),
+  totalWorkoutsLogged: integer("total_workouts_logged").notNull().default(0),
+  totalMealsLogged: integer("total_meals_logged").notNull().default(0),
   lastMissionDate: text("last_mission_date"),
   createdAt: timestamp("created_at").defaultNow(),
 });

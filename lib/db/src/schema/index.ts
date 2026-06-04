@@ -4,3 +4,6 @@ export * from "./meals";
 export * from "./workouts";
 export * from "./challenges";
 export * from "./coach";
+export * from "./badges";
+export * from "./boss-battles";
+export * from "./daily-reward";
