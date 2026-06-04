@@ -1,0 +1,182 @@
+Create a new web app from scratch called Vital Sync.
+
+Vital Sync is a gamified fitness and discipline app. It should feel like a mix between MyFitnessPal and Duolingo. The purpose is to help users build consistency through daily missions, XP, streaks, levels, ranks, meal tracking, workout tracking, and an AI-style coach.
+
+Core positioning:
+Vital Sync is the Duolingo of fitness and discipline.
+
+Main goal:
+Make users return every day.
+
+Build the app with a clean, modern, mobile-first design.
+
+Pages needed:
+
+1. Landing Page
+    Create a strong landing page with:
+
+* Hero headline: “Level Up Your Fitness. Build Discipline Daily.”
+* Subheadline: “Vital Sync turns fitness, meals, and habits into daily missions, XP, streaks, and progress.”
+* CTA button: “Start Your Mission”
+* Feature sections for XP, streaks, daily missions, meal tracking, workout tracking, and AI coach
+* Dark premium fitness style
+
+2. Sign Up / Login Page
+    Create simple authentication screens:
+
+* Name
+* Email
+* Password
+* Login
+* Sign up
+
+If backend auth is not available yet, create local mock authentication for now.
+
+3. Dashboard
+    Create a home dashboard showing:
+
+* Today’s Mission
+* Current Streak
+* Total XP
+* Current Level
+* Current Rank
+* Progress to next level
+* Daily completion progress
+* Button: “Complete Mission”
+
+4. Daily Mission System
+    Create daily missions such as:
+
+* Walk 8,000 steps
+* Drink 2.5L water
+* Complete 100 pushups
+* No sugar today
+* Log all meals
+* Train for 30 minutes
+* Sleep before 11 PM
+
+Allow users to complete today’s mission and earn +50 XP.
+
+5. XP System
+    Add XP rewards:
+
+* Complete daily mission: +50 XP
+* Log meal: +10 XP
+* Complete workout: +25 XP
+* Hit water goal: +10 XP
+* Complete full day: +100 XP
+
+6. Level System
+    Create levels based on XP:
+
+* Level 1: Rookie
+* Level 5: Disciplined
+* Level 10: Warrior
+* Level 20: Elite
+* Level 50: Champion
+
+Show progress toward the next level.
+
+7. Rank System
+    Create ranks:
+
+* Civilian
+* Cadet
+* Fighter
+* Warrior
+* Spartan
+* Champion
+
+Ranks should upgrade based on XP, streaks, and completed missions.
+
+8. 30-Day Challenge Page
+    Create four challenge paths:
+
+* Fat Loss
+* Muscle Gain
+* Discipline
+* Fighter Conditioning
+
+Each path should show 30 days of missions.
+Users can select a path and mark days as complete.
+
+9. Meal Tracking Page
+    Create a simple meal logger with:
+
+* Meal name
+* Calories
+* Protein
+* Carbs
+* Fat
+* Notes
+* Save meal button
+
+When a meal is saved, reward +10 XP.
+
+10. Workout Tracking Page
+    Create a workout logger with:
+
+* Workout name
+* Duration
+* Type
+* Notes
+* Complete workout button
+
+When a workout is completed, reward +25 XP.
+
+11. AI Coach Page
+    Create a chat-style AI coach page.
+
+For now, if no API is connected, use mock responses.
+
+Coach personality:
+“You are Vital Sync AI. You are a direct, disciplined fitness and accountability coach. You give short, practical, no-excuse advice. You help users complete today’s mission, stay consistent, eat better, train harder, and build discipline.”
+
+Example responses:
+
+* “Do the first 5 minutes. Momentum comes after action.”
+* “You don’t need motivation. You need to complete today’s mission.”
+* “Small win first. Log your meal, drink water, then train.”
+* “Missing once is a mistake. Missing twice is a habit.”
+
+12. Profile Page
+    Create a profile page showing:
+
+* User name
+* Total XP
+* Current streak
+* Best streak
+* Current level
+* Current rank
+* Completed challenges
+* Saved meals
+* Completed workouts
+
+13. Navigation
+    Add mobile-friendly navigation:
+
+* Dashboard
+* Challenges
+* Meals
+* Workouts
+* AI Coach
+* Profile
+
+Design style:
+
+* Dark mode
+* Premium fitness feel
+* Clean cards
+* Progress bars
+* XP badges
+* Streak flame icon
+* Strong CTA buttons
+* Mobile-first responsive layout
+
+Important:
+Do not make the app complicated.
+Focus on the core loop:
+Daily mission → complete action → earn XP → build streak → level up → return tomorrow.
+
+Use clean code and structure.
+Make the app functional even with mock data.

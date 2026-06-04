@@ -1,0 +1,22 @@
+import { pgTable, serial, text, integer, timestamp } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const profileTable = pgTable("profile", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().default("Warrior"),
+  email: text("email").notNull().default("warrior@vitalsync.app"),
+  xp: integer("xp").notNull().default(0),
+  level: integer("level").notNull().default(1),
+  rank: text("rank").notNull().default("Civilian"),
+  streak: integer("streak").notNull().default(0),
+  bestStreak: integer("best_streak").notNull().default(0),
+  completedMissions: integer("completed_missions").notNull().default(0),
+  completedChallenges: integer("completed_challenges").notNull().default(0),
+  lastMissionDate: text("last_mission_date"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertProfileSchema = createInsertSchema(profileTable).omit({ id: true, createdAt: true });
+export type InsertProfile = z.infer<typeof insertProfileSchema>;
+export type Profile = typeof profileTable.$inferSelect;

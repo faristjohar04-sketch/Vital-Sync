@@ -1,22 +1,35 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Vital Sync API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: profile
+    description: User profile and stats
+  - name: missions
+    description: Daily missions
+  - name: meals
+    description: Meal tracking
+  - name: workouts
+    description: Workout tracking
+  - name: coach
+    description: AI coach chat
+  - name: challenges
+    description: 30-day challenges
+  - name: stats
+    description: Dashboard stats
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +37,287 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+    patch:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Get dashboard stats summary
+      responses:
+        "200":
+          description: Stats summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+
+  /missions:
+    get:
+      operationId: getMissions
+      tags: [missions]
+      summary: Get all missions
+      responses:
+        "200":
+          description: List of missions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Mission"
+
+  /missions/today:
+    get:
+      operationId: getTodayMission
+      tags: [missions]
+      summary: Get today's active mission
+      responses:
+        "200":
+          description: Today's mission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Mission"
+
+  /missions/{missionId}/complete:
+    post:
+      operationId: completeMission
+      tags: [missions]
+      summary: Complete a mission and earn XP
+      parameters:
+        - name: missionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Mission completed, XP awarded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MissionResult"
+
+  /meals:
+    get:
+      operationId: getMeals
+      tags: [meals]
+      summary: Get logged meals
+      responses:
+        "200":
+          description: List of meals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Meal"
+    post:
+      operationId: createMeal
+      tags: [meals]
+      summary: Log a meal and earn XP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MealInput"
+      responses:
+        "201":
+          description: Meal logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meal"
+
+  /meals/{mealId}:
+    delete:
+      operationId: deleteMeal
+      tags: [meals]
+      summary: Delete a meal
+      parameters:
+        - name: mealId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Meal deleted
+
+  /workouts:
+    get:
+      operationId: getWorkouts
+      tags: [workouts]
+      summary: Get logged workouts
+      responses:
+        "200":
+          description: List of workouts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Workout"
+    post:
+      operationId: createWorkout
+      tags: [workouts]
+      summary: Log a workout and earn XP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkoutInput"
+      responses:
+        "201":
+          description: Workout logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workout"
+
+  /workouts/{workoutId}:
+    delete:
+      operationId: deleteWorkout
+      tags: [workouts]
+      summary: Delete a workout
+      parameters:
+        - name: workoutId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Workout deleted
+
+  /coach/message:
+    post:
+      operationId: sendCoachMessage
+      tags: [coach]
+      summary: Send a message to the AI coach
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CoachMessageInput"
+      responses:
+        "200":
+          description: Coach response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoachResponse"
+
+  /challenges:
+    get:
+      operationId: getChallenges
+      tags: [challenges]
+      summary: Get all 30-day challenges
+      responses:
+        "200":
+          description: List of challenges
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Challenge"
+
+  /challenges/{challengeId}:
+    get:
+      operationId: getChallenge
+      tags: [challenges]
+      summary: Get a specific challenge with day details
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Challenge detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChallengeDetail"
+
+  /challenges/{challengeId}/enroll:
+    post:
+      operationId: enrollChallenge
+      tags: [challenges]
+      summary: Enroll in a challenge
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Enrolled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Challenge"
+
+  /challenges/{challengeId}/days/{day}/complete:
+    post:
+      operationId: completeChallengeDay
+      tags: [challenges]
+      summary: Mark a challenge day as complete
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: day
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Day completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChallengeDetail"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +328,239 @@ components:
       required:
         - status
 
+    Profile:
+      type: object
+      required: [id, name, email, xp, level, rank, streak, bestStreak, completedMissions, completedChallenges]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        xp:
+          type: integer
+        level:
+          type: integer
+        levelName:
+          type: string
+        rank:
+          type: string
+        streak:
+          type: integer
+        bestStreak:
+          type: integer
+        completedMissions:
+          type: integer
+        completedChallenges:
+          type: integer
+        xpToNextLevel:
+          type: integer
+        xpProgress:
+          type: integer
+
+    ProfileUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+
+    Stats:
+      type: object
+      required: [xp, level, streak, rank, todayCompleted, totalMissions, mealsToday, workoutsThisWeek, xpToday, levelName, xpToNextLevel, xpProgress]
+      properties:
+        xp:
+          type: integer
+        level:
+          type: integer
+        levelName:
+          type: string
+        streak:
+          type: integer
+        rank:
+          type: string
+        todayCompleted:
+          type: boolean
+        totalMissions:
+          type: integer
+        mealsToday:
+          type: integer
+        workoutsThisWeek:
+          type: integer
+        xpToday:
+          type: integer
+        xpToNextLevel:
+          type: integer
+        xpProgress:
+          type: integer
+
+    Mission:
+      type: object
+      required: [id, title, description, xpReward, completed, date, category]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        xpReward:
+          type: integer
+        completed:
+          type: boolean
+        date:
+          type: string
+        category:
+          type: string
+
+    MissionResult:
+      type: object
+      required: [mission, xpEarned, newXp, newLevel, leveledUp]
+      properties:
+        mission:
+          $ref: "#/components/schemas/Mission"
+        xpEarned:
+          type: integer
+        newXp:
+          type: integer
+        newLevel:
+          type: integer
+        leveledUp:
+          type: boolean
+
+    Meal:
+      type: object
+      required: [id, name, calories, protein, carbs, fat, loggedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        calories:
+          type: integer
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+        notes:
+          type: ["string", "null"]
+        loggedAt:
+          type: string
+
+    MealInput:
+      type: object
+      required: [name, calories, protein, carbs, fat]
+      properties:
+        name:
+          type: string
+        calories:
+          type: integer
+        protein:
+          type: number
+        carbs:
+          type: number
+        fat:
+          type: number
+        notes:
+          type: string
+
+    Workout:
+      type: object
+      required: [id, name, duration, type, loggedAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        duration:
+          type: integer
+        type:
+          type: string
+        notes:
+          type: ["string", "null"]
+        loggedAt:
+          type: string
+
+    WorkoutInput:
+      type: object
+      required: [name, duration, type]
+      properties:
+        name:
+          type: string
+        duration:
+          type: integer
+        type:
+          type: string
+        notes:
+          type: string
+
+    CoachMessageInput:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    CoachResponse:
+      type: object
+      required: [reply]
+      properties:
+        reply:
+          type: string
+
+    Challenge:
+      type: object
+      required: [id, title, description, category, enrolled, completedDays, totalDays]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        enrolled:
+          type: boolean
+        completedDays:
+          type: integer
+        totalDays:
+          type: integer
+
+    ChallengeDay:
+      type: object
+      required: [day, title, completed]
+      properties:
+        day:
+          type: integer
+        title:
+          type: string
+        completed:
+          type: boolean
+
+    ChallengeDetail:
+      type: object
+      required: [id, title, description, category, enrolled, completedDays, totalDays, days]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        enrolled:
+          type: boolean
+        completedDays:
+          type: integer
+        totalDays:
+          type: integer
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChallengeDay"
