@@ -17,10 +17,20 @@ export function LoginPage() {
     setLocation("/dashboard");
   };
 
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+
   return (
     <>
       <Helmet>
-        <link rel="canonical" href={`${window.location.origin}/login`} />
+        <title>Log In to Vital Sync | Access Your Mission Terminal</title>
+        <meta name="description" content="Log in to Vital Sync to resume your missions, track your discipline score, and continue your journey to Champion." />
+        <meta name="robots" content="noindex, follow" />
+        <link rel="canonical" href={`${origin}/login`} />
+        <meta property="og:title" content="Log In to Vital Sync" />
+        <meta property="og:description" content="Log in to Vital Sync to resume your missions, track your discipline score, and continue your journey to Champion." />
+        <meta property="og:url" content={`${origin}/login`} />
+        <meta name="twitter:title" content="Log In to Vital Sync" />
+        <meta name="twitter:description" content="Log in to Vital Sync to resume your missions, track your discipline score, and continue your journey to Champion." />
       </Helmet>
       <div className="min-h-screen flex items-center justify-center p-4 bg-background relative">
       <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 blur-[100px] rounded-full pointer-events-none" />

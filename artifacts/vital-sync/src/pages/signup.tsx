@@ -18,10 +18,20 @@ export function SignupPage() {
     setLocation("/dashboard");
   };
 
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+
   return (
     <>
       <Helmet>
-        <link rel="canonical" href={`${window.location.origin}/signup`} />
+        <title>Sign Up for Vital Sync | Begin Your Training Protocol</title>
+        <meta name="description" content="Create your Vital Sync account and start building elite habits today. Complete daily missions, earn XP, and rank up to Champion." />
+        <meta name="robots" content="noindex, follow" />
+        <link rel="canonical" href={`${origin}/signup`} />
+        <meta property="og:title" content="Sign Up for Vital Sync" />
+        <meta property="og:description" content="Create your Vital Sync account and start building elite habits today. Complete daily missions, earn XP, and rank up to Champion." />
+        <meta property="og:url" content={`${origin}/signup`} />
+        <meta name="twitter:title" content="Sign Up for Vital Sync" />
+        <meta name="twitter:description" content="Create your Vital Sync account and start building elite habits today. Complete daily missions, earn XP, and rank up to Champion." />
       </Helmet>
       <div className="min-h-screen flex items-center justify-center p-4 bg-background relative">
       <div className="absolute bottom-0 left-0 w-96 h-96 bg-primary/10 blur-[100px] rounded-full pointer-events-none" />

@@ -12,10 +12,26 @@ const LOOP_STEPS = [
 ];
 
 export function LandingPage() {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
   return (
     <>
       <Helmet>
-        <link rel="canonical" href={`${window.location.origin}/`} />
+        <title>Vital Sync — Elite Performance &amp; Habit System</title>
+        <meta name="description" content="Vital Sync turns your daily habits into an elite performance system. Complete missions, earn XP, build streaks, and rank up from Civilian to Champion." />
+        <meta name="robots" content="index, follow" />
+        <link rel="canonical" href={`${origin}/`} />
+        <meta property="og:title" content="Vital Sync — Elite Performance &amp; Habit System" />
+        <meta property="og:description" content="Vital Sync turns your daily habits into an elite performance system. Complete missions, earn XP, build streaks, and rank up from Civilian to Champion." />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={`${origin}/`} />
+        <meta property="og:image" content={`${origin}/opengraph.jpg`} />
+        <meta property="og:image:alt" content="Vital Sync — Elite Performance &amp; Habit System" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Vital Sync — Elite Performance &amp; Habit System" />
+        <meta name="twitter:description" content="Vital Sync turns your daily habits into an elite performance system. Complete missions, earn XP, build streaks, and rank up from Civilian to Champion." />
+        <meta name="twitter:image" content={`${origin}/opengraph.jpg`} />
       </Helmet>
       <div className="min-h-screen flex flex-col items-center p-6 bg-background relative overflow-hidden text-center">
       <div className="fixed inset-0 pointer-events-none opacity-20 mix-blend-overlay bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
