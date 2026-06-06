@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <path d="M32 4L8 14v20c0 13.3 10.3 25.7 24 29 13.7-3.3 24-15.7 24-29V14L32 4z" fill="#0e0e17" stroke="#00e640" stroke-width="2"/>
+  <text x="32" y="42" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="900" font-size="22" fill="#00e640">VS</text>
+</svg>

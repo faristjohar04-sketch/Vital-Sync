@@ -1,13 +1,16 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { ClerkProvider, SignIn, SignUp, Show, useClerk } from "@clerk/react";
+import { publishableKeyFromHost } from "@clerk/react/internal";
+import { shadcn } from "@clerk/themes";
+import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from "wouter";
+import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/not-found";
+import { queryClient } from "@/lib/queryClient";
 import { Layout } from "@/components/layout";
+import NotFound from "@/pages/not-found";
 import { LandingPage } from "@/pages/landing";
-import { LoginPage } from "@/pages/login";
-import { SignupPage } from "@/pages/signup";
 import { DashboardPage } from "@/pages/dashboard";
 import { MissionsPage } from "@/pages/missions";
 import { ChallengesPage } from "@/pages/challenges";
@@ -18,41 +21,236 @@ import { CoachPage } from "@/pages/coach";
 import { ProfilePage } from "@/pages/profile";
 import { BadgesPage } from "@/pages/badges";
 
-const queryClient = new QueryClient();
+const clerkPubKey = publishableKeyFromHost(
+  window.location.hostname,
+  import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
+);
+
+const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+function stripBase(path: string): string {
+  return basePath && path.startsWith(basePath)
+    ? path.slice(basePath.length) || "/"
+    : path;
+}
+
+if (!clerkPubKey) {
+  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY");
+}
+
+const clerkAppearance = {
+  theme: shadcn,
+  cssLayerName: "clerk",
+  options: {
+    logoPlacement: "inside" as const,
+    logoLinkUrl: basePath || "/",
+    logoImageUrl: `${window.location.origin}${basePath}/logo.svg`,
+    socialButtonsPlacement: "top" as const,
+    socialButtonsVariant: "blockButton" as const,
+  },
+  variables: {
+    colorPrimary: "#00e640",
+    colorForeground: "#fafafa",
+    colorMutedForeground: "#9c9ca8",
+    colorDanger: "#ff0000",
+    colorBackground: "#0a0a12",
+    colorInput: "#1a1a26",
+    colorInputForeground: "#fafafa",
+    colorNeutral: "#22222e",
+    fontFamily: "'Outfit', sans-serif",
+    borderRadius: "0.5rem",
+  },
+  elements: {
+    rootBox: "w-full flex justify-center",
+    cardBox: "bg-[#0e0e17] rounded-3xl w-[440px] max-w-full overflow-hidden border border-[#00e640]/20 shadow-[0_0_30px_rgba(0,230,64,0.08)]",
+    card: "!shadow-none !border-0 !bg-transparent !rounded-none",
+    footer: "!shadow-none !border-0 !bg-transparent !rounded-none",
+    headerTitle: "text-white font-black uppercase tracking-tight",
+    headerSubtitle: "text-[#9c9ca8]",
+    socialButtonsBlockButtonText: "text-white font-semibold",
+    formFieldLabel: "text-[#9c9ca8] uppercase text-xs font-bold tracking-wider",
+    footerActionLink: "text-[#00e640] font-bold hover:text-[#00e640]/80",
+    footerActionText: "text-[#9c9ca8]",
+    dividerText: "text-[#9c9ca8]",
+    identityPreviewEditButton: "text-[#00e640]",
+    formFieldSuccessText: "text-[#00e640]",
+    alertText: "text-white",
+    logoBox: "flex justify-center",
+    logoImage: "w-12 h-12",
+    socialButtonsBlockButton: "border border-[#22222e] hover:border-[#00e640]/40 hover:bg-[#00e640]/5 transition-colors",
+    formButtonPrimary: "bg-[#00e640] text-black font-bold uppercase tracking-widest hover:bg-[#00e640]/90 hover:shadow-[0_0_20px_rgba(0,230,64,0.3)] transition-all",
+    formFieldInput: "bg-[#1a1a26] border-[#22222e] text-white focus:border-[#00e640] focus:ring-[#00e640]/20",
+    footerAction: "bg-transparent",
+    dividerLine: "bg-[#22222e]",
+    alert: "bg-[#1a1a26] border-[#22222e]",
+    otpCodeFieldInput: "bg-[#1a1a26] border-[#22222e] text-white",
+    formFieldRow: "",
+    main: "",
+  },
+};
+
+function SignInPage() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background px-4 relative">
+      <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 blur-[100px] rounded-full pointer-events-none" />
+      <SignIn
+        routing="path"
+        path={`${basePath}/login`}
+        signUpUrl={`${basePath}/signup`}
+        fallbackRedirectUrl={`${basePath}/dashboard`}
+      />
+    </div>
+  );
+}
+
+function SignUpPage() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-background px-4 relative">
+      <div className="absolute bottom-0 left-0 w-96 h-96 bg-primary/10 blur-[100px] rounded-full pointer-events-none" />
+      <SignUp
+        routing="path"
+        path={`${basePath}/signup`}
+        signInUrl={`${basePath}/login`}
+        fallbackRedirectUrl={`${basePath}/dashboard`}
+      />
+    </div>
+  );
+}
+
+function ClerkQueryClientCacheInvalidator() {
+  const { addListener } = useClerk();
+  const qc = useQueryClient();
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    const unsubscribe = addListener(({ user }) => {
+      const userId = user?.id ?? null;
+      if (
+        prevUserIdRef.current !== undefined &&
+        prevUserIdRef.current !== userId
+      ) {
+        qc.clear();
+      }
+      prevUserIdRef.current = userId;
+    });
+    return unsubscribe;
+  }, [addListener, qc]);
+
+  return null;
+}
+
+function HomeRedirect() {
+  return (
+    <>
+      <Show when="signed-in">
+        <Redirect to="/dashboard" />
+      </Show>
+      <Show when="signed-out">
+        <LandingPage />
+      </Show>
+    </>
+  );
+}
+
+function ProtectedPage({ component: Component }: { component: React.ComponentType }) {
+  return (
+    <>
+      <Show when="signed-in">
+        <Layout>
+          <Component />
+        </Layout>
+      </Show>
+      <Show when="signed-out">
+        <Redirect to="/login" />
+      </Show>
+    </>
+  );
+}
 
 function Router() {
   return (
-    <Layout>
-      <Switch>
-        <Route path="/" component={LandingPage} />
-        <Route path="/login" component={LoginPage} />
-        <Route path="/signup" component={SignupPage} />
-        <Route path="/dashboard" component={DashboardPage} />
-        <Route path="/missions" component={MissionsPage} />
-        <Route path="/challenges" component={ChallengesPage} />
-        <Route path="/challenges/:id" component={ChallengeDetailPage} />
-        <Route path="/meals" component={MealsPage} />
-        <Route path="/workouts" component={WorkoutsPage} />
-        <Route path="/coach" component={CoachPage} />
-        <Route path="/profile" component={ProfilePage} />
-        <Route path="/badges" component={BadgesPage} />
-        <Route component={NotFound} />
-      </Switch>
-    </Layout>
+    <Switch>
+      <Route path="/" component={HomeRedirect} />
+      <Route path="/login/*?" component={SignInPage} />
+      <Route path="/signup/*?" component={SignUpPage} />
+      <Route path="/dashboard">
+        {() => <ProtectedPage component={DashboardPage} />}
+      </Route>
+      <Route path="/missions">
+        {() => <ProtectedPage component={MissionsPage} />}
+      </Route>
+      <Route path="/challenges/:id">
+        {() => <ProtectedPage component={ChallengeDetailPage} />}
+      </Route>
+      <Route path="/challenges">
+        {() => <ProtectedPage component={ChallengesPage} />}
+      </Route>
+      <Route path="/meals">
+        {() => <ProtectedPage component={MealsPage} />}
+      </Route>
+      <Route path="/workouts">
+        {() => <ProtectedPage component={WorkoutsPage} />}
+      </Route>
+      <Route path="/coach">
+        {() => <ProtectedPage component={CoachPage} />}
+      </Route>
+      <Route path="/profile">
+        {() => <ProtectedPage component={ProfilePage} />}
+      </Route>
+      <Route path="/badges">
+        {() => <ProtectedPage component={BadgesPage} />}
+      </Route>
+      <Route component={NotFound} />
+    </Switch>
+  );
+}
+
+function ClerkProviderWithRoutes() {
+  const [, setLocation] = useLocation();
+
+  return (
+    <ClerkProvider
+      publishableKey={clerkPubKey}
+      proxyUrl={clerkProxyUrl}
+      appearance={clerkAppearance}
+      signInUrl={`${basePath}/login`}
+      signUpUrl={`${basePath}/signup`}
+      localization={{
+        signIn: {
+          start: {
+            title: "Access Terminal",
+            subtitle: "Enter credentials to resume your mission.",
+          },
+        },
+        signUp: {
+          start: {
+            title: "Initialization",
+            subtitle: "Register to begin your training protocol.",
+          },
+        },
+      }}
+      routerPush={(to) => setLocation(stripBase(to))}
+      routerReplace={(to) => setLocation(stripBase(to), { replace: true })}
+    >
+      <QueryClientProvider client={queryClient}>
+        <ClerkQueryClientCacheInvalidator />
+        <TooltipProvider>
+          <Router />
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ClerkProvider>
   );
 }
 
 function App() {
   return (
     <HelmetProvider>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
-          <Toaster />
-        </TooltipProvider>
-      </QueryClientProvider>
+      <WouterRouter base={basePath}>
+        <ClerkProviderWithRoutes />
+      </WouterRouter>
     </HelmetProvider>
   );
 }

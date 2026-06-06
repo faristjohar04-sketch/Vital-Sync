@@ -1,0 +1,1 @@
+- [Clerk Auth Setup](clerk-auth-setup.md) — Replit-managed Clerk provisioned; uses /login and /signup paths (not /sign-in /sign-up); Tailwind v4 requires @layer before @import and optimize:false in vite.config.
