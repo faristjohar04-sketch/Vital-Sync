@@ -19,6 +19,51 @@ const template = readFileSync(
   "utf-8"
 );
 
+const SITE_URL = "https://vital-sync.replit.app";
+
+const STRUCTURED_DATA = {
+  "/": JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        "url": `${SITE_URL}/`,
+        "name": "Vital Sync",
+        "description": "Vital Sync turns your daily habits into an elite performance system. Complete missions, earn XP, build streaks, and rank up from Civilian to Champion.",
+        "publisher": { "@id": `${SITE_URL}/#organization` },
+      },
+      {
+        "@type": "Organization",
+        "@id": `${SITE_URL}/#organization`,
+        "name": "Vital Sync",
+        "url": `${SITE_URL}/`,
+        "logo": {
+          "@type": "ImageObject",
+          "url": `${SITE_URL}/opengraph.jpg`,
+          "width": 1200,
+          "height": 630,
+        },
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": `${SITE_URL}/#app`,
+        "name": "Vital Sync",
+        "url": `${SITE_URL}/`,
+        "applicationCategory": "HealthApplication",
+        "operatingSystem": "Web",
+        "description": "Vital Sync turns your daily habits into an elite performance system. Complete missions, earn XP, build streaks, and rank up from Civilian to Champion.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+        },
+        "publisher": { "@id": `${SITE_URL}/#organization` },
+      },
+    ],
+  }),
+};
+
 const ROUTE_META = {
   "/": {
     title: "Vital Sync — Elite Performance &amp; Habit System",
@@ -61,8 +106,8 @@ const ROUTE_META = {
   },
 };
 
-function buildHead(meta) {
-  return [
+function buildHead(meta, url) {
+  const tags = [
     `<title>${meta.title}</title>`,
     `<meta name="description" content="${meta.description}" />`,
     `<meta name="robots" content="${meta.robots}" />`,
@@ -78,7 +123,13 @@ function buildHead(meta) {
     `<meta name="twitter:description" content="${meta.twitterDescription}" />`,
     `<meta name="twitter:image" content="/opengraph.jpg" />`,
     `<link rel="canonical" href="${meta.canonical}" />`,
-  ].join("\n    ");
+  ];
+  if (STRUCTURED_DATA[url]) {
+    tags.push(
+      `<script type="application/ld+json">${STRUCTURED_DATA[url]}</script>`
+    );
+  }
+  return tags.join("\n    ");
 }
 
 const ROUTES = ["/", "/login", "/signup"];
@@ -94,7 +145,7 @@ for (const url of ROUTES) {
   page = page.replace(
     /<title>[\s\S]*?<\/title>\s*\n(\s*<meta[^>]*>\s*\n)*\s*<link rel="icon"/,
     (match) => {
-      return `${buildHead(meta)}\n    <link rel="icon"`;
+      return `${buildHead(meta, url)}\n    <link rel="icon"`;
     }
   );
 
