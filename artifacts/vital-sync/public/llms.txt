@@ -1,0 +1,13 @@
+# Vital Sync
+
+> Vital Sync is a gamified health and fitness platform. Users receive daily missions, complete challenges, log meals and workouts, and earn XP and badges to rank up.
+
+## Public Pages
+
+- Landing: https://vitalsync.replit.app/
+- Login: https://vitalsync.replit.app/login
+- Sign Up: https://vitalsync.replit.app/signup
+
+## Related Products
+
+- ASTRA: https://vitalsync.replit.app/astra/

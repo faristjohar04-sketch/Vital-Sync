@@ -1,2 +1,12 @@
 User-agent: *
 Allow: /
+Disallow: /dashboard
+Disallow: /missions
+Disallow: /challenges
+Disallow: /meals
+Disallow: /workouts
+Disallow: /coach
+Disallow: /profile
+Disallow: /badges
+
+Sitemap: https://vitalsync.replit.app/sitemap.xml

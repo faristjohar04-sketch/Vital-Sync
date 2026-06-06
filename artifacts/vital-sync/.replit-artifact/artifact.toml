@@ -23,7 +23,51 @@ publicDir = "artifacts/vital-sync/dist/public"
 serve = "static"
 
 [[services.production.rewrites]]
-from = "/*"
+from = "/"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/login"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/signup"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/dashboard"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/missions"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/challenges"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/challenges/*"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/meals"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/workouts"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/coach"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/profile"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/badges"
 to = "/index.html"
 
 [services.env]

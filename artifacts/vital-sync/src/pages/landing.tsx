@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Target, Zap, Flame, Shield, ChevronRight, Award, Skull, Star } from "lucide-react";
 
@@ -12,7 +13,11 @@ const LOOP_STEPS = [
 
 export function LandingPage() {
   return (
-    <div className="min-h-screen flex flex-col items-center p-6 bg-background relative overflow-hidden text-center">
+    <>
+      <Helmet>
+        <link rel="canonical" href={`${window.location.origin}/`} />
+      </Helmet>
+      <div className="min-h-screen flex flex-col items-center p-6 bg-background relative overflow-hidden text-center">
       <div className="fixed inset-0 pointer-events-none opacity-20 mix-blend-overlay bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-primary/15 blur-[140px] rounded-full pointer-events-none" />
 
@@ -101,5 +106,6 @@ export function LandingPage() {
         </div>
       </div>
     </div>
+    </>
   );
 }

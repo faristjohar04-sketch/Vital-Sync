@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocation, Link } from "wouter";
+import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +19,11 @@ export function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background relative">
+    <>
+      <Helmet>
+        <link rel="canonical" href={`${window.location.origin}/signup`} />
+      </Helmet>
+      <div className="min-h-screen flex items-center justify-center p-4 bg-background relative">
       <div className="absolute bottom-0 left-0 w-96 h-96 bg-primary/10 blur-[100px] rounded-full pointer-events-none" />
       
       <div className="w-full max-w-md space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 z-10">
@@ -80,5 +85,6 @@ export function SignupPage() {
         </form>
       </div>
     </div>
+    </>
   );
 }
