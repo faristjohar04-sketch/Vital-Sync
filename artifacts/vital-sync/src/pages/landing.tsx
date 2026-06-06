@@ -23,14 +23,14 @@ export function LandingPage() {
         </div>
 
         <h1 className="text-5xl md:text-7xl font-black tracking-tight text-white leading-tight uppercase">
-          Complete Today's Mission.<br />
+          Start Your Journey.<br />
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary/80 to-primary/50 drop-shadow-[0_0_30px_rgba(0,255,0,0.5)]">
-            Become Unrecognizable<br />in 30 Days.
+            Become Who You<br />Said You'd Be.
           </span>
         </h1>
 
         <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto font-light">
-          Vital Sync turns discipline, fitness, nutrition, and consistency into a game you actually want to win.
+          Every action shapes identity.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
