@@ -1,0 +1,132 @@
+import { useMemo } from "react";
+import { Flame } from "lucide-react";
+
+interface Mission {
+  date?: string | null;
+  completed?: boolean;
+}
+
+interface StreakChainProps {
+  missions: Mission[];
+  streak: number;
+  todayCompleted: boolean;
+}
+
+const DAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
+
+function getLast7Days(): string[] {
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    return d.toISOString().split("T")[0];
+  });
+}
+
+export function StreakChain({ missions, streak, todayCompleted }: StreakChainProps) {
+  const days = useMemo(() => getLast7Days(), []);
+  const today = new Date().toISOString().split("T")[0];
+
+  const completedDates = useMemo(() => {
+    const set = new Set<string>();
+    missions.forEach((m) => {
+      if (m.completed && m.date) set.add(m.date);
+    });
+    return set;
+  }, [missions]);
+
+  const streakStatus = useMemo(() =>
+    days.map((date) => {
+      const isToday = date === today;
+      const isDone = completedDates.has(date);
+      return { date, isToday, isDone };
+    }),
+  [days, today, completedDates]);
+
+  const urgencyMsg = todayCompleted
+    ? `${streak}-day chain protected. Return tomorrow.`
+    : streak > 0
+    ? `${streak}-day chain at risk — complete today's mission.`
+    : "Start your chain. Complete today's mission.";
+
+  const urgencyColor = todayCompleted
+    ? "text-primary"
+    : streak > 0
+    ? "text-orange-400"
+    : "text-muted-foreground";
+
+  return (
+    <div className="bg-card border border-card-border rounded-2xl p-5 space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Flame className={`w-4 h-4 ${todayCompleted ? "text-primary" : streak > 0 ? "text-orange-500" : "text-muted-foreground"}`} />
+          <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Streak Chain</span>
+        </div>
+        <div className="flex items-baseline gap-1">
+          <span className={`text-2xl font-black tabular-nums ${todayCompleted ? "text-primary drop-shadow-[0_0_10px_rgba(0,255,0,0.5)]" : streak > 0 ? "text-orange-400" : "text-muted-foreground"}`}>
+            {streak}
+          </span>
+          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">days</span>
+        </div>
+      </div>
+
+      {/* Chain nodes */}
+      <div className="flex items-center justify-between gap-1">
+        {streakStatus.map((day, i) => {
+          const isActive = day.isDone;
+          const isToday = day.isToday;
+          const dayOfWeek = new Date(day.date + "T12:00:00").getDay();
+
+          return (
+            <div key={day.date} className="flex-1 flex flex-col items-center gap-1.5 relative">
+              {/* Connector line (between nodes) */}
+              {i < streakStatus.length - 1 && (
+                <div
+                  className={`absolute top-[17px] left-[calc(50%+12px)] right-0 h-px transition-colors duration-500 ${
+                    isActive && streakStatus[i + 1].isDone
+                      ? "bg-primary shadow-[0_0_4px_rgba(0,255,0,0.6)]"
+                      : "bg-border"
+                  }`}
+                  style={{ width: "calc(100% - 24px)" }}
+                />
+              )}
+
+              {/* Day node */}
+              <div
+                className={`
+                  relative w-8 h-8 rounded-full flex items-center justify-center transition-all duration-500 z-10 shrink-0
+                  ${isActive
+                    ? "bg-primary/20 border-2 border-primary shadow-[0_0_12px_rgba(0,255,0,0.45)]"
+                    : isToday && !day.isDone
+                    ? "border-2 border-orange-500/60 bg-orange-500/10 animate-pulse"
+                    : "bg-background border-2 border-border opacity-40"
+                  }
+                `}
+              >
+                {isActive ? (
+                  <div className="w-2.5 h-2.5 rounded-full bg-primary shadow-[0_0_6px_rgba(0,255,0,0.8)]" />
+                ) : isToday ? (
+                  <div className="w-2 h-2 rounded-full bg-orange-500/60" />
+                ) : (
+                  <div className="w-1.5 h-1.5 rounded-full bg-border" />
+                )}
+              </div>
+
+              {/* Day label */}
+              <span className={`text-[9px] font-bold uppercase tracking-wider ${
+                isToday ? (day.isDone ? "text-primary" : "text-orange-400") : isActive ? "text-primary/70" : "text-muted-foreground/40"
+              }`}>
+                {isToday ? "NOW" : DAY_LABELS[dayOfWeek]}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Urgency message */}
+      <div className={`text-[11px] font-bold uppercase tracking-widest text-center ${urgencyColor}`}>
+        {urgencyMsg}
+      </div>
+    </div>
+  );
+}

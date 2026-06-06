@@ -1,16 +1,18 @@
 import {
   useGetStats, useGetTodayMission, useCompleteMission,
-  useGetDailyReward, useClaimDailyReward,
-  getGetStatsQueryKey, getGetTodayMissionQueryKey, getGetProfileQueryKey, getGetDailyRewardQueryKey
+  useGetDailyReward, useClaimDailyReward, useGetMissions,
+  getGetStatsQueryKey, getGetTodayMissionQueryKey, getGetProfileQueryKey,
+  getGetDailyRewardQueryKey, getGetMissionsQueryKey
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Flame, Shield, Target, Zap, ChevronRight, CheckCircle2, Star, Award, Gift, X } from "lucide-react";
+import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, X } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import { StreakChain } from "@/components/streak-chain";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -19,6 +21,7 @@ function cn(...classes: (string | undefined | null | false)[]) {
 export function DashboardPage() {
   const { data: stats, isLoading: statsLoading } = useGetStats();
   const { data: mission, isLoading: missionLoading } = useGetTodayMission();
+  const { data: missions } = useGetMissions();
   const { data: dailyReward } = useGetDailyReward();
   const completeMission = useCompleteMission();
   const claimReward = useClaimDailyReward();
@@ -44,6 +47,7 @@ export function DashboardPage() {
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetMissionsQueryKey() });
 
         if (result.promoted && result.newIdentity) {
           setPromotionData({ identity: result.newIdentity });
@@ -175,8 +179,12 @@ export function DashboardPage() {
       </header>
 
       {statsLoading ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[1,2,3,4].map(i => <Skeleton key={i} className="h-28 rounded-2xl" />)}
+        <div className="space-y-4">
+          <Skeleton className="h-28 rounded-2xl" />
+          <Skeleton className="h-24 rounded-2xl" />
+          <div className="grid grid-cols-3 gap-4">
+            {[1,2,3].map(i => <Skeleton key={i} className="h-28 rounded-2xl" />)}
+          </div>
         </div>
       ) : stats ? (
         <div className="space-y-4">
@@ -205,10 +213,17 @@ export function DashboardPage() {
             </div>
           </div>
 
-          {/* STAT CARDS ROW */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {/* STREAK CHAIN — full width, primary retention mechanic */}
+          <StreakChain
+            missions={missions ?? []}
+            streak={stats.streak}
+            todayCompleted={stats.todayCompleted ?? mission?.completed ?? false}
+          />
+
+          {/* STAT CARDS ROW — Discipline, Rank, XP */}
+          <div className="grid grid-cols-3 gap-4">
             {/* Discipline Score */}
-            <div className="bg-card p-4 rounded-2xl border border-amber-500/20 flex flex-col justify-between relative overflow-hidden group col-span-2 md:col-span-1">
+            <div className="bg-card p-4 rounded-2xl border border-amber-500/20 flex flex-col justify-between relative overflow-hidden group">
               <div className="absolute inset-0 bg-amber-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
               <div className="flex items-center gap-2 text-muted-foreground mb-2 relative z-10">
                 <Award className="w-4 h-4 text-amber-400" />
@@ -217,18 +232,6 @@ export function DashboardPage() {
               <div className="relative z-10">
                 <div className="text-2xl font-black text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.4)]">{stats.disciplineScore}</div>
                 <div className="text-[9px] text-amber-400/60 font-bold uppercase tracking-widest mt-1">Never Resets</div>
-              </div>
-            </div>
-
-            {/* Streak */}
-            <div className="bg-card p-4 rounded-2xl border border-card-border flex flex-col justify-between relative overflow-hidden group">
-              <div className="absolute inset-0 bg-orange-500/10 opacity-0 group-hover:opacity-100 transition-opacity" />
-              <div className="flex items-center gap-2 text-muted-foreground mb-2 relative z-10">
-                <Flame className="w-4 h-4 text-orange-500" />
-                <span className="text-xs uppercase font-bold tracking-wider">Streak</span>
-              </div>
-              <div className="relative z-10">
-                <div className="text-3xl font-black text-orange-500">{stats.streak} <span className="text-lg text-muted-foreground">Days</span></div>
               </div>
             </div>
 
@@ -289,8 +292,28 @@ export function DashboardPage() {
               <p className="text-muted-foreground mb-8 max-w-lg">{mission.description}</p>
 
               {mission.completed ? (
-                <div className="inline-flex items-center px-6 py-3 rounded-xl bg-primary/20 text-primary border border-primary/50 font-bold uppercase tracking-wider">
-                  <CheckCircle2 className="w-5 h-5 mr-2" /> Mission Accomplished
+                <div className="space-y-4">
+                  <div className="inline-flex items-center px-6 py-3 rounded-xl bg-primary/20 text-primary border border-primary/50 font-bold uppercase tracking-wider">
+                    <CheckCircle2 className="w-5 h-5 mr-2" /> Mission Accomplished
+                  </div>
+                  {/* Post-completion nudge */}
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    <Link href="/workouts">
+                      <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary/30 transition-colors cursor-pointer">
+                        + Log Workout
+                      </span>
+                    </Link>
+                    <Link href="/meals">
+                      <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary/30 transition-colors cursor-pointer">
+                        + Log Meal
+                      </span>
+                    </Link>
+                    <Link href="/challenges">
+                      <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary/30 transition-colors cursor-pointer">
+                        Boss Battles →
+                      </span>
+                    </Link>
+                  </div>
                 </div>
               ) : (
                 <Button
