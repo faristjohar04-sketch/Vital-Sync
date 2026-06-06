@@ -5,9 +5,3 @@
 ## Public Pages
 
 - Landing: https://vitalsync.replit.app/
-- Login: https://vitalsync.replit.app/login
-- Sign Up: https://vitalsync.replit.app/signup
-
-## Related Products
-
-- ASTRA: https://vitalsync.replit.app/astra/
