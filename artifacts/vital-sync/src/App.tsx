@@ -104,16 +104,13 @@ function SocialAuthButtons({ mode }: { mode: "sign-in" | "sign-up" }) {
     }
 
     try {
-      if (mode === "sign-in" && signIn) {
+      // Clerk's OAuth flow handles new vs existing users automatically —
+      // both sign-in and sign-up pages use signIn.authenticateWithRedirect.
+      // SignUp does NOT have this method.
+      if (signIn) {
         await (signIn as any).authenticateWithRedirect({
           strategy,
           redirectUrl: `${callbackBase}/login/sso-callback`,
-          redirectUrlComplete: `${callbackBase}/dashboard`,
-        });
-      } else if (mode === "sign-up" && signUp) {
-        await (signUp as any).authenticateWithRedirect({
-          strategy,
-          redirectUrl: `${callbackBase}/signup/sso-callback`,
           redirectUrlComplete: `${callbackBase}/dashboard`,
         });
       }
