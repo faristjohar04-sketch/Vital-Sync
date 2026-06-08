@@ -74,6 +74,7 @@ const SOCIAL_PROVIDERS = [
 function SocialAuthButtons({ mode }: { mode: "sign-in" | "sign-up" }) {
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();
+  const clerk = useClerk();
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,38 +83,52 @@ function SocialAuthButtons({ mode }: { mode: "sign-in" | "sign-up" }) {
   const handleAuth = async (strategy: string) => {
     setLoading(strategy);
     setError(null);
+
+    // Clerk's authenticateWithRedirect internally calls clerk.navigate(oauthUrl).
+    // In Replit's iframe preview, that navigate goes to the iframe which blocks external
+    // URLs. We temporarily override ALL navigate paths on the Clerk instance so the
+    // OAuth URL opens in a new browser tab instead.
+    const c = clerk as any;
+    const savedNavigate       = c.navigate;
+    const savedCjsNavigate    = c.clerkjs?.navigate;
+    const savedUnstable       = c.clerkjs?.__unstable__navigate;
+
+    const openInNewTab = (url: string) => {
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
+    };
+
+    c.navigate = openInNewTab;
+    if (c.clerkjs) {
+      c.clerkjs.navigate           = openInNewTab;
+      c.clerkjs.__unstable__navigate = openInNewTab;
+    }
+
     try {
-      let oauthUrl: string | null = null;
-
       if (mode === "sign-in" && signIn) {
-        const attempt = await signIn.create({
-          strategy: strategy as any,
+        await (signIn as any).authenticateWithRedirect({
+          strategy,
           redirectUrl: `${callbackBase}/login/sso-callback`,
-          actionCompleteRedirectUrl: `${callbackBase}/dashboard`,
+          redirectUrlComplete: `${callbackBase}/dashboard`,
         });
-        oauthUrl =
-          (attempt.firstFactorVerification as any)?.externalVerificationRedirectURL?.href ?? null;
       } else if (mode === "sign-up" && signUp) {
-        const attempt = await signUp.create({
-          strategy: strategy as any,
+        await (signUp as any).authenticateWithRedirect({
+          strategy,
           redirectUrl: `${callbackBase}/signup/sso-callback`,
-          actionCompleteRedirectUrl: `${callbackBase}/dashboard`,
+          redirectUrlComplete: `${callbackBase}/dashboard`,
         });
-        oauthUrl =
-          (attempt.verifications as any)?.externalAccount?.externalVerificationRedirectURL?.href ??
-          null;
       }
-
-      if (oauthUrl) {
-        // Replit preview is an iframe — OAuth providers block loading inside iframes.
-        // Open in a new tab so OAuth runs at the top level of a real browser window.
-        window.open(oauthUrl, "_blank", "noopener");
-      } else {
-        throw new Error("Could not obtain OAuth URL from Clerk.");
-      }
+      // After opening the OAuth tab, reset the loading state so the button is pressable again
+      setLoading(null);
     } catch (e: any) {
       setError(e?.errors?.[0]?.message ?? e?.message ?? "Authentication failed. Please try again.");
       setLoading(null);
+    } finally {
+      // Restore original navigation
+      c.navigate = savedNavigate;
+      if (c.clerkjs) {
+        c.clerkjs.navigate             = savedCjsNavigate;
+        c.clerkjs.__unstable__navigate = savedUnstable;
+      }
     }
   };
 
