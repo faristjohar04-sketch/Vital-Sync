@@ -8,14 +8,102 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, X } from "lucide-react";
+import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, X, Flame, AlertTriangle } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { StreakChain } from "@/components/streak-chain";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
+}
+
+function getTimeUntilMidnight() {
+  const now = new Date();
+  const midnight = new Date();
+  midnight.setHours(24, 0, 0, 0);
+  const diff = midnight.getTime() - now.getTime();
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+  return { hours, minutes, seconds, totalMs: diff };
+}
+
+function useTimeUntilMidnight() {
+  const [time, setTime] = useState(getTimeUntilMidnight);
+  useEffect(() => {
+    const id = setInterval(() => setTime(getTimeUntilMidnight()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return time;
+}
+
+function StreakAtRiskBanner({ streak, onComplete }: { streak: number; onComplete: () => void }) {
+  const { hours, minutes, seconds } = useTimeUntilMidnight();
+  const isUrgent = hours < 3;
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  return (
+    <div className={cn(
+      "relative overflow-hidden rounded-2xl border p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in slide-in-from-top-4 duration-500",
+      isUrgent
+        ? "bg-red-500/10 border-red-500/40 shadow-[0_0_30px_rgba(239,68,68,0.12)]"
+        : "bg-orange-500/10 border-orange-500/40 shadow-[0_0_30px_rgba(249,115,22,0.08)]"
+    )}>
+      {/* Pulsing danger edge */}
+      <div className={cn(
+        "absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl",
+        isUrgent ? "bg-red-500 animate-pulse" : "bg-orange-500 animate-pulse"
+      )} />
+
+      <div className="flex items-center gap-3 pl-2">
+        <div className={cn(
+          "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
+          isUrgent ? "bg-red-500/20 border border-red-500/40" : "bg-orange-500/20 border border-orange-500/40"
+        )}>
+          <Flame className={cn("w-5 h-5", isUrgent ? "text-red-400" : "text-orange-400")} />
+        </div>
+        <div className="space-y-0.5">
+          <div className={cn(
+            "text-sm font-black uppercase tracking-wider flex items-center gap-2",
+            isUrgent ? "text-red-400" : "text-orange-400"
+          )}>
+            <AlertTriangle className="w-3.5 h-3.5" />
+            {isUrgent ? "STREAK ENDANGERED" : "STREAK AT RISK"}
+          </div>
+          <div className="text-xs text-muted-foreground">
+            Your <span className={cn("font-black", isUrgent ? "text-red-300" : "text-orange-300")}>{streak}-day streak</span> resets at midnight
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3 pl-12 sm:pl-0">
+        {/* Live countdown */}
+        <div className={cn(
+          "font-mono text-xl font-black tabular-nums tracking-widest px-3 py-1.5 rounded-lg border",
+          isUrgent
+            ? "text-red-300 bg-red-500/10 border-red-500/30"
+            : "text-orange-300 bg-orange-500/10 border-orange-500/30"
+        )}>
+          {pad(hours)}:{pad(minutes)}:{pad(seconds)}
+        </div>
+
+        <Button
+          size="sm"
+          onClick={onComplete}
+          className={cn(
+            "h-9 font-bold uppercase tracking-wider text-xs shrink-0 transition-all",
+            isUrgent
+              ? "bg-red-500 text-white hover:bg-red-400 hover:shadow-[0_0_20px_rgba(239,68,68,0.4)]"
+              : "bg-orange-500 text-black hover:bg-orange-400 hover:shadow-[0_0_20px_rgba(249,115,22,0.4)]"
+          )}
+        >
+          Protect Streak →
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 export function DashboardPage() {
@@ -31,10 +119,25 @@ export function DashboardPage() {
   const [showBriefing, setShowBriefing] = useState(false);
   const [promotionData, setPromotionData] = useState<{ identity: string } | null>(null);
   const [isAnimatingXP, setIsAnimatingXP] = useState(false);
+  const missionRef = useRef<HTMLDivElement>(null);
+
+  const showStreakWarning =
+    !statsLoading &&
+    !missionLoading &&
+    stats &&
+    stats.streak > 0 &&
+    !(stats.todayCompleted ?? mission?.completed ?? false);
 
   const handleMissionClick = () => {
     if (!mission || mission.completed) return;
     setShowBriefing(true);
+  };
+
+  const handleStreakProtect = () => {
+    missionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => {
+      if (!mission?.completed) setShowBriefing(true);
+    }, 400);
   };
 
   const handleAcceptMission = () => {
@@ -142,6 +245,11 @@ export function DashboardPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* STREAK AT RISK BANNER — top priority, shown before everything */}
+      {showStreakWarning && (
+        <StreakAtRiskBanner streak={stats!.streak} onComplete={handleStreakProtect} />
       )}
 
       {/* DAILY REWARD BANNER */}
@@ -267,7 +375,7 @@ export function DashboardPage() {
       ) : null}
 
       {/* TODAY'S MISSION */}
-      <div className="mt-8">
+      <div className="mt-8" ref={missionRef}>
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
             <Target className="w-5 h-5 text-primary" /> Today's Primary Mission
@@ -280,7 +388,10 @@ export function DashboardPage() {
         {missionLoading ? (
           <Skeleton className="h-48 rounded-3xl" />
         ) : mission ? (
-          <div className="bg-card border border-primary/30 p-6 md:p-8 rounded-3xl relative overflow-hidden shadow-[0_0_30px_rgba(0,255,0,0.05)]">
+          <div className={cn(
+            "bg-card border p-6 md:p-8 rounded-3xl relative overflow-hidden shadow-[0_0_30px_rgba(0,255,0,0.05)] transition-all duration-500",
+            showStreakWarning ? "border-orange-500/40" : "border-primary/30"
+          )}>
             <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
               <Shield className="w-32 h-32 text-primary" />
             </div>
