@@ -72,43 +72,62 @@ const SOCIAL_PROVIDERS = [
 // does a full-page redirect instead, which works in every environment.
 
 function SocialAuthButtons({ mode }: { mode: "sign-in" | "sign-up" }) {
-  const { signIn, isLoaded: signInLoaded } = useSignIn();
-  const { signUp, isLoaded: signUpLoaded } = useSignUp();
+  const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
   const [loading, setLoading] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const callbackBase = `${window.location.origin}${basePath}`;
 
   const handleAuth = async (strategy: string) => {
     setLoading(strategy);
+    setError(null);
     try {
+      let oauthUrl: string | null = null;
+
       if (mode === "sign-in" && signIn) {
-        await signIn.authenticateWithRedirect({
+        const attempt = await signIn.create({
           strategy: strategy as any,
           redirectUrl: `${callbackBase}/login/sso-callback`,
-          redirectUrlComplete: `${callbackBase}/dashboard`,
+          actionCompleteRedirectUrl: `${callbackBase}/dashboard`,
         });
+        oauthUrl =
+          (attempt.firstFactorVerification as any)?.externalVerificationRedirectURL?.href ?? null;
       } else if (mode === "sign-up" && signUp) {
-        await signUp.authenticateWithRedirect({
+        const attempt = await signUp.create({
           strategy: strategy as any,
           redirectUrl: `${callbackBase}/signup/sso-callback`,
-          redirectUrlComplete: `${callbackBase}/dashboard`,
+          actionCompleteRedirectUrl: `${callbackBase}/dashboard`,
         });
+        oauthUrl =
+          (attempt.verifications as any)?.externalAccount?.externalVerificationRedirectURL?.href ??
+          null;
       }
-    } catch {
+
+      if (oauthUrl) {
+        // Replit preview is an iframe — OAuth providers block loading inside iframes.
+        // Open in a new tab so OAuth runs at the top level of a real browser window.
+        window.open(oauthUrl, "_blank", "noopener");
+      } else {
+        throw new Error("Could not obtain OAuth URL from Clerk.");
+      }
+    } catch (e: any) {
+      setError(e?.errors?.[0]?.message ?? e?.message ?? "Authentication failed. Please try again.");
       setLoading(null);
     }
   };
 
-  const isLoaded = mode === "sign-in" ? signInLoaded : signUpLoaded;
-
   return (
     <div className="w-full max-w-[440px] space-y-2.5 px-2">
+      {error && (
+        <p className="text-red-400 text-xs text-center px-2">{error}</p>
+      )}
       {SOCIAL_PROVIDERS.map(({ strategy, label, Icon }) => (
         <button
           key={strategy}
           type="button"
           onClick={() => handleAuth(strategy)}
-          disabled={!isLoaded || !!loading}
+          disabled={!!loading}
           className="w-full h-11 flex items-center justify-center gap-3 rounded-xl bg-[#0e0e17] border border-[#22222e] hover:border-[#00e640]/40 hover:bg-[#00e640]/5 text-white font-semibold text-sm transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Icon />
