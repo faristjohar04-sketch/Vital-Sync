@@ -72,8 +72,6 @@ const SOCIAL_PROVIDERS = [
 // does a full-page redirect instead, which works in every environment.
 
 function SocialAuthButtons({ mode }: { mode: "sign-in" | "sign-up" }) {
-  const { signIn } = useSignIn();
-  const { signUp } = useSignUp();
   const clerk = useClerk();
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,14 +82,18 @@ function SocialAuthButtons({ mode }: { mode: "sign-in" | "sign-up" }) {
     setLoading(strategy);
     setError(null);
 
-    // Clerk's authenticateWithRedirect internally calls clerk.navigate(oauthUrl).
-    // In Replit's iframe preview, that navigate goes to the iframe which blocks external
-    // URLs. We temporarily override ALL navigate paths on the Clerk instance so the
-    // OAuth URL opens in a new browser tab instead.
+    // useSignIn()/useSignUp() return signal values that are null until an attempt is
+    // in progress. The actual resource with authenticateWithRedirect lives at
+    // clerk.client.signIn / clerk.client.signUp on the raw Clerk JS instance.
     const c = clerk as any;
-    const savedNavigate       = c.navigate;
-    const savedCjsNavigate    = c.clerkjs?.navigate;
-    const savedUnstable       = c.clerkjs?.__unstable__navigate;
+    const rawSignIn  = c.client?.signIn  ?? c.clerkjs?.client?.signIn;
+    const rawSignUp  = c.client?.signUp  ?? c.clerkjs?.client?.signUp;
+
+    // Temporarily override ALL navigate paths so Clerk opens the OAuth URL in a
+    // new tab instead of navigating this iframe (which external providers block).
+    const savedNavigate    = c.navigate;
+    const savedCjsNavigate = c.clerkjs?.navigate;
+    const savedUnstable    = c.clerkjs?.__unstable__navigate;
 
     const openInNewTab = (url: string) => {
       if (url) window.open(url, "_blank", "noopener,noreferrer");
@@ -99,28 +101,29 @@ function SocialAuthButtons({ mode }: { mode: "sign-in" | "sign-up" }) {
 
     c.navigate = openInNewTab;
     if (c.clerkjs) {
-      c.clerkjs.navigate           = openInNewTab;
+      c.clerkjs.navigate             = openInNewTab;
       c.clerkjs.__unstable__navigate = openInNewTab;
     }
 
     try {
-      // Clerk's OAuth flow handles new vs existing users automatically —
-      // both sign-in and sign-up pages use signIn.authenticateWithRedirect.
-      // SignUp does NOT have this method.
-      if (signIn) {
-        await (signIn as any).authenticateWithRedirect({
-          strategy,
-          redirectUrl: `${callbackBase}/login/sso-callback`,
-          redirectUrlComplete: `${callbackBase}/dashboard`,
-        });
+      // Clerk handles new-vs-existing users automatically in the OAuth flow, so
+      // we can always use signIn.authenticateWithRedirect regardless of mode.
+      const resource = rawSignIn ?? rawSignUp;
+      console.log("[VitalSync] clerk.client.signIn:", rawSignIn, "typeof authenticateWithRedirect:", typeof rawSignIn?.authenticateWithRedirect);
+      if (!resource?.authenticateWithRedirect) {
+        throw new Error("Clerk is not ready yet. Please try again.");
       }
-      // After opening the OAuth tab, reset the loading state so the button is pressable again
+      await resource.authenticateWithRedirect({
+        strategy,
+        redirectUrl: `${callbackBase}/login/sso-callback`,
+        redirectUrlComplete: `${callbackBase}/dashboard`,
+      });
+      // OAuth tab opened — reset loading so the button is usable again
       setLoading(null);
     } catch (e: any) {
       setError(e?.errors?.[0]?.message ?? e?.message ?? "Authentication failed. Please try again.");
       setLoading(null);
     } finally {
-      // Restore original navigation
       c.navigate = savedNavigate;
       if (c.clerkjs) {
         c.clerkjs.navigate             = savedCjsNavigate;
