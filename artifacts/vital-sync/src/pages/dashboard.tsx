@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, X, Flame, AlertTriangle } from "lucide-react";
+import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useRef } from "react";
@@ -116,7 +116,6 @@ export function DashboardPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const [showBriefing, setShowBriefing] = useState(false);
   const [promotionData, setPromotionData] = useState<{ identity: string } | null>(null);
   const [isAnimatingXP, setIsAnimatingXP] = useState(false);
   const missionRef = useRef<HTMLDivElement>(null);
@@ -128,21 +127,12 @@ export function DashboardPage() {
     stats.streak > 0 &&
     !(stats.todayCompleted ?? mission?.completed ?? false);
 
-  const handleMissionClick = () => {
-    if (!mission || mission.completed) return;
-    setShowBriefing(true);
-  };
-
   const handleStreakProtect = () => {
     missionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    setTimeout(() => {
-      if (!mission?.completed) setShowBriefing(true);
-    }, 400);
   };
 
   const handleAcceptMission = () => {
-    if (!mission) return;
-    setShowBriefing(false);
+    if (!mission || mission.completed) return;
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
         setIsAnimatingXP(true);
@@ -196,53 +186,6 @@ export function DashboardPage() {
               NEW IDENTITY: {promotionData.identity}
             </div>
             <div className="text-sm text-muted-foreground uppercase tracking-widest animate-pulse">Updating records...</div>
-          </div>
-        </div>
-      )}
-
-      {/* MISSION BRIEFING MODAL */}
-      {showBriefing && mission && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-4 animate-in fade-in duration-200">
-          <div className="bg-card border border-primary/40 rounded-3xl p-8 max-w-lg w-full shadow-[0_0_60px_rgba(0,255,0,0.08)] animate-in slide-in-from-bottom-8 duration-300">
-            <div className="flex justify-between items-start mb-6">
-              <div>
-                <div className="text-[10px] uppercase tracking-[0.3em] text-primary font-bold mb-1">Vital Sync Command</div>
-                <h2 className="text-2xl font-black uppercase tracking-tight">Mission Briefing</h2>
-              </div>
-              <button onClick={() => setShowBriefing(false)} className="text-muted-foreground hover:text-white transition-colors p-1">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="border-t border-border pt-6 mb-6 space-y-4">
-              <p className="text-muted-foreground italic">Operative,</p>
-              <p className="text-white leading-relaxed">
-                {(mission as any).briefing || mission.description}
-              </p>
-              <div className="bg-background/60 border border-primary/20 rounded-xl p-4 mt-4">
-                <div className="text-xs uppercase tracking-widest text-muted-foreground mb-1">Mission Reward</div>
-                <div className="flex items-center gap-2 text-primary font-bold text-lg">
-                  <Zap className="w-5 h-5" /> +{mission.xpReward} XP
-                </div>
-              </div>
-            </div>
-
-            <div className="flex gap-3">
-              <Button
-                onClick={handleAcceptMission}
-                disabled={completeMission.isPending}
-                className="flex-1 h-12 bg-primary text-black font-bold uppercase tracking-wider hover:bg-primary/90 hover:shadow-[0_0_20px_rgba(0,255,0,0.4)] transition-all"
-              >
-                {completeMission.isPending ? "Executing..." : "Accept Mission"}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setShowBriefing(false)}
-                className="h-12 px-6 border-border font-bold uppercase tracking-wider"
-              >
-                Stand Down
-              </Button>
-            </div>
           </div>
         </div>
       )}
@@ -400,7 +343,14 @@ export function DashboardPage() {
                 {mission.category} • +{mission.xpReward} XP
               </div>
               <h3 className="text-2xl md:text-3xl font-black uppercase leading-tight mb-2">{mission.title}</h3>
-              <p className="text-muted-foreground mb-8 max-w-lg">{mission.description}</p>
+
+              {/* Inline briefing — the operative's orders. No modal needed. */}
+              <div className="border-l-2 border-primary/40 pl-4 mb-6">
+                <div className="text-[10px] uppercase tracking-[0.3em] text-primary/70 font-bold mb-1">Vital Sync Command</div>
+                <p className="text-muted-foreground text-sm leading-relaxed italic">
+                  {(mission as any).briefing || mission.description}
+                </p>
+              </div>
 
               {mission.completed ? (
                 <div className="space-y-4">
@@ -429,11 +379,11 @@ export function DashboardPage() {
               ) : (
                 <Button
                   size="lg"
-                  onClick={handleMissionClick}
+                  onClick={handleAcceptMission}
                   disabled={completeMission.isPending}
                   className="w-full sm:w-auto h-14 px-8 text-base font-bold bg-primary text-black hover:bg-primary/90 hover:shadow-[0_0_20px_rgba(0,255,0,0.4)] transition-all uppercase tracking-wider rounded-xl"
                 >
-                  {completeMission.isPending ? "Executing..." : "Complete Mission"}
+                  {completeMission.isPending ? "Executing..." : "Complete Mission →"}
                 </Button>
               )}
             </div>
