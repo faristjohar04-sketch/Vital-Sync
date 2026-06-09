@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.2.0
  */
 
+export * from './alignmentScores';
 export * from './badge';
 export * from './bossBattle';
 export * from './challenge';
@@ -14,13 +15,22 @@ export * from './challengeDetail';
 export * from './coachMessageInput';
 export * from './coachResponse';
 export * from './dailyReward';
+export * from './goals';
+export * from './goalsInput';
 export * from './healthStatus';
 export * from './meal';
+export * from './mealCheckin';
+export * from './mealCheckinInput';
 export * from './mealInput';
 export * from './mission';
 export * from './missionResult';
 export * from './profile';
 export * from './profileUpdate';
+export * from './recoveryInput';
+export * from './recoveryLog';
 export * from './stats';
+export * from './waterInput';
+export * from './waterLog';
+export * from './waterStatus';
 export * from './workout';
 export * from './workoutInput';

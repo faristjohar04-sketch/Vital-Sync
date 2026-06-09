@@ -1,29 +1,55 @@
 import { useState } from "react";
-import { useGetMeals, useCreateMeal, getGetMealsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey } from "@workspace/api-client-react";
+import {
+  useGetMeals, useCreateMeal, useCheckInMeal,
+  useGetGoals, useUpdateGoals,
+  useGetWaterStatus, useLogWater,
+  getGetMealsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey,
+  getGetWaterStatusQueryKey, getGetAlignmentQueryKey, getGetGoalsQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Utensils, Plus, Zap, Activity } from "lucide-react";
+import { Utensils, Plus, Zap, Droplets, Target, CheckCircle2, X, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { format } from "date-fns";
+import { format, isToday } from "date-fns";
+
+function cn(...classes: (string | undefined | null | false)[]) {
+  return classes.filter(Boolean).join(" ");
+}
+
+const WATER_QUICK_AMOUNTS = [8, 12, 16, 20];
 
 export function MealsPage() {
   const { data: meals, isLoading } = useGetMeals();
+  const { data: goals, isLoading: goalsLoading } = useGetGoals();
+  const { data: water, isLoading: waterLoading } = useGetWaterStatus();
   const createMeal = useCreateMeal();
+  const checkInMeal = useCheckInMeal();
+  const logWater = useLogWater();
+  const updateGoals = useUpdateGoals();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "",
-    calories: "",
-    protein: "",
-    carbs: "",
-    fat: "",
-    notes: ""
-  });
+  const [showGoalsEdit, setShowGoalsEdit] = useState(false);
+  const [pendingCheckinMealId, setPendingCheckinMealId] = useState<number | null>(null);
+  const [formData, setFormData] = useState({ name: "", calories: "", protein: "", carbs: "", fat: "", notes: "" });
+  const [goalsForm, setGoalsForm] = useState({ proteinTarget: "", waterTarget: "" });
+
+  const todayMeals = meals?.filter(m => isToday(new Date(m.loggedAt))) ?? [];
+  const totalProtein = todayMeals.reduce((sum, m) => sum + (m.protein || 0), 0);
+  const proteinTarget = goals?.proteinTarget ?? 150;
+  const proteinPct = Math.min(100, Math.round((totalProtein / proteinTarget) * 100));
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: getGetMealsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlignmentQueryKey() });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,20 +60,68 @@ export function MealsPage() {
         protein: Number(formData.protein) || 0,
         carbs: Number(formData.carbs) || 0,
         fat: Number(formData.fat) || 0,
-        notes: formData.notes
+        notes: formData.notes,
       }
     }, {
-      onSuccess: () => {
+      onSuccess: (meal) => {
         setIsFormOpen(false);
         setFormData({ name: "", calories: "", protein: "", carbs: "", fat: "", notes: "" });
-        queryClient.invalidateQueries({ queryKey: getGetMealsQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
+        invalidateAll();
+        setPendingCheckinMealId(meal.id);
         toast({
           title: "Fuel Logged",
           description: "+10 XP earned.",
           className: "border-primary bg-primary/10 text-primary",
         });
+      }
+    });
+  };
+
+  const handleCheckin = (mealId: number, aligned: boolean) => {
+    checkInMeal.mutate({ mealId, data: { aligned } }, {
+      onSuccess: () => {
+        setPendingCheckinMealId(null);
+        invalidateAll();
+        toast({
+          title: aligned ? "Aligned ✓" : "Logged",
+          description: aligned ? "Your future self thanks you." : "Awareness is the first step.",
+          className: cn(
+            "border",
+            aligned ? "border-primary bg-primary/10 text-primary" : "border-amber-500 bg-amber-500/10 text-amber-400"
+          ),
+        });
+      }
+    });
+  };
+
+  const handleWaterLog = (oz: number) => {
+    logWater.mutate({ data: { amount: oz } }, {
+      onSuccess: (status) => {
+        queryClient.invalidateQueries({ queryKey: getGetWaterStatusQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetAlignmentQueryKey() });
+        if (status.xpAwarded && status.totalOz <= (status.goalOz + oz)) {
+          toast({
+            title: "Hydration Goal Hit",
+            description: "+25 XP earned. Recovery score boosted.",
+            className: "border-primary bg-primary/10 text-primary",
+          });
+        }
+      }
+    });
+  };
+
+  const handleGoalsSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    const updates: { proteinTarget?: number; waterTarget?: number } = {};
+    if (goalsForm.proteinTarget) updates.proteinTarget = parseInt(goalsForm.proteinTarget);
+    if (goalsForm.waterTarget) updates.waterTarget = parseInt(goalsForm.waterTarget);
+    updateGoals.mutate({ data: updates }, {
+      onSuccess: () => {
+        setShowGoalsEdit(false);
+        setGoalsForm({ proteinTarget: "", waterTarget: "" });
+        queryClient.invalidateQueries({ queryKey: getGetGoalsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetAlignmentQueryKey() });
+        toast({ title: "Goals Updated", description: "Targets recalibrated." });
       }
     });
   };
@@ -58,23 +132,165 @@ export function MealsPage() {
 
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6 animate-in fade-in duration-500 pb-24">
-      <header className="flex justify-between items-end mb-8 pt-4">
+      <header className="flex justify-between items-end mb-2 pt-4">
         <div>
           <h1 className="text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
             <Utensils className="w-8 h-8 text-primary" /> Fuel Log
           </h1>
-          <p className="text-muted-foreground uppercase text-sm font-bold tracking-wider mt-2">Track macros, earn XP</p>
+          <p className="text-muted-foreground uppercase text-sm font-bold tracking-wider mt-2">Protein · Hydration · Alignment</p>
         </div>
-        {!isFormOpen && (
-          <Button 
-            onClick={() => setIsFormOpen(true)}
-            className="bg-primary text-black font-bold uppercase tracking-wider hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,255,0,0.3)] transition-all"
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setShowGoalsEdit(v => !v);
+              setGoalsForm({ proteinTarget: String(goals?.proteinTarget ?? 150), waterTarget: String(goals?.waterTarget ?? 64) });
+            }}
+            className="border-border text-muted-foreground hover:text-primary hover:border-primary/30 h-9 px-3"
           >
-            <Plus className="w-4 h-4 mr-2" /> Add Fuel
+            <Settings className="w-4 h-4" />
           </Button>
-        )}
+          {!isFormOpen && (
+            <Button
+              onClick={() => setIsFormOpen(true)}
+              className="bg-primary text-black font-bold uppercase tracking-wider hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,255,0,0.3)] transition-all"
+            >
+              <Plus className="w-4 h-4 mr-2" /> Add Fuel
+            </Button>
+          )}
+        </div>
       </header>
 
+      {/* GOALS EDIT FORM */}
+      {showGoalsEdit && (
+        <form onSubmit={handleGoalsSave} className="bg-card border border-primary/30 p-5 rounded-2xl space-y-4 animate-in slide-in-from-top-4">
+          <div className="flex items-center justify-between mb-2">
+            <div className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
+              <Target className="w-4 h-4 text-primary" /> Daily Targets
+            </div>
+            <button type="button" onClick={() => setShowGoalsEdit(false)} className="text-muted-foreground hover:text-white">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="uppercase text-xs font-bold tracking-wider text-muted-foreground">Protein Target (g)</Label>
+              <Input
+                type="number" value={goalsForm.proteinTarget}
+                onChange={e => setGoalsForm(p => ({ ...p, proteinTarget: e.target.value }))}
+                placeholder={String(goals?.proteinTarget ?? 150)}
+                className="bg-background border-border"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="uppercase text-xs font-bold tracking-wider text-muted-foreground">Water Target (oz)</Label>
+              <Input
+                type="number" value={goalsForm.waterTarget}
+                onChange={e => setGoalsForm(p => ({ ...p, waterTarget: e.target.value }))}
+                placeholder={String(goals?.waterTarget ?? 64)}
+                className="bg-background border-border"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3 pt-2 border-t border-border">
+            <Button type="button" variant="outline" size="sm" onClick={() => setShowGoalsEdit(false)} className="uppercase font-bold tracking-wider">Cancel</Button>
+            <Button type="submit" size="sm" disabled={updateGoals.isPending} className="bg-primary text-black uppercase font-bold tracking-wider hover:bg-primary/90">
+              {updateGoals.isPending ? "Saving..." : "Save Targets"}
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {/* PROTEIN + WATER PROGRESS */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Protein */}
+        <div className="bg-card border border-card-border p-5 rounded-2xl">
+          <div className="flex justify-between items-center mb-3">
+            <div className="flex items-center gap-2">
+              <Zap className="w-4 h-4 text-primary" />
+              <span className="text-sm font-black uppercase tracking-wider text-white">Protein</span>
+            </div>
+            <div className="text-right">
+              <span className={cn("font-black tabular-nums text-lg", proteinPct >= 100 ? "text-primary" : "text-white")}>
+                {Math.round(totalProtein)}g
+              </span>
+              <span className="text-muted-foreground text-xs"> / {proteinTarget}g</span>
+            </div>
+          </div>
+          <Progress
+            value={proteinPct}
+            className="h-2.5 bg-secondary"
+            indicatorClassName={cn("transition-all", proteinPct >= 100 ? "bg-primary shadow-[0_0_10px_rgba(0,255,0,0.5)]" : "bg-primary/70")}
+          />
+          <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground mt-1.5">
+            <span>{proteinPct}% complete</span>
+            {proteinPct < 100 && <span>{Math.round(proteinTarget - totalProtein)}g remaining</span>}
+            {proteinPct >= 100 && <span className="text-primary">Goal reached ✓</span>}
+          </div>
+        </div>
+
+        {/* Water */}
+        <div className="bg-card border border-card-border p-5 rounded-2xl">
+          <div className="flex justify-between items-center mb-3">
+            <div className="flex items-center gap-2">
+              <Droplets className="w-4 h-4 text-blue-400" />
+              <span className="text-sm font-black uppercase tracking-wider text-white">Hydration</span>
+            </div>
+            <div className="text-right">
+              <span className={cn("font-black tabular-nums text-lg", (water?.percentage ?? 0) >= 100 ? "text-blue-400" : "text-white")}>
+                {water?.totalOz ?? 0}oz
+              </span>
+              <span className="text-muted-foreground text-xs"> / {water?.goalOz ?? 64}oz</span>
+            </div>
+          </div>
+          <Progress
+            value={water?.percentage ?? 0}
+            className="h-2.5 bg-secondary"
+            indicatorClassName={cn("transition-all", (water?.percentage ?? 0) >= 100 ? "bg-blue-400 shadow-[0_0_10px_rgba(96,165,250,0.4)]" : "bg-blue-400/70")}
+          />
+          <div className="flex gap-1.5 mt-3 flex-wrap">
+            {WATER_QUICK_AMOUNTS.map(oz => (
+              <button
+                key={oz}
+                onClick={() => handleWaterLog(oz)}
+                disabled={logWater.isPending}
+                className="text-[10px] font-bold uppercase tracking-wider border border-blue-400/30 text-blue-400 hover:bg-blue-400/10 rounded-lg px-2.5 py-1.5 transition-all"
+              >
+                +{oz}oz
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* FUTURE SELF CHECKIN PROMPT — shows after logging a new meal */}
+      {pendingCheckinMealId && (
+        <div className="bg-card border border-amber-500/40 p-6 rounded-2xl shadow-[0_0_20px_rgba(251,191,36,0.08)] animate-in slide-in-from-bottom-4 duration-300 space-y-3">
+          <div className="text-[10px] uppercase tracking-[0.3em] text-amber-400 font-bold">Future Self Check-In</div>
+          <p className="text-white font-bold text-lg leading-tight">Will Future You thank you for that meal?</p>
+          <p className="text-muted-foreground text-sm">Did this meal move you closer to your goal?</p>
+          <div className="flex gap-3 pt-1">
+            <Button
+              onClick={() => handleCheckin(pendingCheckinMealId, true)}
+              disabled={checkInMeal.isPending}
+              className="flex-1 h-11 bg-primary text-black font-bold uppercase tracking-wider hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,255,0,0.3)] transition-all"
+            >
+              Yes — Aligned
+            </Button>
+            <Button
+              onClick={() => handleCheckin(pendingCheckinMealId, false)}
+              disabled={checkInMeal.isPending}
+              variant="outline"
+              className="flex-1 h-11 border-amber-500/40 text-amber-400 font-bold uppercase tracking-wider hover:bg-amber-500/10 transition-all"
+            >
+              Not This Time
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* ADD MEAL FORM */}
       {isFormOpen && (
         <form onSubmit={handleSubmit} className="bg-card border border-primary/30 p-6 rounded-2xl shadow-[0_0_20px_rgba(0,255,0,0.05)] space-y-4 animate-in slide-in-from-top-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -106,62 +322,96 @@ export function MealsPage() {
           <div className="flex justify-end gap-3 pt-4 border-t border-border">
             <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)} className="uppercase font-bold tracking-wider">Cancel</Button>
             <Button type="submit" disabled={createMeal.isPending} className="bg-primary text-black uppercase font-bold tracking-wider hover:bg-primary/90">
-              {createMeal.isPending ? "Logging..." : "Log Fuel & +10 XP"}
+              {createMeal.isPending ? "Logging..." : "Log Fuel +10 XP"}
             </Button>
           </div>
         </form>
       )}
 
+      {/* MEALS LIST */}
       {isLoading ? (
         <div className="space-y-4">
-          {[1,2,3].map(i => <Skeleton key={i} className="h-24 rounded-2xl" />)}
+          {[1, 2, 3].map(i => <Skeleton key={i} className="h-24 rounded-2xl" />)}
         </div>
       ) : meals && meals.length > 0 ? (
         <div className="space-y-4">
-          {meals.map((meal, index) => (
-            <div 
-              key={meal.id} 
-              className="bg-card border border-card-border p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-in slide-in-from-bottom-4 hover:border-primary/30 transition-colors"
-              style={{ animationDelay: `${index * 50}ms`, animationFillMode: 'both' }}
-            >
-              <div>
-                <h3 className="font-bold text-lg uppercase tracking-tight text-white flex items-center gap-2">
-                  {meal.name}
-                  <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded font-bold border border-primary/30">
-                    <Zap className="w-3 h-3 inline mr-1" />+10 XP
-                  </span>
-                </h3>
-                <div className="text-xs text-muted-foreground uppercase tracking-widest mt-1">
-                  {format(new Date(meal.loggedAt), "MMM d, yyyy • HH:mm")}
+          {meals.map((meal, index) => {
+            const isTodayMeal = isToday(new Date(meal.loggedAt));
+            const needsCheckin = isTodayMeal && meal.aligned === null && meal.id !== pendingCheckinMealId;
+            return (
+              <div
+                key={meal.id}
+                className="bg-card border border-card-border p-5 rounded-2xl hover:border-primary/20 transition-colors animate-in slide-in-from-bottom-4"
+                style={{ animationDelay: `${index * 50}ms`, animationFillMode: 'both' }}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-lg uppercase tracking-tight text-white flex items-center gap-2 flex-wrap">
+                      {meal.name}
+                      <span className="text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded font-bold border border-primary/30">
+                        <Zap className="w-3 h-3 inline mr-1" />+10 XP
+                      </span>
+                      {meal.aligned === true && (
+                        <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded font-bold border border-primary/20 flex items-center gap-1">
+                          <CheckCircle2 className="w-3 h-3" /> Aligned
+                        </span>
+                      )}
+                    </h3>
+                    <div className="text-xs text-muted-foreground uppercase tracking-widest mt-1">
+                      {format(new Date(meal.loggedAt), "MMM d, yyyy • HH:mm")}
+                    </div>
+                    {meal.notes && <p className="text-sm text-muted-foreground mt-2">{meal.notes}</p>}
+                  </div>
+                  <div className="flex items-center gap-3 bg-background p-3 rounded-xl border border-border shrink-0">
+                    <div className="text-center">
+                      <div className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Cals</div>
+                      <div className="font-mono font-bold text-white">{meal.calories}</div>
+                    </div>
+                    <div className="w-px h-8 bg-border" />
+                    <div className="text-center">
+                      <div className="text-xs font-bold text-primary uppercase tracking-widest">Pro</div>
+                      <div className="font-mono font-bold text-white">{meal.protein}g</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-xs font-bold text-orange-400 uppercase tracking-widest">Carb</div>
+                      <div className="font-mono font-bold text-white">{meal.carbs}g</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-xs font-bold text-blue-400 uppercase tracking-widest">Fat</div>
+                      <div className="font-mono font-bold text-white">{meal.fat}g</div>
+                    </div>
+                  </div>
                 </div>
-                {meal.notes && <p className="text-sm text-muted-foreground mt-2">{meal.notes}</p>}
+
+                {/* Inline check-in for today's unchecked meals */}
+                {needsCheckin && (
+                  <div className="mt-4 pt-4 border-t border-border/60">
+                    <p className="text-xs text-muted-foreground uppercase tracking-widest mb-3">Did this meal move you closer to your goal?</p>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleCheckin(meal.id, true)}
+                        disabled={checkInMeal.isPending}
+                        className="flex-1 sm:flex-none text-xs font-bold uppercase tracking-wider border border-primary/40 text-primary hover:bg-primary/10 rounded-lg px-4 py-2 transition-all"
+                      >
+                        Yes ✓
+                      </button>
+                      <button
+                        onClick={() => handleCheckin(meal.id, false)}
+                        disabled={checkInMeal.isPending}
+                        className="flex-1 sm:flex-none text-xs font-bold uppercase tracking-wider border border-border text-muted-foreground hover:border-amber-500/40 hover:text-amber-400 rounded-lg px-4 py-2 transition-all"
+                      >
+                        No
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
-              
-              <div className="flex items-center gap-4 bg-background p-3 rounded-xl border border-border">
-                <div className="text-center">
-                  <div className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Cals</div>
-                  <div className="font-mono font-bold text-white">{meal.calories}</div>
-                </div>
-                <div className="w-px h-8 bg-border" />
-                <div className="text-center">
-                  <div className="text-xs font-bold text-primary uppercase tracking-widest">Pro</div>
-                  <div className="font-mono font-bold text-white">{meal.protein}g</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xs font-bold text-orange-400 uppercase tracking-widest">Carb</div>
-                  <div className="font-mono font-bold text-white">{meal.carbs}g</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xs font-bold text-blue-400 uppercase tracking-widest">Fat</div>
-                  <div className="font-mono font-bold text-white">{meal.fat}g</div>
-                </div>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="bg-card border border-border p-12 rounded-3xl text-center">
-          <Activity className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-50" />
+          <Utensils className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-50" />
           <p className="text-muted-foreground font-bold uppercase tracking-widest mb-4">No fuel logged yet.</p>
           <Button onClick={() => setIsFormOpen(true)} variant="outline" className="uppercase font-bold tracking-wider border-border hover:border-primary hover:text-primary">
             Initialize Log

@@ -7,3 +7,7 @@ export * from "./coach";
 export * from "./badges";
 export * from "./boss-battles";
 export * from "./daily-reward";
+export * from "./user-goals";
+export * from "./water-logs";
+export * from "./meal-checkins";
+export * from "./recovery-logs";

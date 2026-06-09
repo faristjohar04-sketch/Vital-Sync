@@ -16,4 +16,6 @@ export interface Meal {
   /** @nullable */
   notes?: string | null;
   loggedAt: string;
+  /** @nullable */
+  aligned?: boolean | null;
 }

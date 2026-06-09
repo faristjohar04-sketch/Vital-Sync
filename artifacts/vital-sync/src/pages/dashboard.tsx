@@ -1,6 +1,6 @@
 import {
   useGetStats, useGetTodayMission, useCompleteMission,
-  useGetDailyReward, useClaimDailyReward, useGetMissions,
+  useGetDailyReward, useClaimDailyReward, useGetMissions, useGetAlignment,
   getGetStatsQueryKey, getGetTodayMissionQueryKey, getGetProfileQueryKey,
   getGetDailyRewardQueryKey, getGetMissionsQueryKey
 } from "@workspace/api-client-react";
@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle } from "lucide-react";
+import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useRef } from "react";
@@ -111,6 +111,7 @@ export function DashboardPage() {
   const { data: mission, isLoading: missionLoading } = useGetTodayMission();
   const { data: missions } = useGetMissions();
   const { data: dailyReward } = useGetDailyReward();
+  const { data: alignment } = useGetAlignment();
   const completeMission = useCompleteMission();
   const claimReward = useClaimDailyReward();
   const queryClient = useQueryClient();
@@ -316,6 +317,74 @@ export function DashboardPage() {
           </div>
         </div>
       ) : null}
+
+      {/* ALIGNMENT SCORES */}
+      {alignment && (
+        <div className="mt-6 space-y-3">
+          {/* Future Alignment Score — headline number */}
+          <div className="bg-card border border-primary/30 p-5 rounded-2xl shadow-[0_0_30px_rgba(0,255,0,0.04)] relative overflow-hidden">
+            <div className="absolute top-0 right-0 opacity-5 pointer-events-none p-4">
+              <Heart className="w-24 h-24 text-primary" />
+            </div>
+            <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-bold mb-2">Future Alignment Score</div>
+            <div className="flex items-end gap-3 mb-3">
+              <div className={cn(
+                "text-5xl font-black tabular-nums drop-shadow-[0_0_20px_rgba(0,255,0,0.3)]",
+                alignment.futureAlignmentScore >= 70 ? "text-primary" :
+                alignment.futureAlignmentScore >= 40 ? "text-amber-400" : "text-red-400"
+              )}>
+                {alignment.futureAlignmentScore}
+              </div>
+              <div className="text-muted-foreground text-sm font-bold pb-1">/ 100</div>
+              <div className={cn(
+                "ml-auto text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border",
+                alignment.futureAlignmentScore >= 70
+                  ? "text-primary border-primary/40 bg-primary/10"
+                  : alignment.futureAlignmentScore >= 40
+                  ? "text-amber-400 border-amber-400/40 bg-amber-400/10"
+                  : "text-red-400 border-red-400/40 bg-red-400/10"
+              )}>
+                {alignment.futureAlignmentScore >= 70 ? "On Track" : alignment.futureAlignmentScore >= 40 ? "Progressing" : "Needs Focus"}
+              </div>
+            </div>
+            <Progress
+              value={alignment.futureAlignmentScore}
+              className="h-2 bg-secondary"
+              indicatorClassName={cn(
+                "transition-all",
+                alignment.futureAlignmentScore >= 70 ? "bg-primary shadow-[0_0_8px_rgba(0,255,0,0.4)]" :
+                alignment.futureAlignmentScore >= 40 ? "bg-amber-400" : "bg-red-400"
+              )}
+            />
+          </div>
+
+          {/* Nutrition + Recovery sub-scores */}
+          <div className="grid grid-cols-2 gap-3">
+            <Link href="/meals">
+              <div className="bg-card border border-card-border p-4 rounded-2xl hover:border-amber-500/30 transition-colors cursor-pointer">
+                <div className="flex items-center gap-2 mb-2">
+                  <Droplets className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Nutrition</span>
+                </div>
+                <div className="text-2xl font-black text-amber-400 tabular-nums mb-2">{alignment.nutritionScore}</div>
+                <Progress value={alignment.nutritionScore} className="h-1.5 bg-secondary" indicatorClassName="bg-amber-400" />
+                <div className="text-[9px] text-muted-foreground uppercase tracking-widest mt-1.5">Protein · Water · Meals</div>
+              </div>
+            </Link>
+            <Link href="/recovery">
+              <div className="bg-card border border-card-border p-4 rounded-2xl hover:border-blue-400/30 transition-colors cursor-pointer">
+                <div className="flex items-center gap-2 mb-2">
+                  <Heart className="w-3.5 h-3.5 text-blue-400" />
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Recovery</span>
+                </div>
+                <div className="text-2xl font-black text-blue-400 tabular-nums mb-2">{alignment.recoveryScore}</div>
+                <Progress value={alignment.recoveryScore} className="h-1.5 bg-secondary" indicatorClassName="bg-blue-400" />
+                <div className="text-[9px] text-muted-foreground uppercase tracking-widest mt-1.5">Sleep · Mobility · Water</div>
+              </div>
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* TODAY'S MISSION */}
       <div className="mt-8" ref={missionRef}>

@@ -91,6 +91,8 @@ export interface Meal {
   /** @nullable */
   notes?: string | null;
   loggedAt: string;
+  /** @nullable */
+  aligned?: boolean | null;
 }
 
 export interface MealInput {
@@ -100,6 +102,15 @@ export interface MealInput {
   carbs: number;
   fat: number;
   notes?: string;
+}
+
+export interface MealCheckin {
+  mealId: number;
+  aligned: boolean;
+}
+
+export interface MealCheckinInput {
+  aligned: boolean;
 }
 
 export interface Workout {
@@ -187,5 +198,59 @@ export interface DailyReward {
   claimed: boolean;
   canClaim: boolean;
   streak?: number;
+}
+
+export interface Goals {
+  proteinTarget: number;
+  waterTarget: number;
+}
+
+export interface GoalsInput {
+  proteinTarget?: number;
+  waterTarget?: number;
+}
+
+export interface WaterLog {
+  id: number;
+  amount: number;
+  loggedAt: string;
+}
+
+export interface WaterInput {
+  amount: number;
+}
+
+export interface WaterStatus {
+  totalOz: number;
+  goalOz: number;
+  percentage: number;
+  logs: WaterLog[];
+  xpAwarded?: boolean;
+}
+
+export interface RecoveryLog {
+  date: string;
+  /** @nullable */
+  sleepHours?: number | null;
+  /** @nullable */
+  morningFeel?: string | null;
+  mobilityCompleted: boolean;
+  recoveryScore: number;
+}
+
+export interface RecoveryInput {
+  sleepHours?: number;
+  morningFeel?: string;
+}
+
+export interface AlignmentScores {
+  nutritionScore: number;
+  recoveryScore: number;
+  futureAlignmentScore: number;
+  proteinPct: number;
+  hydrationPct: number;
+  mealConsistencyPct: number;
+  sleepScore: number;
+  mobilityScore: number;
 }
 

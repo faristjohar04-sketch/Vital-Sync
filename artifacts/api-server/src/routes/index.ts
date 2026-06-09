@@ -10,6 +10,10 @@ import challengesRouter from "./challenges";
 import badgesRouter from "./badges";
 import bossBattlesRouter from "./boss-battles";
 import dailyRewardRouter from "./daily-reward";
+import goalsRouter from "./goals";
+import waterRouter from "./water";
+import recoveryRouter from "./recovery";
+import alignmentRouter from "./alignment";
 
 const router: IRouter = Router();
 
@@ -24,5 +28,9 @@ router.use(challengesRouter);
 router.use(badgesRouter);
 router.use(bossBattlesRouter);
 router.use(dailyRewardRouter);
+router.use(goalsRouter);
+router.use(waterRouter);
+router.use(recoveryRouter);
+router.use(alignmentRouter);
 
 export default router;

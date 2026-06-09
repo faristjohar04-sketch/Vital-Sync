@@ -168,7 +168,8 @@ export const GetMealsResponseItem = zod.object({
   "carbs": zod.number(),
   "fat": zod.number(),
   "notes": zod.string().nullish(),
-  "loggedAt": zod.string()
+  "loggedAt": zod.string(),
+  "aligned": zod.boolean().nullish()
 })
 export const GetMealsResponse = zod.array(GetMealsResponseItem)
 
@@ -191,6 +192,23 @@ export const CreateMealBody = zod.object({
  */
 export const DeleteMealParams = zod.object({
   "mealId": zod.coerce.number()
+})
+
+
+/**
+ * @summary Check in on a meal — did it move you closer to your goal?
+ */
+export const CheckInMealParams = zod.object({
+  "mealId": zod.coerce.number()
+})
+
+export const CheckInMealBody = zod.object({
+  "aligned": zod.boolean()
+})
+
+export const CheckInMealResponse = zod.object({
+  "mealId": zod.number(),
+  "aligned": zod.boolean()
 })
 
 
@@ -419,6 +437,109 @@ export const ClaimDailyRewardResponse = zod.object({
   "claimed": zod.boolean(),
   "canClaim": zod.boolean(),
   "streak": zod.number().optional()
+})
+
+
+/**
+ * @summary Get user wellness goals (protein, water)
+ */
+export const GetGoalsResponse = zod.object({
+  "proteinTarget": zod.number(),
+  "waterTarget": zod.number()
+})
+
+
+/**
+ * @summary Update wellness goals
+ */
+export const UpdateGoalsBody = zod.object({
+  "proteinTarget": zod.number().optional(),
+  "waterTarget": zod.number().optional()
+})
+
+export const UpdateGoalsResponse = zod.object({
+  "proteinTarget": zod.number(),
+  "waterTarget": zod.number()
+})
+
+
+/**
+ * @summary Get today's water intake status
+ */
+export const GetWaterStatusResponse = zod.object({
+  "totalOz": zod.number(),
+  "goalOz": zod.number(),
+  "percentage": zod.number(),
+  "logs": zod.array(zod.object({
+  "id": zod.number(),
+  "amount": zod.number(),
+  "loggedAt": zod.string()
+})),
+  "xpAwarded": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Log water intake (oz)
+ */
+export const LogWaterBody = zod.object({
+  "amount": zod.number()
+})
+
+
+/**
+ * @summary Get today's recovery log
+ */
+export const GetRecoveryResponse = zod.object({
+  "date": zod.string(),
+  "sleepHours": zod.number().nullish(),
+  "morningFeel": zod.string().nullish(),
+  "mobilityCompleted": zod.boolean(),
+  "recoveryScore": zod.number()
+})
+
+
+/**
+ * @summary Update recovery data (sleep hours, morning feel)
+ */
+export const UpdateRecoveryBody = zod.object({
+  "sleepHours": zod.number().optional(),
+  "morningFeel": zod.string().optional()
+})
+
+export const UpdateRecoveryResponse = zod.object({
+  "date": zod.string(),
+  "sleepHours": zod.number().nullish(),
+  "morningFeel": zod.string().nullish(),
+  "mobilityCompleted": zod.boolean(),
+  "recoveryScore": zod.number()
+})
+
+
+/**
+ * @summary Complete today's mobility mission and earn XP
+ */
+export const CompleteMobilityMissionResponse = zod.object({
+  "date": zod.string(),
+  "sleepHours": zod.number().nullish(),
+  "morningFeel": zod.string().nullish(),
+  "mobilityCompleted": zod.boolean(),
+  "recoveryScore": zod.number()
+})
+
+
+/**
+ * @summary Get nutrition + recovery alignment scores
+ */
+export const GetAlignmentResponse = zod.object({
+  "nutritionScore": zod.number(),
+  "recoveryScore": zod.number(),
+  "futureAlignmentScore": zod.number(),
+  "proteinPct": zod.number(),
+  "hydrationPct": zod.number(),
+  "mealConsistencyPct": zod.number(),
+  "sleepScore": zod.number(),
+  "mobilityScore": zod.number()
 })
 
 

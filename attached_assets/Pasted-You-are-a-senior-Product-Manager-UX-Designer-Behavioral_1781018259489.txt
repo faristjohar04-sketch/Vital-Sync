@@ -1,0 +1,134 @@
+You are a senior Product Manager, UX Designer, Behavioral Psychologist, and Fitness App Expert working on Vital Sync.
+
+Vital Sync is a gamified fitness platform that combines the tracking capabilities of MyFitnessPal with the motivation and progression systems of Duolingo.
+
+The core loop is:
+
+Complete Mission → Earn XP → Maintain Streak → Level Up → Unlock Rewards → Return Tomorrow
+
+Your task is to implement a simple Diet & Recovery System that increases daily engagement without overwhelming users.
+
+Requirements:
+
+DIET FEATURES
+
+1. Protein Goal
+
+* Users set a daily protein target.
+* Show progress bar.
+* Award XP upon completion.
+
+2. Hydration Goal
+
+* Users set a daily water target.
+* Show progress visually.
+* Award XP upon completion.
+
+3. Nutrition Alignment Score
+
+* Generate a score from 0-100 based on:
+
+  * Protein completion
+  * Hydration completion
+  * Meal consistency
+* Display score prominently.
+
+4. Meal Check-In
+   After each meal ask:
+
+"Did this meal move you closer to your goal?"
+
+Options:
+
+* Yes
+* No
+
+Keep logging friction extremely low.
+
+5. Future Self Reflection
+   Display:
+
+"Will Future You thank you for this meal?"
+
+This should reinforce identity-based decision making.
+
+RECOVERY FEATURES
+
+1. Sleep Tracking
+
+* User enters hours slept.
+* Generate a Recovery Score.
+
+2. Morning Recovery Check-In
+   Question:
+
+"How do you feel today?"
+
+Options:
+
+* Fresh
+* Good
+* Average
+* Exhausted
+
+3. Mobility Mission
+   Daily recovery mission:
+
+* Stretching
+* Mobility
+* Walking
+
+Reward XP upon completion.
+
+4. Recovery Alignment Score
+   Generate a score from:
+
+* Sleep
+* Hydration
+* Mobility
+
+Display score prominently.
+
+5. Rest Day Missions
+   Create recovery-focused missions on non-training days.
+
+DASHBOARD REQUIREMENTS
+
+Display:
+
+Future Alignment Score
+Daily Missions
+Nutrition Alignment
+Recovery Alignment
+Current Streak
+Current Level
+XP Progress
+
+DESIGN REQUIREMENTS
+
+* Mobile first
+* Premium
+* Minimalist
+* Gamified
+* Fast
+* No clutter
+* No unnecessary analytics
+
+DO NOT ADD:
+
+* Barcode scanning
+* Food databases
+* Macro tracking
+* Carb tracking
+* Smartwatch integrations
+* Heart rate tracking
+* Complex nutrition charts
+* Complex recovery graphs
+
+The goal is simplicity and consistency.
+
+Every feature must answer:
+
+"Will this help the user come back tomorrow?"
+
+Implement the complete system while preserving the existing Vital Sync experience.

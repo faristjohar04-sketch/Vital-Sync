@@ -18,6 +18,8 @@ tags:
   - name: badges
   - name: boss-battles
   - name: daily-reward
+  - name: wellness
+  - name: recovery
 
 paths:
   /healthz:
@@ -169,6 +171,31 @@ paths:
       responses:
         "204":
           description: Meal deleted
+
+  /meals/{mealId}/checkin:
+    post:
+      operationId: checkInMeal
+      tags: [meals]
+      summary: Check in on a meal — did it move you closer to your goal?
+      parameters:
+        - name: mealId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MealCheckinInput"
+      responses:
+        "200":
+          description: Check-in recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MealCheckin"
 
   /workouts:
     get:
@@ -405,6 +432,122 @@ paths:
               schema:
                 $ref: "#/components/schemas/DailyReward"
 
+  /goals:
+    get:
+      operationId: getGoals
+      tags: [wellness]
+      summary: Get user wellness goals (protein, water)
+      responses:
+        "200":
+          description: Wellness goals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goals"
+    patch:
+      operationId: updateGoals
+      tags: [wellness]
+      summary: Update wellness goals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalsInput"
+      responses:
+        "200":
+          description: Updated goals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Goals"
+
+  /water:
+    get:
+      operationId: getWaterStatus
+      tags: [wellness]
+      summary: Get today's water intake status
+      responses:
+        "200":
+          description: Water intake status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaterStatus"
+    post:
+      operationId: logWater
+      tags: [wellness]
+      summary: Log water intake (oz)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WaterInput"
+      responses:
+        "201":
+          description: Water logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaterStatus"
+
+  /recovery:
+    get:
+      operationId: getRecovery
+      tags: [recovery]
+      summary: Get today's recovery log
+      responses:
+        "200":
+          description: Recovery log
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryLog"
+    post:
+      operationId: updateRecovery
+      tags: [recovery]
+      summary: Update recovery data (sleep hours, morning feel)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecoveryInput"
+      responses:
+        "200":
+          description: Recovery updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryLog"
+
+  /recovery/mobility:
+    post:
+      operationId: completeMobilityMission
+      tags: [recovery]
+      summary: Complete today's mobility mission and earn XP
+      responses:
+        "200":
+          description: Mobility mission completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryLog"
+
+  /alignment:
+    get:
+      operationId: getAlignment
+      tags: [wellness]
+      summary: Get nutrition + recovery alignment scores
+      responses:
+        "200":
+          description: Alignment scores
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlignmentScores"
+
 components:
   schemas:
     HealthStatus:
@@ -566,6 +709,8 @@ components:
           type: ["string", "null"]
         loggedAt:
           type: string
+        aligned:
+          type: ["boolean", "null"]
 
     MealInput:
       type: object
@@ -583,6 +728,22 @@ components:
           type: number
         notes:
           type: string
+
+    MealCheckin:
+      type: object
+      required: [mealId, aligned]
+      properties:
+        mealId:
+          type: integer
+        aligned:
+          type: boolean
+
+    MealCheckinInput:
+      type: object
+      required: [aligned]
+      properties:
+        aligned:
+          type: boolean
 
     Workout:
       type: object
@@ -740,4 +901,100 @@ components:
         canClaim:
           type: boolean
         streak:
+          type: integer
+
+    Goals:
+      type: object
+      required: [proteinTarget, waterTarget]
+      properties:
+        proteinTarget:
+          type: integer
+        waterTarget:
+          type: integer
+
+    GoalsInput:
+      type: object
+      properties:
+        proteinTarget:
+          type: integer
+        waterTarget:
+          type: integer
+
+    WaterLog:
+      type: object
+      required: [id, amount, loggedAt]
+      properties:
+        id:
+          type: integer
+        amount:
+          type: integer
+        loggedAt:
+          type: string
+
+    WaterInput:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: integer
+
+    WaterStatus:
+      type: object
+      required: [totalOz, goalOz, percentage, logs]
+      properties:
+        totalOz:
+          type: integer
+        goalOz:
+          type: integer
+        percentage:
+          type: integer
+        logs:
+          type: array
+          items:
+            $ref: "#/components/schemas/WaterLog"
+        xpAwarded:
+          type: boolean
+
+    RecoveryLog:
+      type: object
+      required: [date, mobilityCompleted, recoveryScore]
+      properties:
+        date:
+          type: string
+        sleepHours:
+          type: ["number", "null"]
+        morningFeel:
+          type: ["string", "null"]
+        mobilityCompleted:
+          type: boolean
+        recoveryScore:
+          type: integer
+
+    RecoveryInput:
+      type: object
+      properties:
+        sleepHours:
+          type: number
+        morningFeel:
+          type: string
+
+    AlignmentScores:
+      type: object
+      required: [nutritionScore, recoveryScore, futureAlignmentScore, proteinPct, hydrationPct, mealConsistencyPct, sleepScore, mobilityScore]
+      properties:
+        nutritionScore:
+          type: integer
+        recoveryScore:
+          type: integer
+        futureAlignmentScore:
+          type: integer
+        proteinPct:
+          type: integer
+        hydrationPct:
+          type: integer
+        mealConsistencyPct:
+          type: integer
+        sleepScore:
+          type: integer
+        mobilityScore:
           type: integer
