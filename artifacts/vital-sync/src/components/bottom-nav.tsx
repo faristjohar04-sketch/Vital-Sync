@@ -1,10 +1,11 @@
 import { Link, useLocation } from "wouter";
-import { Home, Target, Sword, Utensils, Dumbbell, MessageSquare, User, Heart } from "lucide-react";
+import { Home, Target, Sword, Utensils, Dumbbell, MessageSquare, User, Heart, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
   { href: "/missions", icon: Target, label: "Missions" },
+  { href: "/squad", icon: Users, label: "Squad" },
   { href: "/challenges", icon: Sword, label: "Challenges" },
   { href: "/meals", icon: Utensils, label: "Fuel" },
   { href: "/recovery", icon: Heart, label: "Recovery" },

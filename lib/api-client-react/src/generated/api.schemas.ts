@@ -254,3 +254,36 @@ export interface AlignmentScores {
   mobilityScore: number;
 }
 
+export interface SquadStats {
+  id: number;
+  name: string;
+  slug: string;
+  memberCount: number;
+  completedToday: number;
+  completionPct: number;
+  weeklyStreak: number;
+  description: string;
+  color: string;
+}
+
+export interface MySquad {
+  joined: boolean;
+  squad?: SquadStats | null;
+  /** @nullable */
+  accountabilityMessage?: string | null;
+  /** @nullable */
+  squadContributionMessage?: string | null;
+}
+
+export interface JoinSquadInput {
+  squadId: number;
+}
+
+export interface SquadLeaderboardEntry {
+  rank: number;
+  squad: SquadStats;
+  weeklyCompletionPct: number;
+  weeklyXp: number;
+  consistencyDays: number;
+}
+

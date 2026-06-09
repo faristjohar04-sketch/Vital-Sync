@@ -14,6 +14,7 @@ import goalsRouter from "./goals";
 import waterRouter from "./water";
 import recoveryRouter from "./recovery";
 import alignmentRouter from "./alignment";
+import squadsRouter from "./squads";
 
 const router: IRouter = Router();
 
@@ -32,5 +33,6 @@ router.use(goalsRouter);
 router.use(waterRouter);
 router.use(recoveryRouter);
 router.use(alignmentRouter);
+router.use(squadsRouter);
 
 export default router;

@@ -543,3 +543,89 @@ export const GetAlignmentResponse = zod.object({
 })
 
 
+/**
+ * @summary Get all squads with daily stats
+ */
+export const GetSquadsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "memberCount": zod.number(),
+  "completedToday": zod.number(),
+  "completionPct": zod.number(),
+  "weeklyStreak": zod.number(),
+  "description": zod.string(),
+  "color": zod.string()
+})
+export const GetSquadsResponse = zod.array(GetSquadsResponseItem)
+
+
+/**
+ * @summary Get the user's current squad and accountability data
+ */
+export const GetMySquadResponse = zod.object({
+  "joined": zod.boolean(),
+  "squad": zod.union([zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "memberCount": zod.number(),
+  "completedToday": zod.number(),
+  "completionPct": zod.number(),
+  "weeklyStreak": zod.number(),
+  "description": zod.string(),
+  "color": zod.string()
+}),zod.null()]).optional(),
+  "accountabilityMessage": zod.string().nullish(),
+  "squadContributionMessage": zod.string().nullish()
+})
+
+
+/**
+ * @summary Join a squad
+ */
+export const JoinSquadBody = zod.object({
+  "squadId": zod.number()
+})
+
+export const JoinSquadResponse = zod.object({
+  "joined": zod.boolean(),
+  "squad": zod.union([zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "memberCount": zod.number(),
+  "completedToday": zod.number(),
+  "completionPct": zod.number(),
+  "weeklyStreak": zod.number(),
+  "description": zod.string(),
+  "color": zod.string()
+}),zod.null()]).optional(),
+  "accountabilityMessage": zod.string().nullish(),
+  "squadContributionMessage": zod.string().nullish()
+})
+
+
+/**
+ * @summary Weekly squad leaderboard ranked by performance
+ */
+export const GetSquadLeaderboardResponseItem = zod.object({
+  "rank": zod.number(),
+  "squad": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "memberCount": zod.number(),
+  "completedToday": zod.number(),
+  "completionPct": zod.number(),
+  "weeklyStreak": zod.number(),
+  "description": zod.string(),
+  "color": zod.string()
+}),
+  "weeklyCompletionPct": zod.number(),
+  "weeklyXp": zod.number(),
+  "consistencyDays": zod.number()
+})
+export const GetSquadLeaderboardResponse = zod.array(GetSquadLeaderboardResponseItem)
+
+

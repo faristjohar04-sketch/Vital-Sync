@@ -31,16 +31,20 @@ import type {
   Goals,
   GoalsInput,
   HealthStatus,
+  JoinSquadInput,
   Meal,
   MealCheckin,
   MealCheckinInput,
   MealInput,
   Mission,
   MissionResult,
+  MySquad,
   Profile,
   ProfileUpdate,
   RecoveryInput,
   RecoveryLog,
+  SquadLeaderboardEntry,
+  SquadStats,
   Stats,
   WaterInput,
   WaterStatus,
@@ -2481,6 +2485,308 @@ export function useGetAlignment<TData = Awaited<ReturnType<typeof getAlignment>>
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetAlignmentQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetSquadsUrl = () => {
+
+
+
+
+  return `/api/squads`
+}
+
+/**
+ * @summary Get all squads with daily stats
+ */
+export const getSquads = async ( options?: RequestInit): Promise<SquadStats[]> => {
+
+  return customFetch<SquadStats[]>(getGetSquadsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSquadsQueryKey = () => {
+    return [
+    `/api/squads`
+    ] as const;
+    }
+
+
+export const getGetSquadsQueryOptions = <TData = Awaited<ReturnType<typeof getSquads>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSquads>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSquadsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSquads>>> = ({ signal }) => getSquads({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSquads>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSquadsQueryResult = NonNullable<Awaited<ReturnType<typeof getSquads>>>
+export type GetSquadsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get all squads with daily stats
+ */
+
+export function useGetSquads<TData = Awaited<ReturnType<typeof getSquads>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSquads>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSquadsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetMySquadUrl = () => {
+
+
+
+
+  return `/api/squads/my`
+}
+
+/**
+ * @summary Get the user's current squad and accountability data
+ */
+export const getMySquad = async ( options?: RequestInit): Promise<MySquad> => {
+
+  return customFetch<MySquad>(getGetMySquadUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMySquadQueryKey = () => {
+    return [
+    `/api/squads/my`
+    ] as const;
+    }
+
+
+export const getGetMySquadQueryOptions = <TData = Awaited<ReturnType<typeof getMySquad>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMySquad>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMySquadQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMySquad>>> = ({ signal }) => getMySquad({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMySquad>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMySquadQueryResult = NonNullable<Awaited<ReturnType<typeof getMySquad>>>
+export type GetMySquadQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get the user's current squad and accountability data
+ */
+
+export function useGetMySquad<TData = Awaited<ReturnType<typeof getMySquad>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMySquad>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMySquadQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getJoinSquadUrl = () => {
+
+
+
+
+  return `/api/squads/join`
+}
+
+/**
+ * @summary Join a squad
+ */
+export const joinSquad = async (joinSquadInput: JoinSquadInput, options?: RequestInit): Promise<MySquad> => {
+
+  return customFetch<MySquad>(getJoinSquadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      joinSquadInput,)
+  }
+);}
+
+
+
+
+export const getJoinSquadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinSquad>>, TError,{data: BodyType<JoinSquadInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof joinSquad>>, TError,{data: BodyType<JoinSquadInput>}, TContext> => {
+
+const mutationKey = ['joinSquad'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof joinSquad>>, {data: BodyType<JoinSquadInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  joinSquad(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type JoinSquadMutationResult = NonNullable<Awaited<ReturnType<typeof joinSquad>>>
+    export type JoinSquadMutationBody = BodyType<JoinSquadInput>
+    export type JoinSquadMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Join a squad
+ */
+export const useJoinSquad = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinSquad>>, TError,{data: BodyType<JoinSquadInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof joinSquad>>,
+        TError,
+        {data: BodyType<JoinSquadInput>},
+        TContext
+      > => {
+      return useMutation(getJoinSquadMutationOptions(options));
+    }
+
+export const getGetSquadLeaderboardUrl = () => {
+
+
+
+
+  return `/api/squads/leaderboard`
+}
+
+/**
+ * @summary Weekly squad leaderboard ranked by performance
+ */
+export const getSquadLeaderboard = async ( options?: RequestInit): Promise<SquadLeaderboardEntry[]> => {
+
+  return customFetch<SquadLeaderboardEntry[]>(getGetSquadLeaderboardUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSquadLeaderboardQueryKey = () => {
+    return [
+    `/api/squads/leaderboard`
+    ] as const;
+    }
+
+
+export const getGetSquadLeaderboardQueryOptions = <TData = Awaited<ReturnType<typeof getSquadLeaderboard>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSquadLeaderboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSquadLeaderboardQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSquadLeaderboard>>> = ({ signal }) => getSquadLeaderboard({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSquadLeaderboard>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSquadLeaderboardQueryResult = NonNullable<Awaited<ReturnType<typeof getSquadLeaderboard>>>
+export type GetSquadLeaderboardQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Weekly squad leaderboard ranked by performance
+ */
+
+export function useGetSquadLeaderboard<TData = Awaited<ReturnType<typeof getSquadLeaderboard>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSquadLeaderboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSquadLeaderboardQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

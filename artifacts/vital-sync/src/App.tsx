@@ -24,6 +24,7 @@ import { CoachPage } from "@/pages/coach";
 import { ProfilePage } from "@/pages/profile";
 import { BadgesPage } from "@/pages/badges";
 import { RecoveryPage } from "@/pages/recovery";
+import { SquadPage } from "@/pages/squad";
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -205,6 +206,7 @@ function Router() {
       <Route path="/profile">{() => <ProtectedPage component={ProfilePage} />}</Route>
       <Route path="/badges">{() => <ProtectedPage component={BadgesPage} />}</Route>
       <Route path="/recovery">{() => <ProtectedPage component={RecoveryPage} />}</Route>
+      <Route path="/squad">{() => <ProtectedPage component={SquadPage} />}</Route>
       <Route component={NotFound} />
     </Switch>
   );

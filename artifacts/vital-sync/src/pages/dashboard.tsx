@@ -1,6 +1,6 @@
 import {
   useGetStats, useGetTodayMission, useCompleteMission,
-  useGetDailyReward, useClaimDailyReward, useGetMissions, useGetAlignment,
+  useGetDailyReward, useClaimDailyReward, useGetMissions, useGetAlignment, useGetMySquad,
   getGetStatsQueryKey, getGetTodayMissionQueryKey, getGetProfileQueryKey,
   getGetDailyRewardQueryKey, getGetMissionsQueryKey
 } from "@workspace/api-client-react";
@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets } from "lucide-react";
+import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets, Users } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useRef } from "react";
@@ -112,6 +112,7 @@ export function DashboardPage() {
   const { data: missions } = useGetMissions();
   const { data: dailyReward } = useGetDailyReward();
   const { data: alignment } = useGetAlignment();
+  const { data: mySquad } = useGetMySquad();
   const completeMission = useCompleteMission();
   const claimReward = useClaimDailyReward();
   const queryClient = useQueryClient();
@@ -158,7 +159,7 @@ export function DashboardPage() {
   };
 
   const handleClaimReward = () => {
-    claimReward.mutate({}, {
+    claimReward.mutate(undefined, {
       onSuccess: (reward) => {
         queryClient.invalidateQueries({ queryKey: getGetDailyRewardQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
@@ -394,6 +395,41 @@ export function DashboardPage() {
           </div>
         </div>
       )}
+
+      {/* SQUAD ACCOUNTABILITY BLOCK */}
+      {mySquad?.joined && mySquad.squad && (() => {
+        const squad = mySquad.squad!;
+        const c =
+          squad.color === "red"    ? { text: "text-red-400",    border: "border-red-400/30",    bg: "bg-red-400/10",    bar: "bg-red-400"    } :
+          squad.color === "amber"  ? { text: "text-amber-400",  border: "border-amber-400/30",  bg: "bg-amber-400/10",  bar: "bg-amber-400"  } :
+          squad.color === "violet" ? { text: "text-violet-400", border: "border-violet-400/30", bg: "bg-violet-400/10", bar: "bg-violet-400" } :
+                                     { text: "text-primary",    border: "border-primary/30",    bg: "bg-primary/10",    bar: "bg-primary"    };
+        return (
+          <Link href="/squad" className="block mt-8">
+            <div className={cn("bg-card border p-5 rounded-2xl transition-all hover:scale-[1.005]", c.border)}>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Users className={cn("w-4 h-4", c.text)} />
+                  <span className={cn("text-[10px] uppercase tracking-widest font-black", c.text)}>{squad.name}</span>
+                </div>
+                <div className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-orange-400 font-bold">
+                  <Flame className="w-3 h-3" />{squad.weeklyStreak}d streak
+                </div>
+              </div>
+              {mySquad.accountabilityMessage && (
+                <p className="text-sm text-muted-foreground mb-3 italic">{mySquad.accountabilityMessage}</p>
+              )}
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <span>Squad completion today</span>
+                  <span className={cn("font-bold", c.text)}>{squad.completedToday}/{squad.memberCount} ({squad.completionPct}%)</span>
+                </div>
+                <Progress value={squad.completionPct} className="h-2 bg-secondary" indicatorClassName={c.bar} />
+              </div>
+            </div>
+          </Link>
+        );
+      })()}
 
       {/* TODAY'S MISSION */}
       <div className="mt-8" ref={missionRef}>

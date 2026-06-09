@@ -20,6 +20,7 @@ tags:
   - name: daily-reward
   - name: wellness
   - name: recovery
+  - name: squads
 
 paths:
   /healthz:
@@ -548,6 +549,68 @@ paths:
               schema:
                 $ref: "#/components/schemas/AlignmentScores"
 
+  /squads:
+    get:
+      operationId: getSquads
+      tags: [squads]
+      summary: Get all squads with daily stats
+      responses:
+        "200":
+          description: All squads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SquadStats"
+
+  /squads/my:
+    get:
+      operationId: getMySquad
+      tags: [squads]
+      summary: Get the user's current squad and accountability data
+      responses:
+        "200":
+          description: User squad data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MySquad"
+
+  /squads/join:
+    post:
+      operationId: joinSquad
+      tags: [squads]
+      summary: Join a squad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinSquadInput"
+      responses:
+        "200":
+          description: Joined squad
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MySquad"
+
+  /squads/leaderboard:
+    get:
+      operationId: getSquadLeaderboard
+      tags: [squads]
+      summary: Weekly squad leaderboard ranked by performance
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SquadLeaderboardEntry"
+
 components:
   schemas:
     HealthStatus:
@@ -997,4 +1060,64 @@ components:
         sleepScore:
           type: integer
         mobilityScore:
+          type: integer
+
+    SquadStats:
+      type: object
+      required: [id, name, slug, memberCount, completedToday, completionPct, weeklyStreak, description, color]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        memberCount:
+          type: integer
+        completedToday:
+          type: integer
+        completionPct:
+          type: number
+        weeklyStreak:
+          type: integer
+        description:
+          type: string
+        color:
+          type: string
+
+    MySquad:
+      type: object
+      required: [joined]
+      properties:
+        joined:
+          type: boolean
+        squad:
+          oneOf:
+            - $ref: "#/components/schemas/SquadStats"
+            - type: "null"
+        accountabilityMessage:
+          type: ["string", "null"]
+        squadContributionMessage:
+          type: ["string", "null"]
+
+    JoinSquadInput:
+      type: object
+      required: [squadId]
+      properties:
+        squadId:
+          type: integer
+
+    SquadLeaderboardEntry:
+      type: object
+      required: [rank, squad, weeklyCompletionPct, weeklyXp, consistencyDays]
+      properties:
+        rank:
+          type: integer
+        squad:
+          $ref: "#/components/schemas/SquadStats"
+        weeklyCompletionPct:
+          type: number
+        weeklyXp:
+          type: integer
+        consistencyDays:
           type: integer

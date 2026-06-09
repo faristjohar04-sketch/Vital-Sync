@@ -11,3 +11,5 @@ export * from "./user-goals";
 export * from "./water-logs";
 export * from "./meal-checkins";
 export * from "./recovery-logs";
+export * from "./squads";
+export * from "./user-squad";
