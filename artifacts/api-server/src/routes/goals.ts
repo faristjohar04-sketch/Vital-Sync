@@ -21,8 +21,14 @@ router.patch("/goals", async (req, res) => {
   const { proteinTarget, waterTarget } = req.body;
   const goals = await getOrCreateGoals();
   const updates: Record<string, unknown> = { updatedAt: new Date() };
-  if (proteinTarget !== undefined) updates.proteinTarget = parseInt(proteinTarget);
-  if (waterTarget !== undefined) updates.waterTarget = parseInt(waterTarget);
+  if (proteinTarget !== undefined) {
+    const v = parseInt(proteinTarget);
+    if (!isNaN(v) && v >= 10) updates.proteinTarget = v;
+  }
+  if (waterTarget !== undefined) {
+    const v = parseInt(waterTarget);
+    if (!isNaN(v) && v >= 8) updates.waterTarget = v;
+  }
   const [updated] = await db.update(userGoalsTable)
     .set(updates)
     .where(eq(userGoalsTable.id, goals.id))

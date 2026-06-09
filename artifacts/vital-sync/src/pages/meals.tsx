@@ -95,11 +95,16 @@ export function MealsPage() {
   };
 
   const handleWaterLog = (oz: number) => {
+    const prevTotal = water?.totalOz ?? 0;
+    const goalOz = water?.goalOz ?? 64;
     logWater.mutate({ data: { amount: oz } }, {
-      onSuccess: (status) => {
+      onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetWaterStatusQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetAlignmentQueryKey() });
-        if (status.xpAwarded && status.totalOz <= (status.goalOz + oz)) {
+        queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
+        const newTotal = prevTotal + oz;
+        if (prevTotal < goalOz && newTotal >= goalOz) {
           toast({
             title: "Hydration Goal Hit",
             description: "+25 XP earned. Recovery score boosted.",
@@ -145,6 +150,7 @@ export function MealsPage() {
             size="sm"
             onClick={() => {
               setShowGoalsEdit(v => !v);
+              setIsFormOpen(false);
               setGoalsForm({ proteinTarget: String(goals?.proteinTarget ?? 150), waterTarget: String(goals?.waterTarget ?? 64) });
             }}
             className="border-border text-muted-foreground hover:text-primary hover:border-primary/30 h-9 px-3"
@@ -153,7 +159,7 @@ export function MealsPage() {
           </Button>
           {!isFormOpen && (
             <Button
-              onClick={() => setIsFormOpen(true)}
+              onClick={() => { setIsFormOpen(true); setShowGoalsEdit(false); }}
               className="bg-primary text-black font-bold uppercase tracking-wider hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,255,0,0.3)] transition-all"
             >
               <Plus className="w-4 h-4 mr-2" /> Add Fuel
@@ -177,7 +183,7 @@ export function MealsPage() {
             <div className="space-y-2">
               <Label className="uppercase text-xs font-bold tracking-wider text-muted-foreground">Protein Target (g)</Label>
               <Input
-                type="number" value={goalsForm.proteinTarget}
+                type="number" min="10" max="500" value={goalsForm.proteinTarget}
                 onChange={e => setGoalsForm(p => ({ ...p, proteinTarget: e.target.value }))}
                 placeholder={String(goals?.proteinTarget ?? 150)}
                 className="bg-background border-border"
@@ -186,7 +192,7 @@ export function MealsPage() {
             <div className="space-y-2">
               <Label className="uppercase text-xs font-bold tracking-wider text-muted-foreground">Water Target (oz)</Label>
               <Input
-                type="number" value={goalsForm.waterTarget}
+                type="number" min="8" max="256" value={goalsForm.waterTarget}
                 onChange={e => setGoalsForm(p => ({ ...p, waterTarget: e.target.value }))}
                 placeholder={String(goals?.waterTarget ?? 64)}
                 className="bg-background border-border"

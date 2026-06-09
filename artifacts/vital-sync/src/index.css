@@ -287,3 +287,17 @@
   color: #9c9ca8;
   opacity: 1;
 }
+
+/* Utility: hide scrollbar across browsers */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Utility: bottom safe-area padding for notch devices */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

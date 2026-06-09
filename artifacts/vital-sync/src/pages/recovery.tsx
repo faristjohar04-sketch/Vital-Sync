@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   useGetRecovery, useUpdateRecovery, useCompleteMobilityMission,
   useGetWaterStatus, useGetAlignment,
-  getGetRecoveryQueryKey, getGetAlignmentQueryKey, getGetStatsQueryKey, getGetWaterStatusQueryKey,
+  getGetRecoveryQueryKey, getGetAlignmentQueryKey, getGetStatsQueryKey, getGetProfileQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -96,7 +96,7 @@ export function RecoveryPage() {
     completeMobility.mutate(undefined, {
       onSuccess: () => {
         invalidate();
-        queryClient.invalidateQueries({ queryKey: getGetWaterStatusQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
         toast({
           title: "Mobility Mission Complete",
           description: "+30 XP earned. Recovery score boosted.",

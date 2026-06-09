@@ -29,7 +29,7 @@ router.get("/water", async (req, res) => {
 });
 
 router.post("/water", async (req, res) => {
-  const amount = parseInt(req.body.amount) || 8;
+  const amount = parseFloat(req.body.amount) || 8;
   const prevStatus = await buildWaterStatus();
   await db.insert(waterLogsTable).values({ amount });
 

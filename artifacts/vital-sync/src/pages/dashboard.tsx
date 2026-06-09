@@ -319,6 +319,15 @@ export function DashboardPage() {
       ) : null}
 
       {/* ALIGNMENT SCORES */}
+      {!alignment && !statsLoading && (
+        <div className="mt-6 space-y-3">
+          <Skeleton className="h-28 rounded-2xl" />
+          <div className="grid grid-cols-2 gap-3">
+            <Skeleton className="h-28 rounded-2xl" />
+            <Skeleton className="h-28 rounded-2xl" />
+          </div>
+        </div>
+      )}
       {alignment && (
         <div className="mt-6 space-y-3">
           {/* Future Alignment Score — headline number */}
