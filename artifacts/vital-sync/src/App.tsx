@@ -109,7 +109,6 @@ function SocialAuthButtons({ mode }: { mode: "sign-in" | "sign-up" }) {
       // Clerk handles new-vs-existing users automatically in the OAuth flow, so
       // we can always use signIn.authenticateWithRedirect regardless of mode.
       const resource = rawSignIn ?? rawSignUp;
-      console.log("[VitalSync] clerk.client.signIn:", rawSignIn, "typeof authenticateWithRedirect:", typeof rawSignIn?.authenticateWithRedirect);
       if (!resource?.authenticateWithRedirect) {
         throw new Error("Clerk is not ready yet. Please try again.");
       }
