@@ -56,6 +56,8 @@ export interface Stats {
   xpToNextLevel: number;
   xpProgress: number;
   disciplineScore: number;
+  streakFreezeAvailable?: boolean;
+  streakFrozenToday?: boolean;
 }
 
 export interface Mission {
@@ -286,4 +288,8 @@ export interface SquadLeaderboardEntry {
   weeklyXp: number;
   consistencyDays: number;
 }
+
+export type ActivateStreakFreeze400 = {
+  error: string;
+};
 

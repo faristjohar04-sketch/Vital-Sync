@@ -549,6 +549,29 @@ paths:
               schema:
                 $ref: "#/components/schemas/AlignmentScores"
 
+  /streak-freeze:
+    post:
+      operationId: activateStreakFreeze
+      tags: [stats]
+      summary: Activate a streak shield to protect today's streak without completing a mission
+      responses:
+        "200":
+          description: Updated stats with freeze applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+        "400":
+          description: Freeze not available
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+
   /squads:
     get:
       operationId: getSquads
@@ -709,6 +732,10 @@ components:
           type: integer
         disciplineScore:
           type: integer
+        streakFreezeAvailable:
+          type: boolean
+        streakFrozenToday:
+          type: boolean
 
     Mission:
       type: object

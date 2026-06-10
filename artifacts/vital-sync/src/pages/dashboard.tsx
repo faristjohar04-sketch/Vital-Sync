@@ -1,6 +1,7 @@
 import {
   useGetStats, useGetTodayMission, useCompleteMission,
   useGetDailyReward, useClaimDailyReward, useGetMissions, useGetAlignment, useGetMySquad,
+  useActivateStreakFreeze,
   getGetStatsQueryKey, getGetTodayMissionQueryKey, getGetProfileQueryKey,
   getGetDailyRewardQueryKey, getGetMissionsQueryKey
 } from "@workspace/api-client-react";
@@ -38,7 +39,19 @@ function useTimeUntilMidnight() {
   return time;
 }
 
-function StreakAtRiskBanner({ streak, onComplete }: { streak: number; onComplete: () => void }) {
+function StreakAtRiskBanner({
+  streak,
+  onComplete,
+  freezeAvailable,
+  freezePending,
+  onFreeze,
+}: {
+  streak: number;
+  onComplete: () => void;
+  freezeAvailable?: boolean;
+  freezePending?: boolean;
+  onFreeze?: () => void;
+}) {
   const { hours, minutes, seconds } = useTimeUntilMidnight();
   const isUrgent = hours < 3;
 
@@ -46,7 +59,7 @@ function StreakAtRiskBanner({ streak, onComplete }: { streak: number; onComplete
 
   return (
     <div className={cn(
-      "relative overflow-hidden rounded-2xl border p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in slide-in-from-top-4 duration-500",
+      "relative overflow-hidden rounded-2xl border p-4 animate-in slide-in-from-top-4 duration-500",
       isUrgent
         ? "bg-red-500/10 border-red-500/40 shadow-[0_0_30px_rgba(239,68,68,0.12)]"
         : "bg-orange-500/10 border-orange-500/40 shadow-[0_0_30px_rgba(249,115,22,0.08)]"
@@ -57,50 +70,57 @@ function StreakAtRiskBanner({ streak, onComplete }: { streak: number; onComplete
         isUrgent ? "bg-red-500 animate-pulse" : "bg-orange-500 animate-pulse"
       )} />
 
-      <div className="flex items-center gap-3 pl-2">
-        <div className={cn(
-          "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
-          isUrgent ? "bg-red-500/20 border border-red-500/40" : "bg-orange-500/20 border border-orange-500/40"
-        )}>
-          <Flame className={cn("w-5 h-5", isUrgent ? "text-red-400" : "text-orange-400")} />
-        </div>
-        <div className="space-y-0.5">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 pl-2">
           <div className={cn(
-            "text-sm font-black uppercase tracking-wider flex items-center gap-2",
-            isUrgent ? "text-red-400" : "text-orange-400"
+            "w-10 h-10 rounded-xl flex items-center justify-center shrink-0",
+            isUrgent ? "bg-red-500/20 border border-red-500/40" : "bg-orange-500/20 border border-orange-500/40"
           )}>
-            <AlertTriangle className="w-3.5 h-3.5" />
-            {isUrgent ? "STREAK ENDANGERED" : "STREAK AT RISK"}
+            <Flame className={cn("w-5 h-5", isUrgent ? "text-red-400" : "text-orange-400")} />
           </div>
-          <div className="text-xs text-muted-foreground">
-            Your <span className={cn("font-black", isUrgent ? "text-red-300" : "text-orange-300")}>{streak}-day streak</span> resets at midnight
+          <div className="space-y-0.5">
+            <div className={cn(
+              "text-sm font-black uppercase tracking-wider flex items-center gap-2",
+              isUrgent ? "text-red-400" : "text-orange-400"
+            )}>
+              <AlertTriangle className="w-3.5 h-3.5" />
+              {isUrgent ? "STREAK ENDANGERED" : "STREAK AT RISK"}
+            </div>
+            <div className="text-xs text-muted-foreground">
+              Your <span className={cn("font-black", isUrgent ? "text-red-300" : "text-orange-300")}>{streak}-day streak</span> resets in{" "}
+              <span className={cn("font-mono font-bold", isUrgent ? "text-red-300" : "text-orange-300")}>
+                {pad(hours)}:{pad(minutes)}:{pad(seconds)}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="flex items-center gap-3 pl-12 sm:pl-0">
-        {/* Live countdown */}
-        <div className={cn(
-          "font-mono text-xl font-black tabular-nums tracking-widest px-3 py-1.5 rounded-lg border",
-          isUrgent
-            ? "text-red-300 bg-red-500/10 border-red-500/30"
-            : "text-orange-300 bg-orange-500/10 border-orange-500/30"
-        )}>
-          {pad(hours)}:{pad(minutes)}:{pad(seconds)}
-        </div>
-
-        <Button
-          size="sm"
-          onClick={onComplete}
-          className={cn(
-            "h-9 font-bold uppercase tracking-wider text-xs shrink-0 transition-all",
-            isUrgent
-              ? "bg-red-500 text-white hover:bg-red-400 hover:shadow-[0_0_20px_rgba(239,68,68,0.4)]"
-              : "bg-orange-500 text-black hover:bg-orange-400 hover:shadow-[0_0_20px_rgba(249,115,22,0.4)]"
+        <div className="flex items-center gap-2 pl-12 sm:pl-0 shrink-0">
+          {freezeAvailable && onFreeze && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onFreeze}
+              disabled={freezePending}
+              className="h-9 font-bold uppercase tracking-wider text-xs border-primary/40 text-primary hover:bg-primary/10 hover:border-primary/60 transition-all gap-1.5"
+            >
+              <Shield className="w-3.5 h-3.5" />
+              {freezePending ? "Activating…" : "Shield"}
+            </Button>
           )}
-        >
-          Protect Streak →
-        </Button>
+          <Button
+            size="sm"
+            onClick={onComplete}
+            className={cn(
+              "h-9 font-bold uppercase tracking-wider text-xs shrink-0 transition-all",
+              isUrgent
+                ? "bg-red-500 text-white hover:bg-red-400 hover:shadow-[0_0_20px_rgba(239,68,68,0.4)]"
+                : "bg-orange-500 text-black hover:bg-orange-400 hover:shadow-[0_0_20px_rgba(249,115,22,0.4)]"
+            )}
+          >
+            Complete Mission →
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -115,6 +135,7 @@ export function DashboardPage() {
   const { data: mySquad } = useGetMySquad();
   const completeMission = useCompleteMission();
   const claimReward = useClaimDailyReward();
+  const activateFreeze = useActivateStreakFreeze();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -131,6 +152,26 @@ export function DashboardPage() {
 
   const handleStreakProtect = () => {
     missionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  const handleStreakFreeze = () => {
+    activateFreeze.mutate(undefined, {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+        toast({
+          title: "🛡️ Streak Shield Activated",
+          description: `Your ${stats?.streak}-day streak is protected. Complete tomorrow's mission to keep it.`,
+          className: "border-primary bg-primary/10 text-primary",
+        });
+      },
+      onError: () => {
+        toast({
+          title: "Shield Unavailable",
+          description: "Streak Shield is on cooldown. Complete today's mission to protect your streak.",
+          variant: "destructive",
+        });
+      },
+    });
   };
 
   const handleAcceptMission = () => {
@@ -194,7 +235,28 @@ export function DashboardPage() {
 
       {/* STREAK AT RISK BANNER — top priority, shown before everything */}
       {showStreakWarning && (
-        <StreakAtRiskBanner streak={stats!.streak} onComplete={handleStreakProtect} />
+        <StreakAtRiskBanner
+          streak={stats!.streak}
+          onComplete={handleStreakProtect}
+          freezeAvailable={stats?.streakFreezeAvailable}
+          freezePending={activateFreeze.isPending}
+          onFreeze={handleStreakFreeze}
+        />
+      )}
+
+      {/* STREAK SHIELD ACTIVE */}
+      {stats?.streakFrozenToday && (
+        <div className="bg-primary/5 border border-primary/30 rounded-2xl p-4 flex items-center gap-3 animate-in slide-in-from-top-4 duration-500">
+          <div className="w-10 h-10 rounded-xl bg-primary/20 border border-primary/40 flex items-center justify-center shrink-0">
+            <Shield className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <div className="text-sm font-black uppercase tracking-wider text-primary">Streak Shield Active</div>
+            <div className="text-xs text-muted-foreground">
+              Your <span className="font-bold text-primary">{stats.streak}-day streak</span> is protected today. Complete tomorrow's mission to continue.
+            </div>
+          </div>
+        </div>
       )}
 
       {/* DAILY REWARD BANNER */}

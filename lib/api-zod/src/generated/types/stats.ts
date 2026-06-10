@@ -24,4 +24,6 @@ export interface Stats {
   xpToNextLevel: number;
   xpProgress: number;
   disciplineScore: number;
+  streakFreezeAvailable?: boolean;
+  streakFrozenToday?: boolean;
 }

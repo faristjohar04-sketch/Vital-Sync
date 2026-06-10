@@ -20,6 +20,13 @@ router.get("/stats", async (req, res) => {
   const rank = getRank(profile.xp, profile.streak);
   const disciplineScore = calcDisciplineScore(profile);
 
+  const streakFrozenToday = profile.streakFreezeUsedAt === today;
+  const lastFreezeDate = profile.streakFreezeUsedAt;
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+  const freezeOnCooldown = lastFreezeDate && lastFreezeDate > sevenDaysAgo && lastFreezeDate !== today;
+  const missionDone = todayMission?.completed ?? false;
+  const streakFreezeAvailable = profile.streak > 0 && !missionDone && !streakFrozenToday && !freezeOnCooldown;
+
   res.json({
     xp: profile.xp,
     level: levelInfo.level,
@@ -27,7 +34,7 @@ router.get("/stats", async (req, res) => {
     streak: profile.streak,
     rank,
     ...identityInfo,
-    todayCompleted: todayMission?.completed ?? false,
+    todayCompleted: missionDone || streakFrozenToday,
     totalMissions: profile.completedMissions,
     mealsToday: mealsToday.length,
     workoutsThisWeek: workoutsThisWeek.length,
@@ -35,6 +42,8 @@ router.get("/stats", async (req, res) => {
     xpToNextLevel: levelInfo.xpToNextLevel,
     xpProgress: levelInfo.xpProgress,
     disciplineScore,
+    streakFreezeAvailable,
+    streakFrozenToday,
   });
 });
 

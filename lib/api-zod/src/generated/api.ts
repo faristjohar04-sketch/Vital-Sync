@@ -94,7 +94,9 @@ export const GetStatsResponse = zod.object({
   "xpToday": zod.number(),
   "xpToNextLevel": zod.number(),
   "xpProgress": zod.number(),
-  "disciplineScore": zod.number()
+  "disciplineScore": zod.number(),
+  "streakFreezeAvailable": zod.boolean().optional(),
+  "streakFrozenToday": zod.boolean().optional()
 })
 
 
@@ -540,6 +542,31 @@ export const GetAlignmentResponse = zod.object({
   "mealConsistencyPct": zod.number(),
   "sleepScore": zod.number(),
   "mobilityScore": zod.number()
+})
+
+
+/**
+ * @summary Activate a streak shield to protect today's streak without completing a mission
+ */
+export const ActivateStreakFreezeResponse = zod.object({
+  "xp": zod.number(),
+  "level": zod.number(),
+  "levelName": zod.string(),
+  "streak": zod.number(),
+  "rank": zod.string(),
+  "identityName": zod.string(),
+  "nextIdentityName": zod.string().nullable(),
+  "identityProgress": zod.number(),
+  "todayCompleted": zod.boolean(),
+  "totalMissions": zod.number(),
+  "mealsToday": zod.number(),
+  "workoutsThisWeek": zod.number(),
+  "xpToday": zod.number(),
+  "xpToNextLevel": zod.number(),
+  "xpProgress": zod.number(),
+  "disciplineScore": zod.number(),
+  "streakFreezeAvailable": zod.boolean().optional(),
+  "streakFrozenToday": zod.boolean().optional()
 })
 
 

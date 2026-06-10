@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.2.0
  */
 
+export * from './activateStreakFreeze400';
 export * from './alignmentScores';
 export * from './badge';
 export * from './bossBattle';

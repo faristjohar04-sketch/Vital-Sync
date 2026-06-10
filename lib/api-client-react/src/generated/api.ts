@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ActivateStreakFreeze400,
   AlignmentScores,
   Badge,
   BossBattle,
@@ -2496,6 +2497,76 @@ export function useGetAlignment<TData = Awaited<ReturnType<typeof getAlignment>>
 
 
 
+
+export const getActivateStreakFreezeUrl = () => {
+
+
+
+
+  return `/api/streak-freeze`
+}
+
+/**
+ * @summary Activate a streak shield to protect today's streak without completing a mission
+ */
+export const activateStreakFreeze = async ( options?: RequestInit): Promise<Stats> => {
+
+  return customFetch<Stats>(getActivateStreakFreezeUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getActivateStreakFreezeMutationOptions = <TError = ErrorType<ActivateStreakFreeze400>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof activateStreakFreeze>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof activateStreakFreeze>>, TError,void, TContext> => {
+
+const mutationKey = ['activateStreakFreeze'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof activateStreakFreeze>>, void> = () => {
+
+
+          return  activateStreakFreeze(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ActivateStreakFreezeMutationResult = NonNullable<Awaited<ReturnType<typeof activateStreakFreeze>>>
+
+    export type ActivateStreakFreezeMutationError = ErrorType<ActivateStreakFreeze400>
+
+    /**
+ * @summary Activate a streak shield to protect today's streak without completing a mission
+ */
+export const useActivateStreakFreeze = <TError = ErrorType<ActivateStreakFreeze400>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof activateStreakFreeze>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof activateStreakFreeze>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getActivateStreakFreezeMutationOptions(options));
+    }
 
 export const getGetSquadsUrl = () => {
 
