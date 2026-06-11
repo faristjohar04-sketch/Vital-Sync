@@ -29,6 +29,7 @@ import type {
   CoachMessageInput,
   CoachResponse,
   DailyReward,
+  EvidenceResponse,
   Goals,
   GoalsInput,
   HealthStatus,
@@ -2858,6 +2859,83 @@ export function useGetSquadLeaderboard<TData = Awaited<ReturnType<typeof getSqua
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetSquadLeaderboardQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetEvidenceUrl = () => {
+
+
+
+
+  return `/api/evidence`
+}
+
+/**
+ * @summary Get today's and lifetime evidence vault data
+ */
+export const getEvidence = async ( options?: RequestInit): Promise<EvidenceResponse> => {
+
+  return customFetch<EvidenceResponse>(getGetEvidenceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetEvidenceQueryKey = () => {
+    return [
+    `/api/evidence`
+    ] as const;
+    }
+
+
+export const getGetEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof getEvidence>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEvidence>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetEvidenceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getEvidence>>> = ({ signal }) => getEvidence({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEvidence>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof getEvidence>>>
+export type GetEvidenceQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get today's and lifetime evidence vault data
+ */
+
+export function useGetEvidence<TData = Awaited<ReturnType<typeof getEvidence>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEvidence>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetEvidenceQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

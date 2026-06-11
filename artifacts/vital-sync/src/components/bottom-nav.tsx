@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, Target, Sword, Utensils, Dumbbell, MessageSquare, User, Heart, Users, CheckCircle2 } from "lucide-react";
+import { Home, Target, Sword, Utensils, Dumbbell, MessageSquare, User, Heart, Users, CheckCircle2, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetStats } from "@workspace/api-client-react";
 
@@ -11,6 +11,7 @@ const navItems = [
   { href: "/meals", icon: Utensils, label: "Fuel" },
   { href: "/recovery", icon: Heart, label: "Recovery" },
   { href: "/workouts", icon: Dumbbell, label: "Workouts" },
+  { href: "/evidence", icon: Shield, label: "Vault" },
   { href: "/coach", icon: MessageSquare, label: "Coach" },
   { href: "/profile", icon: User, label: "Profile" },
 ];

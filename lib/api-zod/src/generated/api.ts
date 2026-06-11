@@ -656,3 +656,29 @@ export const GetSquadLeaderboardResponseItem = zod.object({
 export const GetSquadLeaderboardResponse = zod.array(GetSquadLeaderboardResponseItem)
 
 
+/**
+ * @summary Get today's and lifetime evidence vault data
+ */
+export const GetEvidenceResponse = zod.object({
+  "today": zod.array(zod.object({
+  "type": zod.string(),
+  "label": zod.string(),
+  "xp": zod.number(),
+  "time": zod.string(),
+  "icon": zod.string()
+})),
+  "todayXP": zod.number(),
+  "lifetime": zod.object({
+  "mealsLogged": zod.number(),
+  "workoutsLogged": zod.number(),
+  "missionsCompleted": zod.number(),
+  "challengesCompleted": zod.number(),
+  "challengeDaysCompleted": zod.number()
+}),
+  "streak": zod.number(),
+  "futureAlignmentScore": zod.number(),
+  "nutritionScore": zod.number(),
+  "recoveryScore": zod.number()
+})
+
+

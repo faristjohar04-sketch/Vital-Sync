@@ -634,6 +634,19 @@ paths:
                 items:
                   $ref: "#/components/schemas/SquadLeaderboardEntry"
 
+  /evidence:
+    get:
+      operationId: getEvidence
+      tags: [evidence]
+      summary: Get today's and lifetime evidence vault data
+      responses:
+        "200":
+          description: Evidence vault data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -1147,4 +1160,55 @@ components:
         weeklyXp:
           type: integer
         consistencyDays:
+          type: integer
+
+    EvidenceItem:
+      type: object
+      required: [type, label, xp, time, icon]
+      properties:
+        type:
+          type: string
+        label:
+          type: string
+        xp:
+          type: integer
+        time:
+          type: string
+        icon:
+          type: string
+
+    EvidenceLifetime:
+      type: object
+      required: [mealsLogged, workoutsLogged, missionsCompleted, challengesCompleted, challengeDaysCompleted]
+      properties:
+        mealsLogged:
+          type: integer
+        workoutsLogged:
+          type: integer
+        missionsCompleted:
+          type: integer
+        challengesCompleted:
+          type: integer
+        challengeDaysCompleted:
+          type: integer
+
+    EvidenceResponse:
+      type: object
+      required: [today, todayXP, lifetime, streak, futureAlignmentScore, nutritionScore, recoveryScore]
+      properties:
+        today:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvidenceItem"
+        todayXP:
+          type: integer
+        lifetime:
+          $ref: "#/components/schemas/EvidenceLifetime"
+        streak:
+          type: integer
+        futureAlignmentScore:
+          type: integer
+        nutritionScore:
+          type: integer
+        recoveryScore:
           type: integer

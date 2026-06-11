@@ -25,6 +25,9 @@ import { ProfilePage } from "@/pages/profile";
 import { BadgesPage } from "@/pages/badges";
 import { RecoveryPage } from "@/pages/recovery";
 import { SquadPage } from "@/pages/squad";
+import { EvidencePage } from "@/pages/evidence";
+import { ActionRewardProvider } from "@/hooks/use-action-reward";
+import { ActionRewardSheet } from "@/components/action-reward-sheet";
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -207,6 +210,7 @@ function Router() {
       <Route path="/badges">{() => <ProtectedPage component={BadgesPage} />}</Route>
       <Route path="/recovery">{() => <ProtectedPage component={RecoveryPage} />}</Route>
       <Route path="/squad">{() => <ProtectedPage component={SquadPage} />}</Route>
+      <Route path="/evidence">{() => <ProtectedPage component={EvidencePage} />}</Route>
       <Route component={NotFound} />
     </Switch>
   );
@@ -233,10 +237,13 @@ function ClerkProviderWithRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
-        <TooltipProvider>
-          <Router />
-          <Toaster />
-        </TooltipProvider>
+        <ActionRewardProvider>
+          <TooltipProvider>
+            <Router />
+            <ActionRewardSheet />
+            <Toaster />
+          </TooltipProvider>
+        </ActionRewardProvider>
       </QueryClientProvider>
     </ClerkProvider>
   );

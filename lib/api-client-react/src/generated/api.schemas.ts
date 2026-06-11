@@ -289,6 +289,32 @@ export interface SquadLeaderboardEntry {
   consistencyDays: number;
 }
 
+export interface EvidenceItem {
+  type: string;
+  label: string;
+  xp: number;
+  time: string;
+  icon: string;
+}
+
+export interface EvidenceLifetime {
+  mealsLogged: number;
+  workoutsLogged: number;
+  missionsCompleted: number;
+  challengesCompleted: number;
+  challengeDaysCompleted: number;
+}
+
+export interface EvidenceResponse {
+  today: EvidenceItem[];
+  todayXP: number;
+  lifetime: EvidenceLifetime;
+  streak: number;
+  futureAlignmentScore: number;
+  nutritionScore: number;
+  recoveryScore: number;
+}
+
 export type ActivateStreakFreeze400 = {
   error: string;
 };

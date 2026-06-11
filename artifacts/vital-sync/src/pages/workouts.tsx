@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useGetWorkouts, useCreateWorkout, getGetWorkoutsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey } from "@workspace/api-client-react";
+import { useGetWorkouts, useCreateWorkout, getGetWorkoutsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey, getGetAlignmentQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,12 +9,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dumbbell, Plus, Zap, Activity, Clock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { useActionReward } from "@/hooks/use-action-reward";
 
 export function WorkoutsPage() {
   const { data: workouts, isLoading } = useGetWorkouts();
   const createWorkout = useCreateWorkout();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { captureAndShow } = useActionReward();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -37,14 +39,11 @@ export function WorkoutsPage() {
       onSuccess: () => {
         setIsFormOpen(false);
         setFormData({ name: "", duration: "", type: "", notes: "" });
+        captureAndShow({ action: "Workout Logged", actionType: "workout", xp: 25, evidenceLabel: "Training Evidence Added to Vault", alignmentType: "general" });
         queryClient.invalidateQueries({ queryKey: getGetWorkoutsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
-        toast({
-          title: "Training Logged",
-          description: "+25 XP earned.",
-          className: "border-primary bg-primary/10 text-primary",
-        });
+        queryClient.invalidateQueries({ queryKey: getGetAlignmentQueryKey() });
       }
     });
   };

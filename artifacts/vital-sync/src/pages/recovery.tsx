@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useActionReward } from "@/hooks/use-action-reward";
 import {
   useGetRecovery, useUpdateRecovery, useCompleteMobilityMission,
   useGetWaterStatus, useGetAlignment,
@@ -58,6 +59,7 @@ export function RecoveryPage() {
   const completeMobility = useCompleteMobilityMission();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { captureAndShow } = useActionReward();
 
   const [sleepInput, setSleepInput] = useState("");
   const [savingSleep, setSavingSleep] = useState(false);
@@ -95,13 +97,9 @@ export function RecoveryPage() {
   const handleMobility = () => {
     completeMobility.mutate(undefined, {
       onSuccess: () => {
+        captureAndShow({ action: "Mobility Complete", actionType: "mobility", xp: 30, evidenceLabel: "Recovery Evidence Added to Vault", alignmentType: "recovery" });
         invalidate();
         queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
-        toast({
-          title: "Mobility Mission Complete",
-          description: "+30 XP earned. Recovery score boosted.",
-          className: "border-primary bg-primary/10 text-primary",
-        });
       },
     });
   };

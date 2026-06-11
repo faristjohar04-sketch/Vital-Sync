@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Utensils, Plus, Zap, Droplets, Target, CheckCircle2, X, Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format, isToday } from "date-fns";
+import { useActionReward } from "@/hooks/use-action-reward";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -32,6 +33,7 @@ export function MealsPage() {
   const updateGoals = useUpdateGoals();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { captureAndShow } = useActionReward();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [showGoalsEdit, setShowGoalsEdit] = useState(false);
@@ -66,13 +68,9 @@ export function MealsPage() {
       onSuccess: (meal) => {
         setIsFormOpen(false);
         setFormData({ name: "", calories: "", protein: "", carbs: "", fat: "", notes: "" });
+        captureAndShow({ action: "Meal Logged", actionType: "meal", xp: 10, evidenceLabel: "Nutrition Evidence Added to Vault", alignmentType: "nutrition" });
         invalidateAll();
         setPendingCheckinMealId(meal.id);
-        toast({
-          title: "Fuel Logged",
-          description: "+10 XP earned.",
-          className: "border-primary bg-primary/10 text-primary",
-        });
       }
     });
   };
@@ -99,18 +97,15 @@ export function MealsPage() {
     const goalOz = water?.goalOz ?? 64;
     logWater.mutate({ data: { amount: oz } }, {
       onSuccess: () => {
+        const newTotal = prevTotal + oz;
+        const goalHit = prevTotal < goalOz && newTotal >= goalOz;
+        if (goalHit) {
+          captureAndShow({ action: "Hydration Goal Hit", actionType: "water", xp: 25, evidenceLabel: "Hydration Evidence Added to Vault", alignmentType: "recovery" });
+        }
         queryClient.invalidateQueries({ queryKey: getGetWaterStatusQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetAlignmentQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
-        const newTotal = prevTotal + oz;
-        if (prevTotal < goalOz && newTotal >= goalOz) {
-          toast({
-            title: "Hydration Goal Hit",
-            description: "+25 XP earned. Recovery score boosted.",
-            className: "border-primary bg-primary/10 text-primary",
-          });
-        }
       }
     });
   };

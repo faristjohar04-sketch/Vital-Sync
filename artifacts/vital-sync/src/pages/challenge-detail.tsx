@@ -1,6 +1,7 @@
 import { useRoute } from "wouter";
-import { useGetChallenge, useEnrollChallenge, useCompleteChallengeDay, getGetChallengeQueryKey, getGetChallengesQueryKey, getGetStatsQueryKey, getGetProfileQueryKey } from "@workspace/api-client-react";
+import { useGetChallenge, useEnrollChallenge, useCompleteChallengeDay, getGetChallengeQueryKey, getGetChallengesQueryKey, getGetStatsQueryKey, getGetProfileQueryKey, getGetAlignmentQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useActionReward } from "@/hooks/use-action-reward";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
@@ -20,6 +21,7 @@ export function ChallengeDetailPage() {
   const completeDay = useCompleteChallengeDay();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { captureAndShow } = useActionReward();
 
   const handleEnroll = () => {
     enrollChallenge.mutate({ challengeId }, {
@@ -38,15 +40,12 @@ export function ChallengeDetailPage() {
   const handleCompleteDay = (day: number) => {
     completeDay.mutate({ challengeId, data: { day } } as any, {
       onSuccess: () => {
+        captureAndShow({ action: "Challenge Day Done", actionType: "challenge", xp: 15, evidenceLabel: "Challenge Evidence Added to Vault", alignmentType: "general" });
         queryClient.invalidateQueries({ queryKey: getGetChallengeQueryKey(challengeId) });
         queryClient.invalidateQueries({ queryKey: getGetChallengesQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
-        toast({
-          title: "Day Completed",
-          description: "Progress recorded. Stay relentless.",
-          className: "border-primary bg-primary/10 text-primary",
-        });
+        queryClient.invalidateQueries({ queryKey: getGetAlignmentQueryKey() });
       }
     });
   };
