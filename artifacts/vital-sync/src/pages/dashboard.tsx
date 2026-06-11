@@ -141,6 +141,7 @@ export function DashboardPage() {
 
   const [promotionData, setPromotionData] = useState<{ identity: string } | null>(null);
   const [isAnimatingXP, setIsAnimatingXP] = useState(false);
+  const [lastXpEarned, setLastXpEarned] = useState(0);
   const missionRef = useRef<HTMLDivElement>(null);
 
   const showStreakWarning =
@@ -178,8 +179,9 @@ export function DashboardPage() {
     if (!mission || mission.completed) return;
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
+        setLastXpEarned(result.xpEarned ?? 0);
         setIsAnimatingXP(true);
-        setTimeout(() => setIsAnimatingXP(false), 2000);
+        setTimeout(() => setIsAnimatingXP(false), 2500);
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
@@ -363,16 +365,34 @@ export function DashboardPage() {
             </div>
 
             {/* XP */}
-            <div className="bg-card p-4 rounded-2xl border border-card-border flex flex-col justify-between">
+            <div className="bg-card p-4 rounded-2xl border border-card-border flex flex-col justify-between relative overflow-hidden">
+              {/* Floating +XP burst on completion */}
+              {isAnimatingXP && lastXpEarned > 0 && (
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                  <div className="text-xl font-black text-primary drop-shadow-[0_0_20px_rgba(0,255,0,1)] animate-[float-up_2.5s_ease-out_forwards]">
+                    +{lastXpEarned} XP
+                  </div>
+                </div>
+              )}
               <div className="flex justify-between items-center mb-2">
                 <span className="text-xs uppercase font-bold tracking-wider text-muted-foreground flex items-center gap-1">
                   <Zap className="w-3.5 h-3.5 text-primary" /> XP
                 </span>
-                <span className={cn("text-xs font-bold text-primary transition-all", isAnimatingXP && "text-base drop-shadow-[0_0_10px_rgba(0,255,0,0.8)] scale-110")}>
+                <span className={cn(
+                  "text-xs font-bold text-primary transition-all duration-300",
+                  isAnimatingXP && "drop-shadow-[0_0_10px_rgba(0,255,0,0.9)]"
+                )}>
                   {stats.xp}
                 </span>
               </div>
-              <Progress value={stats.xpProgress} className="h-2 bg-secondary" indicatorClassName="bg-primary shadow-[0_0_8px_rgba(0,255,0,0.5)]" />
+              <Progress
+                value={stats.xpProgress}
+                className="h-2 bg-secondary"
+                indicatorClassName={cn(
+                  "bg-primary transition-all duration-1000 ease-out",
+                  isAnimatingXP ? "shadow-[0_0_16px_rgba(0,255,0,0.9)]" : "shadow-[0_0_8px_rgba(0,255,0,0.5)]"
+                )}
+              />
               <div className="text-right text-[9px] uppercase tracking-widest text-muted-foreground mt-1.5">
                 {stats.xpToNextLevel} to next level
               </div>
