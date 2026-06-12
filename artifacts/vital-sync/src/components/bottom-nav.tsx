@@ -1,7 +1,8 @@
 import { Link, useLocation } from "wouter";
-import { Home, Target, Sword, Utensils, Dumbbell, MessageSquare, User, Heart, Users, CheckCircle2, Shield } from "lucide-react";
+import { Home, Target, Sword, Utensils, Dumbbell, MessageSquare, User, Heart, Users, CheckCircle2, Shield, Crown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useGetStats } from "@workspace/api-client-react";
+import { useProStatus } from "@/hooks/use-pro-status";
 
 const navItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
@@ -21,6 +22,7 @@ const MISSION_HREFS = new Set(["/dashboard", "/missions"]);
 export function BottomNav() {
   const [location] = useLocation();
   const { data: stats } = useGetStats();
+  const { isPro } = useProStatus();
 
   if (location === "/" || location === "/login" || location === "/signup") {
     return null;
@@ -56,6 +58,12 @@ export function BottomNav() {
                 showDot && !isActive && (isUrgent ? "text-red-400" : "text-amber-400")
               )} />
               <span className="text-[9px] font-medium leading-none">{item.label}</span>
+
+              {item.href === "/coach" && !isPro && (
+                <span className="absolute top-1 right-1 flex items-center justify-center">
+                  <Crown className="w-2.5 h-2.5 text-amber-400" />
+                </span>
+              )}
 
               {showDot && (
                 <span className={cn(

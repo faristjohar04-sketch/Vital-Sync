@@ -14,6 +14,8 @@ import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect, useRef } from "react";
 import { StreakChain } from "@/components/streak-chain";
+import { ProGate } from "@/components/pro-gate";
+import { useProStatus } from "@/hooks/use-pro-status";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -589,7 +591,69 @@ export function DashboardPage() {
             <p className="text-muted-foreground font-medium">No active mission for today. Stand by.</p>
           </div>
         )}
+
+        {/* Pro-locked: Advanced Insights */}
+        <AdvancedInsightsCard />
       </div>
+    </div>
+  );
+}
+
+function AdvancedInsightsCard() {
+  const { openUpgrade } = useProStatus();
+
+  const fakeInsights = [
+    { label: "Training Consistency", value: 78, color: "bg-primary" },
+    { label: "Nutrition Score", value: 64, color: "bg-blue-500" },
+    { label: "Recovery Efficiency", value: 52, color: "bg-purple-500" },
+    { label: "Stress Load Index", value: 83, color: "bg-amber-400" },
+  ];
+
+  return (
+    <div className="mt-4">
+      <div className="flex items-center gap-2 mb-3">
+        <h2 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Advanced Insights</h2>
+        <div className="flex items-center gap-1 bg-amber-400/10 border border-amber-400/25 rounded-md px-1.5 py-0.5">
+          <Shield className="w-2.5 h-2.5 text-amber-400" />
+          <span className="text-[8px] font-black text-amber-400 uppercase tracking-wider">Pro</span>
+        </div>
+      </div>
+
+      <ProGate
+        feature="Advanced Insights"
+        description="Deep analytics on your training patterns, nutrition consistency, and recovery trends"
+        className="rounded-3xl"
+      >
+        <div className="bg-card border border-border rounded-3xl p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-black uppercase tracking-wide text-white">Performance Breakdown</p>
+            <span className="text-[10px] text-muted-foreground">Last 30 days</span>
+          </div>
+          {fakeInsights.map(({ label, value, color }) => (
+            <div key={label} className="space-y-1.5">
+              <div className="flex justify-between items-center">
+                <span className="text-xs text-muted-foreground font-bold">{label}</span>
+                <span className="text-xs font-black text-white">{value}%</span>
+              </div>
+              <div className="h-2 bg-secondary rounded-full overflow-hidden">
+                <div className={cn("h-full rounded-full transition-all", color)} style={{ width: `${value}%` }} />
+              </div>
+            </div>
+          ))}
+          <div className="pt-2 border-t border-border grid grid-cols-3 gap-3 text-center">
+            {[
+              { label: "Weak Points", value: "2" },
+              { label: "Trend", value: "↑ 12%" },
+              { label: "Vs. Goal", value: "−8%" },
+            ].map(({ label, value }) => (
+              <div key={label}>
+                <p className="text-base font-black text-white">{value}</p>
+                <p className="text-[9px] text-muted-foreground uppercase tracking-wide">{label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </ProGate>
     </div>
   );
 }

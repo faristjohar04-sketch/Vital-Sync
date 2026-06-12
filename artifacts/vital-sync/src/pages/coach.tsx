@@ -1,156 +1,184 @@
-import { useState, useRef, useEffect } from "react";
-import { useSendCoachMessage } from "@workspace/api-client-react";
+import { Bot, Crown, Zap, BarChart3, FileText, Lock, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Send, Zap, Bot, User } from "lucide-react";
+import { useProStatus } from "@/hooks/use-pro-status";
+import { cn } from "@/lib/utils";
 
-interface Message {
-  id: string;
-  role: "user" | "coach";
-  content: string;
-}
+const TEASER_MESSAGES = [
+  {
+    role: "coach" as const,
+    content: "VIPER ONLINE. ANALYZING YOUR LAST 7 DAYS: NUTRITION CONSISTENCY 74%, RECOVERY DEFICIT DETECTED. HERE'S YOUR OPTIMIZED PROTOCOL FOR THIS WEEK.",
+  },
+  {
+    role: "user" as const,
+    content: "What's the biggest thing holding me back right now?",
+  },
+  {
+    role: "coach" as const,
+    content: "YOUR SLEEP AVERAGE IS 5.8H. THIS IS SUPPRESSING TESTOSTERONE, LIMITING MUSCLE PROTEIN SYNTHESIS BY ~23%, AND COMPOUNDING YOUR RECOVERY DEBT. FIX SLEEP FIRST. EVERYTHING ELSE IS NOISE.",
+  },
+  {
+    role: "user" as const,
+    content: "Give me my personalized training plan for this week.",
+  },
+  {
+    role: "coach" as const,
+    content: "BASED ON YOUR CURRENT RECOVERY SCORE AND 7-DAY LOAD: MON — STRENGTH UPPER. WED — HIIT 30 MIN MAX. FRI — STRENGTH LOWER. SAT — ACTIVE RECOVERY ONLY. NO JUNK VOLUME. PRECISION OVER PUNISHMENT.",
+  },
+];
 
-const QUICK_PROMPTS = [
-  { label: "Report Status", message: "Report status" },
-  { label: "Mission Help", message: "Help with today's mission" },
-  { label: "What's Holding Me Back?", message: "What's holding me back?" },
+const PRO_CAPABILITIES = [
+  { icon: Bot, label: "Unlimited AI coaching sessions" },
+  { icon: BarChart3, label: "Personalized performance analysis" },
+  { icon: Zap, label: "Custom weekly training protocols" },
+  { icon: FileText, label: "Transformation reports & insights" },
 ];
 
 export function CoachPage() {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "1",
-      role: "coach",
-      content: "VIPER ONLINE. I AM YOUR PERFORMANCE COMMANDER. YOUR EXCUSES END HERE. REPORT STATUS, OPERATIVE.",
-    },
-  ]);
-  const [input, setInput] = useState("");
-  const sendMessage = useSendCoachMessage();
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
-
-  const handleSend = (e: React.FormEvent | null, override?: string) => {
-    if (e) e.preventDefault();
-    const userMsg = (override ?? input).trim();
-    if (!userMsg || sendMessage.isPending) return;
-    setInput("");
-
-    const newMsg: Message = { id: Date.now().toString(), role: "user", content: userMsg };
-    setMessages((prev) => [...prev, newMsg]);
-
-    sendMessage.mutate({ data: { message: userMsg } }, {
-      onSuccess: (response) => {
-        setMessages((prev) => [
-          ...prev,
-          { id: Date.now().toString(), role: "coach", content: response.reply },
-        ]);
-      },
-      onError: () => {
-        setMessages((prev) => [
-          ...prev,
-          { id: Date.now().toString(), role: "coach", content: "COMMUNICATION LINK SEVERED. RETRY TRANSMISSION." },
-        ]);
-      },
-    });
-  };
+  const { openUpgrade } = useProStatus();
 
   return (
-    <div className="h-[100dvh] flex flex-col p-4 md:p-8 max-w-4xl mx-auto pb-24 md:pb-8">
-      <header className="flex-none mb-4 pt-4 flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-            <Zap className="w-8 h-8 text-primary" /> VIPER Command
-          </h1>
-          <p className="text-muted-foreground uppercase text-sm font-bold tracking-wider mt-1 text-primary animate-pulse">
-            Secure channel established
-          </p>
+    <div className="p-4 max-w-lg mx-auto pb-28 pt-4 animate-in fade-in duration-500 space-y-5">
+
+      {/* Header */}
+      <header>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
+              <Zap className="w-7 h-7 text-primary" /> VIPER Command
+            </h1>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em] font-bold mt-1">
+              AI Performance Commander
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 bg-amber-400/10 border border-amber-400/30 rounded-xl px-3 py-1.5">
+            <Crown className="w-3.5 h-3.5 text-amber-400" />
+            <span className="text-[10px] font-black text-amber-400 uppercase tracking-wider">Pro</span>
+          </div>
         </div>
       </header>
 
-      {/* Quick prompt pills */}
-      <div className="flex-none flex gap-2 mb-3 flex-wrap">
-        {QUICK_PROMPTS.map((p) => (
-          <button
-            key={p.label}
-            onClick={() => handleSend(null, p.message)}
-            disabled={sendMessage.isPending}
-            className="px-3 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-xs font-bold uppercase tracking-wider hover:bg-primary/20 transition-colors disabled:opacity-50"
-          >
-            {p.label}
-          </button>
-        ))}
+      {/* Pro unlock banner */}
+      <div className="bg-amber-400/8 border border-amber-400/25 rounded-2xl p-5 space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(251,191,36,0.15)]">
+            <Crown className="w-5 h-5 text-amber-400" />
+          </div>
+          <div>
+            <p className="text-sm font-black text-white uppercase tracking-wide">Unlock VIPER Command</p>
+            <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+              Your personal AI performance commander analyzes your data and gives you direct, no-excuses guidance.
+            </p>
+          </div>
+        </div>
+
+        <ul className="space-y-2">
+          {PRO_CAPABILITIES.map(({ icon: Icon, label }) => (
+            <li key={label} className="flex items-center gap-2.5">
+              <div className="w-6 h-6 rounded-lg bg-amber-400/10 flex items-center justify-center shrink-0">
+                <Icon className="w-3.5 h-3.5 text-amber-400" />
+              </div>
+              <span className="text-xs font-bold text-muted-foreground">{label}</span>
+            </li>
+          ))}
+        </ul>
+
+        <Button
+          onClick={openUpgrade}
+          className="w-full bg-amber-400 text-black font-black uppercase tracking-widest hover:bg-amber-300 hover:shadow-[0_0_20px_rgba(251,191,36,0.35)] transition-all"
+        >
+          <Crown className="w-4 h-4 mr-2" /> Unlock Pro Access
+          <ChevronRight className="w-4 h-4 ml-1" />
+        </Button>
       </div>
 
-      <div className="flex-1 bg-card border border-card-border rounded-3xl overflow-hidden flex flex-col shadow-[0_0_30px_rgba(0,255,0,0.02)] relative">
-        <div className="absolute inset-0 pointer-events-none opacity-5 bg-[linear-gradient(rgba(255,255,255,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[size:20px_20px]" />
+      {/* Teaser — blurred conversation */}
+      <section>
+        <div className="flex items-center gap-2 mb-3">
+          <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Preview</div>
+          <div className="h-px flex-1 bg-border" />
+          <Lock className="w-3 h-3 text-muted-foreground" />
+        </div>
 
-        <div
-          ref={scrollRef}
-          className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 relative z-10 scroll-smooth"
-        >
-          {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex gap-4 max-w-[85%] ${msg.role === "user" ? "ml-auto flex-row-reverse" : "mr-auto"} animate-in fade-in slide-in-from-bottom-2`}
-            >
+        <div className="relative rounded-2xl overflow-hidden border border-border">
+          {/* Conversation preview (blurred) */}
+          <div className="p-4 space-y-4 select-none pointer-events-none blur-[5px] brightness-40">
+            {TEASER_MESSAGES.map((msg, i) => (
               <div
-                className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center border ${
-                  msg.role === "user"
-                    ? "bg-secondary border-border"
-                    : "bg-primary/20 border-primary shadow-[0_0_15px_rgba(0,255,0,0.2)]"
-                }`}
+                key={i}
+                className={cn(
+                  "flex gap-3 max-w-[88%]",
+                  msg.role === "user" ? "ml-auto flex-row-reverse" : "mr-auto",
+                )}
               >
-                {msg.role === "user" ? <User className="w-5 h-5 text-muted-foreground" /> : <Bot className="w-5 h-5 text-primary" />}
+                <div className={cn(
+                  "w-8 h-8 rounded-xl shrink-0 flex items-center justify-center border",
+                  msg.role === "coach"
+                    ? "bg-primary/20 border-primary/40"
+                    : "bg-secondary border-border",
+                )}>
+                  {msg.role === "coach"
+                    ? <Bot className="w-4 h-4 text-primary" />
+                    : <div className="w-3 h-3 rounded-full bg-muted-foreground" />
+                  }
+                </div>
+                <div className={cn(
+                  "px-3 py-2.5 rounded-xl text-xs leading-relaxed",
+                  msg.role === "coach"
+                    ? "bg-background border border-primary/20 text-white font-mono uppercase"
+                    : "bg-secondary text-white rounded-tr-none",
+                )}>
+                  {msg.content}
+                </div>
               </div>
-              <div
-                className={`p-4 rounded-2xl ${
-                  msg.role === "user"
-                    ? "bg-secondary text-white rounded-tr-none"
-                    : "bg-background border border-primary/30 text-white rounded-tl-none uppercase font-mono text-sm tracking-wide shadow-[inset_0_0_20px_rgba(0,255,0,0.05)]"
-                }`}
+            ))}
+          </div>
+
+          {/* Lock overlay */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-[2px]">
+            <div className="text-center space-y-3 px-6">
+              <div className="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center mx-auto shadow-[0_0_20px_rgba(251,191,36,0.15)]">
+                <Lock className="w-6 h-6 text-amber-400" />
+              </div>
+              <div>
+                <p className="text-sm font-black text-white uppercase tracking-wide">Pro Members Only</p>
+                <p className="text-xs text-muted-foreground mt-1">Unlock unlimited AI coaching sessions</p>
+              </div>
+              <Button
+                onClick={openUpgrade}
+                size="sm"
+                className="bg-amber-400 text-black font-black uppercase tracking-wider hover:bg-amber-300 transition-all"
               >
-                {msg.content}
-              </div>
+                Unlock Access
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* What Pro looks like */}
+      <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
+        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">What Pro Members Get</p>
+        <div className="space-y-2.5">
+          {[
+            "Direct answers to \"what's holding me back?\"",
+            "Weekly performance breakdowns based on your logged data",
+            "Training adjustments when recovery score drops",
+            "Nutrition protocol tweaks when alignment dips",
+            "Monthly transformation report: where you started vs. now",
+          ].map((item) => (
+            <div key={item} className="flex items-start gap-2.5">
+              <div className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0" />
+              <span className="text-xs text-muted-foreground leading-relaxed">{item}</span>
             </div>
           ))}
-          {sendMessage.isPending && (
-            <div className="flex gap-4 max-w-[85%] mr-auto animate-in fade-in">
-              <div className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center border bg-primary/10 border-primary/50">
-                <Bot className="w-5 h-5 text-primary animate-pulse" />
-              </div>
-              <div className="p-4 rounded-2xl bg-background border border-primary/30 text-primary uppercase font-mono text-sm rounded-tl-none flex items-center gap-1">
-                <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: "0ms" }} />
-                <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: "150ms" }} />
-                <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: "300ms" }} />
-              </div>
-            </div>
-          )}
         </div>
-
-        <div className="flex-none p-4 bg-background border-t border-card-border relative z-10">
-          <form onSubmit={handleSend} className="flex gap-2">
-            <Input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Report to VIPER..."
-              disabled={sendMessage.isPending}
-              className="flex-1 h-14 bg-card border-card-border focus:border-primary focus:ring-primary/20 text-lg rounded-xl pl-4 font-mono uppercase placeholder:normal-case placeholder:text-muted-foreground/50"
-            />
-            <Button
-              type="submit"
-              disabled={!input.trim() || sendMessage.isPending}
-              size="icon"
-              className="h-14 w-14 rounded-xl bg-primary text-black hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,255,0,0.4)] transition-all shrink-0"
-            >
-              <Send className="w-6 h-6" />
-            </Button>
-          </form>
-        </div>
+        <Button
+          onClick={openUpgrade}
+          variant="outline"
+          className="w-full border-amber-400/30 text-amber-400 hover:bg-amber-400/10 font-bold uppercase tracking-wider text-xs"
+        >
+          View Pro Plans <ChevronRight className="w-3.5 h-3.5 ml-1" />
+        </Button>
       </div>
     </div>
   );

@@ -1,4 +1,6 @@
 import { useGetProfile, useGetBadges } from "@workspace/api-client-react";
+import { ProGate } from "@/components/pro-gate";
+import { useProStatus } from "@/hooks/use-pro-status";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Shield, Zap, Flame, Target, Dumbbell, Utensils, Award, Lock, Trophy, Star } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
@@ -212,8 +214,65 @@ export function ProfilePage() {
               </div>
             ) : null}
           </div>
+
+          {/* Pro-locked: Transformation Report */}
+          <TransformationReportCard />
         </>
       ) : null}
+    </div>
+  );
+}
+
+function TransformationReportCard() {
+  const { openUpgrade } = useProStatus();
+
+  return (
+    <div className="mt-4">
+      <div className="flex items-center gap-2 mb-3">
+        <h2 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Transformation Report</h2>
+        <div className="flex items-center gap-1 bg-amber-400/10 border border-amber-400/25 rounded-md px-1.5 py-0.5">
+          <Trophy className="w-2.5 h-2.5 text-amber-400" />
+          <span className="text-[8px] font-black text-amber-400 uppercase tracking-wider">Pro</span>
+        </div>
+      </div>
+
+      <ProGate
+        feature="Transformation Report"
+        description="Weekly and monthly evolution reports showing exactly how far you've come"
+        className="rounded-3xl"
+      >
+        <div className="bg-card border border-border rounded-3xl p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-black uppercase tracking-wide text-white">Monthly Evolution</p>
+            <span className="text-[10px] text-muted-foreground">June 2026</span>
+          </div>
+
+          {/* Fake before/after stats */}
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: "Workouts Logged", before: 8, after: 19, unit: "" },
+              { label: "Streak Record", before: 3, after: 11, unit: "d" },
+              { label: "XP Earned", before: 320, after: 1240, unit: "" },
+              { label: "Alignment", before: 42, after: 71, unit: "%" },
+            ].map(({ label, before, after, unit }) => (
+              <div key={label} className="bg-background border border-border rounded-xl p-3">
+                <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-2">{label}</p>
+                <div className="flex items-end gap-2">
+                  <span className="text-xs text-muted-foreground line-through">{before}{unit}</span>
+                  <span className="text-lg font-black text-primary">{after}{unit}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-primary/5 border border-primary/20 rounded-xl p-3">
+            <p className="text-[9px] font-black uppercase tracking-widest text-primary mb-1">AI Analysis</p>
+            <p className="text-xs text-muted-foreground italic leading-relaxed">
+              "Significant improvement in consistency. Workout frequency increased 137%. Sleep deficit remains your primary performance limiter."
+            </p>
+          </div>
+        </div>
+      </ProGate>
     </div>
   );
 }

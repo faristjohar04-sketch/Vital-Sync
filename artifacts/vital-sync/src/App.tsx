@@ -28,6 +28,8 @@ import { SquadPage } from "@/pages/squad";
 import { EvidencePage } from "@/pages/evidence";
 import { ActionRewardProvider } from "@/hooks/use-action-reward";
 import { ActionRewardSheet } from "@/components/action-reward-sheet";
+import { ProStatusProvider } from "@/hooks/use-pro-status";
+import { ProUpgradeModal } from "@/components/pro-upgrade-modal";
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -237,13 +239,16 @@ function ClerkProviderWithRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
-        <ActionRewardProvider>
-          <TooltipProvider>
-            <Router />
-            <ActionRewardSheet />
-            <Toaster />
-          </TooltipProvider>
-        </ActionRewardProvider>
+        <ProStatusProvider>
+          <ActionRewardProvider>
+            <TooltipProvider>
+              <Router />
+              <ActionRewardSheet />
+              <ProUpgradeModal />
+              <Toaster />
+            </TooltipProvider>
+          </ActionRewardProvider>
+        </ProStatusProvider>
       </QueryClientProvider>
     </ClerkProvider>
   );
