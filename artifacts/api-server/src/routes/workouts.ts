@@ -19,7 +19,7 @@ router.post("/workouts", async (req, res) => {
 
   const profile = await getOrCreateProfile();
   await db.update(profileTable).set({
-    xp: profile.xp + 25,
+    xp: profile.xp + 50,
     totalWorkoutsLogged: profile.totalWorkoutsLogged + 1,
   }).where(eq(profileTable.id, profile.id));
 

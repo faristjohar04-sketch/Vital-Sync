@@ -1,0 +1,154 @@
+Main Task:
+
+Transform the Workouts page from a simple training log into a mission-driven training experience.
+
+The current page feels like a tracker. It should feel like progress.
+
+Keep the existing dark theme, green accents, and premium aesthetic.
+
+Do not redesign the entire page.
+
+Improve the existing experience.
+
+HEADER SECTION
+
+Keep:
+
+Training Log
+
+But add:
+
+Current Streak: X Days
+
+Future Alignment: XX%
+
+Training contributes +3% Future Alignment when completed.
+
+MISSION CARD
+
+Replace:
+
+"No Training Logged Yet"
+
+With:
+
+Today's Training Mission
+
+Complete 1 Workout
+
+Reward:
++50 XP
++3% Future Alignment
++1 Evidence
+
+Primary Button:
+
+[ Start Workout ]
+
+WEEKLY PROGRESS
+
+Add a progress section above the mission card:
+
+Weekly Training Progress
+
+2 / 5 Sessions Completed
+
+Progress Bar
+
+The progress bar should visually motivate completion.
+
+EVIDENCE SYSTEM
+
+Add:
+
+Training Evidence
+
+Today: 0
+
+Lifetime: 84
+
+Every completed workout adds evidence.
+
+The goal is to make users feel they are collecting proof of discipline.
+
+WORKOUT COMPLETION SCREEN
+
+After a workout is logged show:
+
+Workout Complete
+
++50 XP
+
+Future Alignment +3%
+
+Evidence Added +1
+
+Mission Progress Updated
+
+Squad Progress Updated
+
+Current Streak Maintained
+
+Display a satisfying success animation.
+
+RECENT ACTIVITY
+
+Below the mission card display:
+
+Recent Training
+
+Boxing Session
+2 Days Ago
++50 XP
+
+Strength Session
+4 Days Ago
++50 XP
+
+Never leave the page feeling empty.
+
+MOTIVATIONAL COPY
+
+Use language like:
+
+Build Evidence
+
+Keep The Streak Alive
+
+Future You Is Watching
+
+One More Session
+
+Do not use generic fitness app language.
+
+DESIGN REQUIREMENTS
+
+* Mobile First
+* Dark Theme
+* Green Accent Color
+* Premium
+* Minimal
+* High Motivation
+* Gamified
+* Fast
+
+DO NOT ADD
+
+* Complex workout builders
+* Exercise databases
+* Advanced analytics
+* Calories burned
+* Heart rate tracking
+* Unnecessary charts
+
+CORE LOOP
+
+Start Workout →
+Complete Session →
+Earn XP →
+Add Evidence →
+Increase Future Alignment →
+Maintain Streak →
+Return Tomorrow
+
+Implement directly into the existing Vital Sync Workouts page without breaking current functionality.
