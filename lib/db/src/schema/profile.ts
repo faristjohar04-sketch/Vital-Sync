@@ -19,6 +19,8 @@ export const profileTable = pgTable("profile", {
   totalMealsLogged: integer("total_meals_logged").notNull().default(0),
   lastMissionDate: text("last_mission_date"),
   streakFreezeUsedAt: text("streak_freeze_used_at"),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

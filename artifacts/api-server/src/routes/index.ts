@@ -17,6 +17,7 @@ import alignmentRouter from "./alignment";
 import squadsRouter from "./squads";
 import streakFreezeRouter from "./streak-freeze";
 import evidenceRouter from "./evidence";
+import stripeRouter from "./stripe";
 
 const router: IRouter = Router();
 
@@ -38,5 +39,6 @@ router.use(alignmentRouter);
 router.use(squadsRouter);
 router.use(streakFreezeRouter);
 router.use(evidenceRouter);
+router.use(stripeRouter);
 
 export default router;

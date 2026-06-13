@@ -26,6 +26,7 @@ import { BadgesPage } from "@/pages/badges";
 import { RecoveryPage } from "@/pages/recovery";
 import { SquadPage } from "@/pages/squad";
 import { EvidencePage } from "@/pages/evidence";
+import { CheckoutSuccessPage } from "@/pages/checkout-success";
 import { ActionRewardProvider } from "@/hooks/use-action-reward";
 import { ActionRewardSheet } from "@/components/action-reward-sheet";
 import { ProStatusProvider } from "@/hooks/use-pro-status";
