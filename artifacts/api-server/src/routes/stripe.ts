@@ -1,37 +1,35 @@
 import { Router, type IRouter } from 'express';
-import { stripeStorage } from '../stripeStorage';
 import { getUncachableStripeClient } from '../stripeClient';
 import { getOrCreateProfile } from './profile';
+import { db } from '@workspace/db';
+import { profileTable } from '@workspace/db';
+import { eq } from 'drizzle-orm';
 
 const router: IRouter = Router();
 
 router.get('/stripe/products', async (_req, res) => {
   try {
-    const rows = await stripeStorage.getProductsWithPrices();
+    const stripe = await getUncachableStripeClient();
+    const products = await stripe.products.list({ active: true, limit: 20 });
 
-    const productsMap = new Map<string, any>();
-    for (const row of rows) {
-      const r = row as any;
-      if (!productsMap.has(r.product_id)) {
-        productsMap.set(r.product_id, {
-          id: r.product_id,
-          name: r.product_name,
-          description: r.product_description,
-          active: r.product_active,
-          prices: [],
-        });
-      }
-      if (r.price_id) {
-        productsMap.get(r.product_id).prices.push({
-          id: r.price_id,
-          unitAmount: r.unit_amount,
-          currency: r.currency,
-          recurring: r.recurring,
-        });
-      }
-    }
+    const result = await Promise.all(
+      products.data.map(async (product) => {
+        const prices = await stripe.prices.list({ product: product.id, active: true });
+        return {
+          id: product.id,
+          name: product.name,
+          description: product.description,
+          prices: prices.data.map((p) => ({
+            id: p.id,
+            unitAmount: p.unit_amount,
+            currency: p.currency,
+            recurring: p.recurring,
+          })),
+        };
+      })
+    );
 
-    res.json({ products: Array.from(productsMap.values()) });
+    res.json({ products: result });
   } catch (err: any) {
     console.error('GET /stripe/products error:', err.message);
     res.status(500).json({ error: 'Failed to load products' });
@@ -45,9 +43,16 @@ router.get('/stripe/subscription', async (_req, res) => {
       return res.json({ subscription: null, isPro: false });
     }
 
-    const subscription = await stripeStorage.getActiveSubscriptionForCustomer(profile.stripeCustomerId);
+    const stripe = await getUncachableStripeClient();
+    const subscriptions = await stripe.subscriptions.list({
+      customer: profile.stripeCustomerId,
+      status: 'active',
+      limit: 1,
+    });
+
+    const subscription = subscriptions.data[0] || null;
     res.json({
-      subscription: subscription || null,
+      subscription: subscription ? { id: subscription.id, status: subscription.status } : null,
       isPro: !!subscription,
     });
   } catch (err: any) {
@@ -70,7 +75,9 @@ router.post('/stripe/checkout', async (req, res) => {
         email: profile?.email || undefined,
         metadata: { profileId: String(profile?.id) },
       });
-      await stripeStorage.updateProfileStripeInfo({ stripeCustomerId: customer.id });
+      await db.update(profileTable)
+        .set({ stripeCustomerId: customer.id })
+        .where(eq(profileTable.id, profile.id));
       customerId = customer.id;
     }
 

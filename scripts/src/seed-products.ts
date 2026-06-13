@@ -1,8 +1,4 @@
-/**
- * Run with: pnpm --filter @workspace/api-server exec tsx src/seed-products.ts
- * (Must run from api-server context to access Stripe credentials)
- */
-import { getUncachableStripeClient } from '../../../artifacts/api-server/src/stripeClient.js';
+import { getUncachableStripeClient } from './stripeClient.js';
 
 async function createProducts() {
   try {
