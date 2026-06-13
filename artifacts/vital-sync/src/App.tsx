@@ -214,6 +214,7 @@ function Router() {
       <Route path="/recovery">{() => <ProtectedPage component={RecoveryPage} />}</Route>
       <Route path="/squad">{() => <ProtectedPage component={SquadPage} />}</Route>
       <Route path="/evidence">{() => <ProtectedPage component={EvidencePage} />}</Route>
+      <Route path="/checkout/success">{() => <CheckoutSuccessPage />}</Route>
       <Route component={NotFound} />
     </Switch>
   );

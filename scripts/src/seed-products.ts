@@ -1,4 +1,8 @@
-import { getUncachableStripeClient } from './stripeClient';
+/**
+ * Run with: pnpm --filter @workspace/api-server exec tsx src/seed-products.ts
+ * (Must run from api-server context to access Stripe credentials)
+ */
+import { getUncachableStripeClient } from '../../../artifacts/api-server/src/stripeClient.js';
 
 async function createProducts() {
   try {
@@ -42,10 +46,9 @@ async function createProducts() {
     });
     console.log(`Created annual price: $69.99/year (${annualPrice.id})`);
 
-    console.log('\n✓ Products created! Webhooks will sync them to your database.');
-    console.log('\nCopy these price IDs for reference:');
-    console.log(`  Monthly: ${monthlyPrice.id}`);
-    console.log(`  Annual:  ${annualPrice.id}`);
+    console.log('\n✓ Products created successfully!');
+    console.log('  Monthly:', monthlyPrice.id);
+    console.log('  Annual: ', annualPrice.id);
 
   } catch (err: any) {
     console.error('Error:', err.message);
