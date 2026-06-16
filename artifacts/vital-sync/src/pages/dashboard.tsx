@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets, Users } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import { useActionReward } from "@/hooks/use-action-reward";
 import { useState, useEffect } from "react";
 import { StreakChain } from "@/components/streak-chain";
 import { ProGate } from "@/components/pro-gate";
@@ -123,6 +124,7 @@ export function DashboardPage() {
   const activateFreeze = useActivateStreakFreeze();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { captureAndShow } = useActionReward();
 
   const [promotionData, setPromotionData] = useState<{ identity: string } | null>(null);
   const [isAnimatingXP, setIsAnimatingXP] = useState(false);
@@ -161,23 +163,32 @@ export function DashboardPage() {
     if (!mission || mission.completed) return;
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
+        // Capture alignment "before" values first, then fire the reward sheet
+        captureAndShow({
+          action: "Mission Accomplished",
+          actionType: "mission",
+          xp: result.xpEarned ?? 0,
+          evidenceLabel: "Daily Directive Secured — Streak Maintained",
+          alignmentType: "general",
+        });
+
+        // XP card burst animation
         setLastXpEarned(result.xpEarned ?? 0);
         setIsAnimatingXP(true);
         setTimeout(() => setIsAnimatingXP(false), 2500);
+
+        // Invalidate after captureAndShow so the sheet shows deltas correctly
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetMissionsQueryKey() });
 
+        // Promotion overlay fires on top of the reward sheet
         if (result.promoted && result.newIdentity) {
-          setPromotionData({ identity: result.newIdentity });
-          setTimeout(() => setPromotionData(null), 4000);
-        } else {
-          toast({
-            title: "Mission Accomplished!",
-            description: `+${result.xpEarned} XP Earned. Discipline Score: ${result.newDisciplineScore}`,
-            className: "border-primary bg-primary/10 text-primary",
-          });
+          setTimeout(() => {
+            setPromotionData({ identity: result.newIdentity! });
+            setTimeout(() => setPromotionData(null), 4000);
+          }, 300);
         }
       }
     });
