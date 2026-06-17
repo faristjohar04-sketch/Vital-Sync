@@ -22,6 +22,13 @@ function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
 }
 
+const LEVEL_NAMES: Record<number, string> = {
+  1: "Rookie", 2: "Rookie II", 3: "Rookie III",
+  4: "Disciplined", 5: "Disciplined II", 6: "Disciplined III",
+  7: "Warrior", 8: "Warrior II", 9: "Warrior III",
+  10: "Elite", 20: "Elite II", 50: "Champion",
+};
+
 function getTimeUntilMidnight() {
   const now = new Date();
   const midnight = new Date();
@@ -127,6 +134,7 @@ export function DashboardPage() {
   const { captureAndShow } = useActionReward();
 
   const [promotionData, setPromotionData] = useState<{ identity: string } | null>(null);
+  const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
   const [isAnimatingXP, setIsAnimatingXP] = useState(false);
   const [lastXpEarned, setLastXpEarned] = useState(0);
 
@@ -183,12 +191,19 @@ export function DashboardPage() {
         queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetMissionsQueryKey() });
 
-        // Promotion overlay fires on top of the reward sheet
+        // Promotion overlay fires on top of the reward sheet (identity change — rare)
         if (result.promoted && result.newIdentity) {
           setTimeout(() => {
             setPromotionData({ identity: result.newIdentity! });
             setTimeout(() => setPromotionData(null), 4000);
           }, 300);
+        } else if (result.leveledUp) {
+          // Level-up banner — compact, appears at top while ActionRewardSheet is at bottom
+          const levelName = LEVEL_NAMES[result.newLevel] ?? `Level ${result.newLevel}`;
+          setTimeout(() => {
+            setLevelUpData({ level: result.newLevel, levelName });
+            setTimeout(() => setLevelUpData(null), 2800);
+          }, 400);
         }
       }
     });
@@ -211,7 +226,7 @@ export function DashboardPage() {
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-4 animate-in fade-in duration-500 pb-24">
 
-      {/* PROMOTION OVERLAY */}
+      {/* PROMOTION OVERLAY — full screen, identity change (rare) */}
       {promotionData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 animate-in fade-in duration-300">
           <div className="text-center space-y-6 animate-in zoom-in-50 duration-500">
@@ -224,6 +239,25 @@ export function DashboardPage() {
               NEW IDENTITY: {promotionData.identity}
             </div>
             <div className="text-sm text-muted-foreground uppercase tracking-widest animate-pulse">Updating records...</div>
+          </div>
+        </div>
+      )}
+
+      {/* LEVEL-UP OVERLAY — compact card at top, level increase within identity (every ~10 missions) */}
+      {levelUpData && (
+        <div className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-6 px-4 pointer-events-none">
+          <div className="bg-[#080808] border border-primary/60 rounded-2xl px-8 py-5 shadow-[0_0_50px_rgba(0,255,0,0.25)] animate-in slide-in-from-top-4 fade-in duration-400 text-center max-w-xs w-full">
+            <div className="text-[9px] font-black uppercase tracking-[0.4em] text-primary/70 mb-2">Vital Sync Command</div>
+            <div className="text-3xl font-black uppercase tracking-tight text-white drop-shadow-[0_0_20px_rgba(0,255,0,0.5)]">
+              LEVEL UP
+            </div>
+            <div className="w-12 h-0.5 bg-primary mx-auto my-2.5 shadow-[0_0_8px_rgba(0,255,0,0.8)]" />
+            <div className="text-base font-bold uppercase tracking-widest text-primary">
+              {levelUpData.levelName}
+            </div>
+            <div className="text-[9px] text-muted-foreground uppercase tracking-widest mt-1.5">
+              Rank {levelUpData.level} Achieved
+            </div>
           </div>
         </div>
       )}
