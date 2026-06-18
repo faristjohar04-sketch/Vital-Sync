@@ -212,13 +212,17 @@ export function DashboardPage() {
   const handleClaimReward = () => {
     claimReward.mutate(undefined, {
       onSuccess: (reward) => {
+        captureAndShow({
+          action: reward.crateType ? `${reward.crateType} Secured` : "Daily Reward",
+          actionType: "mission",
+          xp: reward.xpBonus,
+          evidenceLabel: reward.crateType
+            ? `${reward.crateType} Added to Armory — Day ${reward.loginDay}`
+            : `Day ${reward.loginDay} Login Reward — Streak Maintained`,
+          alignmentType: "general",
+        });
         queryClient.invalidateQueries({ queryKey: getGetDailyRewardQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
-        toast({
-          title: reward.crateType ? `${reward.crateType} Acquired!` : "Daily Reward Claimed!",
-          description: `+${reward.xpBonus} XP added to your profile.`,
-          className: "border-primary bg-primary/10 text-primary",
-        });
       }
     });
   };
@@ -287,31 +291,16 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* DAILY REWARD BANNER */}
-      {dailyReward?.canClaim && (
-        <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-center justify-between gap-4 animate-in slide-in-from-top-4 duration-500">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0">
-              <Gift className="w-5 h-5 text-amber-400" />
-            </div>
-            <div>
-              <div className="text-sm font-bold uppercase tracking-wider text-amber-400">
-                Daily Reward — Day {dailyReward.loginDay}
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {dailyReward.crateType ? `${dailyReward.crateType} incoming` : `+${dailyReward.xpBonus} XP waiting`}
-              </div>
-            </div>
-          </div>
-          <Button
-            size="sm"
-            onClick={handleClaimReward}
-            disabled={claimReward.isPending}
-            className="shrink-0 bg-amber-500 text-black font-bold uppercase tracking-wider hover:bg-amber-400 transition-all text-xs h-9"
-          >
-            Claim
-          </Button>
-        </div>
+      {/* DAILY LOGIN REWARD CALENDAR — always visible, even after claiming */}
+      {dailyReward && (
+        <DailyLoginCalendar
+          loginDay={dailyReward.loginDay}
+          xpBonus={dailyReward.xpBonus}
+          crateType={dailyReward.crateType ?? null}
+          canClaim={dailyReward.canClaim}
+          onClaim={handleClaimReward}
+          isPending={claimReward.isPending}
+        />
       )}
 
       {/* ─────────────────────────────────────────
@@ -621,6 +610,161 @@ export function DashboardPage() {
 
         {/* PRO-LOCKED: Advanced Insights */}
         <AdvancedInsightsCard />
+      </div>
+    </div>
+  );
+}
+
+function DailyLoginCalendar({
+  loginDay,
+  xpBonus,
+  crateType,
+  canClaim,
+  onClaim,
+  isPending,
+}: {
+  loginDay: number;
+  xpBonus: number;
+  crateType: string | null;
+  canClaim: boolean;
+  onClaim: () => void;
+  isPending: boolean;
+}) {
+  const xpForDay = (day: number) => {
+    const map: Record<number, number> = { 1: 50, 2: 75, 3: 100, 7: 150, 14: 200, 30: 300 };
+    return map[day] ?? 50;
+  };
+  const crateForDay = (day: number) => {
+    const map: Record<number, string> = { 7: "Supply", 14: "Tactical", 30: "Legendary" };
+    return map[day] ?? null;
+  };
+
+  const claimedToday = !canClaim;
+
+  // 2 days of history + today + 4 upcoming = 7-cell window
+  const windowStart = Math.max(1, loginDay - 2);
+  const days = Array.from({ length: 7 }, (_, i) => windowStart + i);
+
+  // Next crate milestone
+  const nextMilestone = [7, 14, 30].find(m => m > loginDay) ?? null;
+  const daysToMilestone = nextMilestone ? nextMilestone - loginDay : null;
+
+  // Countdown to midnight
+  const midnight = new Date();
+  midnight.setDate(midnight.getDate() + 1);
+  midnight.setHours(0, 0, 0, 0);
+  const msLeft = midnight.getTime() - Date.now();
+  const hLeft = Math.floor(msLeft / 3600000);
+  const mLeft = Math.floor((msLeft % 3600000) / 60000);
+
+  const nextXp = xpForDay(loginDay + 1);
+  const nextCrate = crateForDay(loginDay + 1);
+
+  return (
+    <div className="bg-card border border-amber-500/25 rounded-2xl overflow-hidden animate-in fade-in duration-500">
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 pt-4 pb-2">
+        <div className="flex items-center gap-2">
+          <Gift className="w-4 h-4 text-amber-400" />
+          <span className="text-xs font-black uppercase tracking-wider text-amber-400">Login Rewards</span>
+        </div>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+          Day {loginDay}
+        </span>
+      </div>
+
+      {/* 7-day calendar strip */}
+      <div className="px-3 pb-3">
+        <div className="grid grid-cols-7 gap-1">
+          {days.map((day) => {
+            const isClaimed = day < loginDay || (day === loginDay && claimedToday);
+            const isToday = day === loginDay;
+            const isFuture = day > loginDay;
+            const crate = crateForDay(day);
+
+            return (
+              <div
+                key={day}
+                className={cn(
+                  "flex flex-col items-center gap-1 rounded-xl py-2 px-0.5 transition-all",
+                  isToday && !claimedToday && "bg-amber-500/15 border border-amber-500/40",
+                  isToday && claimedToday && "bg-amber-500/10 border border-amber-500/15",
+                  isFuture && "opacity-35",
+                )}
+              >
+                <div className={cn(
+                  "text-[8px] font-black uppercase tracking-widest",
+                  isToday ? "text-amber-400" : isClaimed ? "text-amber-400/60" : "text-muted-foreground"
+                )}>
+                  D{day}
+                </div>
+                <div className={cn(
+                  "w-7 h-7 rounded-lg flex items-center justify-center",
+                  isClaimed ? "bg-amber-500/20" : isToday ? "bg-amber-500/25" : "bg-secondary"
+                )}>
+                  {isClaimed ? (
+                    <CheckCircle2 className="w-4 h-4 text-amber-400" />
+                  ) : crate ? (
+                    <Gift className={cn("w-3.5 h-3.5", isToday ? "text-amber-400" : "text-muted-foreground/50")} />
+                  ) : (
+                    <Zap className={cn("w-3 h-3", isToday ? "text-amber-400" : "text-muted-foreground/50")} />
+                  )}
+                </div>
+                <div className={cn(
+                  "text-[7px] font-bold uppercase text-center leading-tight",
+                  isToday ? "text-amber-400" : isClaimed ? "text-amber-400/50" : "text-muted-foreground/40"
+                )}>
+                  {crate ? crate : `+${xpForDay(day)}`}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Action footer */}
+      <div className="border-t border-amber-500/15 px-4 py-3">
+        {canClaim ? (
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-sm font-black text-white uppercase tracking-wider">
+                {crateType ? `${crateType} Ready` : `+${xpBonus} XP Ready`}
+              </div>
+              <div className="text-[10px] text-muted-foreground mt-0.5">
+                {daysToMilestone !== null && daysToMilestone > 0 && daysToMilestone <= 7
+                  ? `${crateForDay(nextMilestone!)} Crate unlocks in ${daysToMilestone} day${daysToMilestone !== 1 ? "s" : ""}`
+                  : "Consecutive login reward"
+                }
+              </div>
+            </div>
+            <Button
+              size="sm"
+              onClick={onClaim}
+              disabled={isPending}
+              className="shrink-0 bg-amber-500 text-black font-bold uppercase tracking-wider hover:bg-amber-400 transition-all text-xs h-9 px-5"
+            >
+              {isPending ? "..." : "Claim"}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-xs font-bold text-amber-400/80 uppercase tracking-wider flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Secured
+              </div>
+              <div className="text-[10px] text-muted-foreground mt-0.5">
+                Day {loginDay + 1}: +{nextXp} XP{nextCrate ? ` + ${nextCrate} Crate` : ""} in {hLeft}h {mLeft}m
+              </div>
+            </div>
+            {daysToMilestone !== null && daysToMilestone > 0 && (
+              <div className="text-right shrink-0">
+                <div className="text-[9px] font-black text-amber-400/70 uppercase tracking-widest">
+                  {daysToMilestone}d → {crateForDay(nextMilestone!)} Crate
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
