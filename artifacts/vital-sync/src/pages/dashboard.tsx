@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets, Users } from "lucide-react";
+import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets, Users, Utensils } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useActionReward } from "@/hooks/use-action-reward";
@@ -304,6 +304,75 @@ export function DashboardPage() {
       )}
 
       {/* ─────────────────────────────────────────
+          FUTURE ALIGNMENT — permanent hero metric
+          Always visible. The product's core USP.
+      ───────────────────────────────────────── */}
+      {alignment ? (
+        <div className="bg-card border border-primary/20 rounded-2xl p-5 shadow-[0_0_30px_rgba(0,255,0,0.04)]">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-bold mb-1">Future Alignment</div>
+              <div className="flex items-baseline gap-2">
+                <div className="text-5xl font-black text-primary drop-shadow-[0_0_20px_rgba(0,255,0,0.4)] leading-none tabular-nums">
+                  {alignment.futureAlignmentScore}%
+                </div>
+              </div>
+              <div className="text-[10px] text-muted-foreground mt-1.5 uppercase tracking-wide font-bold">
+                {alignment.futureAlignmentScore >= 80 ? "Elite form — maintain the edge" :
+                 alignment.futureAlignmentScore >= 50 ? "Log meals & recovery to improve" :
+                 "Feed your data → build your future self"}
+              </div>
+            </div>
+            <div className="w-[68px] h-[68px] shrink-0">
+              <svg className="w-full h-full -rotate-90" viewBox="0 0 68 68">
+                <circle cx="34" cy="34" r="28" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="7" />
+                <circle
+                  cx="34" cy="34" r="28"
+                  fill="none"
+                  stroke="hsl(135 100% 45%)"
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(2 * Math.PI * 28).toFixed(1)}`}
+                  strokeDashoffset={`${(2 * Math.PI * 28 * (1 - alignment.futureAlignmentScore / 100)).toFixed(1)}`}
+                  style={{ filter: "drop-shadow(0 0 5px hsl(135 100% 45%))", transition: "stroke-dashoffset 1.2s ease-out" }}
+                />
+              </svg>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <div>
+              <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground mb-1.5">
+                <span className="flex items-center gap-1.5"><Utensils className="w-2.5 h-2.5" /> Nutrition</span>
+                <span className="font-bold text-white">{alignment.nutritionScore}%</span>
+              </div>
+              <Progress value={alignment.nutritionScore} className="h-1.5 bg-secondary" indicatorClassName="bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]" />
+            </div>
+            <div>
+              <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground mb-1.5">
+                <span className="flex items-center gap-1.5"><Heart className="w-2.5 h-2.5" /> Recovery</span>
+                <span className="font-bold text-white">{alignment.recoveryScore}%</span>
+              </div>
+              <Progress value={alignment.recoveryScore} className="h-1.5 bg-secondary" indicatorClassName="bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.5)]" />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-card border border-primary/10 rounded-2xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="space-y-2">
+              <Skeleton className="h-3 w-28 rounded" />
+              <Skeleton className="h-10 w-20 rounded" />
+            </div>
+            <Skeleton className="w-[68px] h-[68px] rounded-full" />
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-1.5 rounded-full" />
+            <Skeleton className="h-1.5 rounded-full" />
+          </div>
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────
           TODAY'S MISSION — ALWAYS FIRST
           The one action that drives the entire loop
       ───────────────────────────────────────── */}
@@ -391,15 +460,12 @@ export function DashboardPage() {
           STATS — revealed below the mission
           Dimmed until mission is complete
       ───────────────────────────────────────── */}
-      <div className={cn(
-        "space-y-4 transition-all duration-700",
-        !todayCompleted && !statsLoading && "opacity-60"
-      )}>
+      <div className="space-y-4 transition-all duration-700">
         {!todayCompleted && !statsLoading && (
           <div className="flex items-center gap-3 py-1">
             <div className="h-px flex-1 bg-border" />
             <span className="text-[9px] font-black uppercase tracking-[0.25em] text-muted-foreground/50">
-              Complete mission to unlock full report
+              Complete mission to earn XP &amp; boost alignment
             </span>
             <div className="h-px flex-1 bg-border" />
           </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
-import { X, Zap, Shield, Utensils, Dumbbell, Droplets, Heart, Target, Sword, TrendingUp } from "lucide-react";
-import { useGetAlignment, useGetStats } from "@workspace/api-client-react";
+import { X, Zap, Shield, Utensils, Dumbbell, Droplets, Heart, Target, Sword, TrendingUp, Users } from "lucide-react";
+import { useGetAlignment, useGetStats, useGetMySquad } from "@workspace/api-client-react";
 import { useActionReward, type ActionType } from "@/hooks/use-action-reward";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +28,7 @@ export function ActionRewardSheet() {
   const { reward, clearReward } = useActionReward();
   const { data: alignment, isFetching: alignmentFetching } = useGetAlignment();
   const { data: stats } = useGetStats();
+  const { data: mySquad } = useGetMySquad();
   const [progress, setProgress] = useState(100);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -193,6 +194,22 @@ export function ActionRewardSheet() {
               </div>
             )}
           </div>
+
+          {/* Squad contribution — fires whenever user is in a squad */}
+          {mySquad?.joined && mySquad.squad && (
+            <div className="bg-white/[0.03] border border-white/8 rounded-xl px-3 py-2 flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <Users className="w-3 h-3 text-primary shrink-0" />
+                <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+                  {(mySquad.squad as any).name ?? "Squad"} Progress
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-black text-white">{(mySquad.squad as any).completionPct ?? 0}%</span>
+                <span className="text-[10px] font-black text-primary">+1 ↑</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Countdown progress bar */}

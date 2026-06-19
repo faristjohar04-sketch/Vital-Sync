@@ -1,0 +1,155 @@
+Main Task:
+
+Audit Vital Sync against its competitors (MyFitnessPal, Habitica, Strava, Fitbod) and improve the product based on the analysis below.
+
+Vital Sync's competitive advantage is not tracking.
+
+Vital Sync's competitive advantage is:
+
+* Future Alignment
+* Evidence Vault
+* Identity-Based Fitness
+* Accountability Squads
+* Gamification
+* Discipline
+
+Every improvement must strengthen these advantages.
+
+COMPETITOR WEAKNESSES
+
+Most competitors:
+
+* Focus on tracking
+* Feel like data entry
+* Lack emotional connection
+* Lack identity transformation
+* Lack accountability
+* Lack daily missions
+
+VITAL SYNC POSITIONING
+
+"The Duolingo of Fitness."
+
+Users should feel like they are progressing toward a stronger identity, not logging data.
+
+PRIORITY IMPROVEMENTS
+
+1. Future Alignment Everywhere
+
+Every completed action should affect Future Alignment.
+
+Examples:
+
+Workout = +3%
+
+Protein Goal = +2%
+
+Hydration Goal = +1%
+
+Recovery Goal = +1%
+
+Display Future Alignment throughout the app.
+
+2. Evidence Vault Everywhere
+
+Every completed action creates evidence.
+
+Examples:
+
+✓ Workout Completed
+
+✓ Protein Goal Hit
+
+✓ Mission Completed
+
+✓ Recovery Goal Completed
+
+Display:
+
+Today's Evidence
+
+Lifetime Evidence
+
+3. Mission-Based Experience
+
+Transform tracking into missions.
+
+Examples:
+
+Today's Workout Mission
+
+Today's Fuel Mission
+
+Today's Recovery Mission
+
+Reward XP and Alignment.
+
+4. Workout Completion Celebrations
+
+After completion display:
+
++50 XP
+
+Future Alignment +3%
+
+Evidence Added
+
+Squad Progress Updated
+
+5. Accountability Squads
+
+Improve squad visibility.
+
+Display:
+
+Squad Progress
+
+Squad Completion %
+
+Squad Streak
+
+Motivational accountability messages.
+
+6. Viral Growth Features
+
+Add:
+
+* Invite Friends
+* Join Squad
+* Challenge Friends
+* Share Progress
+
+7. AI Coach (Pro)
+
+Provide:
+
+* Weekly Reviews
+* Consistency Analysis
+* Personalized Recommendations
+* Recovery Insights
+
+DESIGN REQUIREMENTS
+
+* Mobile First
+* Premium
+* Dark Theme
+* Green Accent Color
+* Gamified
+* Minimal
+* Fast
+
+CORE LOOP
+
+Mission →
+Action →
+XP →
+Evidence →
+Future Alignment →
+Squad Progress →
+Return Tomorrow
+
+Every feature must answer:
+
+"Will this make users return tomorrow?"
+
+Implement the highest-impact improvements directly into Vital Sync.
