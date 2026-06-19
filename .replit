@@ -42,3 +42,8 @@ externalPort = 3000
 
 [nix]
 channel = "stable-25_05"
+
+[userenv]
+
+[userenv.shared]
+VITE_STRIPE_PUBLISHABLE_KEY = "pk_live_51SoiO6D5tsBtoTpJ5Il3btkfaRctkRuNU38mClIiBMKNgAubPUXl5BSPOLUXVdBOTco8WKCbY3KgU4K6YVY8GipR00IP0pdQp4"
