@@ -7,20 +7,62 @@ import { getOrCreateProfile, getLevelInfo, getIdentityInfo, getRank, calcDiscipl
 const router = Router();
 
 const MISSION_TEMPLATES = [
-  { title: "Walk 8,000 Steps", description: "Hit 8,000 steps today. No excuses — every step counts.", briefing: "Operative, your mobility is your weapon. Reach 8,000 steps before 2300 hours. Movement is non-negotiable.", xpReward: 50, category: "movement" },
-  { title: "Drink 2.5L Water", description: "Stay hydrated. Log your water throughout the day.", briefing: "Operative, hydration is mission-critical. Consume 2.5 litres of water by end of day. No exceptions.", xpReward: 50, category: "nutrition" },
-  { title: "100 Pushups", description: "Complete 100 pushups today. Break them into sets if needed.", briefing: "Operative, today you prove upper body strength. 100 pushups. Any sets, any time. Complete before lights out.", xpReward: 50, category: "strength" },
-  { title: "No Sugar Today", description: "Cut sugar for the day. Read labels, make it count.", briefing: "Operative, today you face the Sugar Demon. Zero processed sugar. Read every label. Discipline is the weapon.", xpReward: 50, category: "discipline" },
-  { title: "Log All Meals", description: "Track every meal you eat today. Awareness is power.", briefing: "Operative, intelligence requires full data. Log every meal consumed today before 2300 hours. No gaps in the record.", xpReward: 50, category: "nutrition" },
-  { title: "Train for 30 Minutes", description: "Complete a 30-minute workout — cardio, weights, or both.", briefing: "Operative, your body is your weapon. A minimum 30-minute training session is required today. Execute immediately.", xpReward: 50, category: "fitness" },
-  { title: "Sleep Before 11 PM", description: "Prioritize recovery. Lights out before 11 PM tonight.", briefing: "Operative, recovery is part of the mission. Lights out before 2300 hours. Tomorrow's performance depends on tonight's rest.", xpReward: 50, category: "recovery" },
+  // MOVEMENT
+  { title: "Walk 8,000 Steps",        category: "movement",   xpReward: 50,  description: "Hit 8,000 steps today. No excuses — every step counts.", briefing: "Operative, your mobility is your weapon. Reach 8,000 steps before 2300 hours. Movement is non-negotiable." },
+  { title: "Walk 10,000 Steps",       category: "movement",   xpReward: 75,  description: "Push past 10,000 steps. Sustained movement builds elite endurance.", briefing: "Operative, 10,000 steps today. Not a suggestion — a directive. Every step sharpens your edge. Execute." },
+  { title: "Take the Stairs All Day", category: "movement",   xpReward: 50,  description: "Eliminate elevators. Stairs only, all day.", briefing: "Operative, the elevator is for civilians. Every staircase is a checkpoint. Climb every one today." },
+  { title: "30-Minute Walk Outside",  category: "movement",   xpReward: 50,  description: "Step outside for a continuous 30-minute walk. Sunlight and movement.", briefing: "Operative, leave the compound. 30 minutes of continuous movement in open terrain. Sunlight is tactical recovery." },
+  { title: "Move Every Hour",         category: "movement",   xpReward: 75,  description: "Stand, stretch, or walk for at least 2 minutes every hour throughout the day.", briefing: "Operative, sedentary is the enemy. Every 60 minutes, you move. No exceptions from 0700 to 2200." },
+  // STRENGTH
+  { title: "100 Pushups",             category: "strength",   xpReward: 75,  description: "Complete 100 pushups today. Break them into sets if needed.", briefing: "Operative, today you prove upper body strength. 100 pushups. Any sets, any time. Complete before lights out." },
+  { title: "200 Bodyweight Squats",   category: "strength",   xpReward: 75,  description: "Hit 200 squats today. Sets of 20, 25, or 50 — your call.", briefing: "Operative, 200 squats. Legs are the engine. Split them how you need — just complete the mission." },
+  { title: "5-Minute Plank",          category: "strength",   xpReward: 100, description: "Accumulate 5 minutes of plank hold today. Any position counts.", briefing: "Operative, core stability determines battlefield performance. 5 minutes of plank today. Accumulate the time." },
+  { title: "50 Burpees",              category: "strength",   xpReward: 100, description: "Complete 50 burpees today. The most complete bodyweight movement.", briefing: "Operative, burpees are the full-spectrum test. 50 reps. Every one counts. Ground to standing, zero compromise." },
+  { title: "Pull-Up Max Day",         category: "strength",   xpReward: 75,  description: "Complete 10 sets of max-rep pull-ups throughout the day.", briefing: "Operative, pulling strength is survival strength. 10 sets of maximum pull-ups today. Log every rep." },
+  // NUTRITION
+  { title: "Drink 2.5L Water",        category: "nutrition",  xpReward: 50,  description: "Stay hydrated. Log your water throughout the day.", briefing: "Operative, hydration is mission-critical. Consume 2.5 litres of water by end of day. No exceptions." },
+  { title: "Log All Meals",           category: "nutrition",  xpReward: 50,  description: "Track every meal you eat today. Awareness is power.", briefing: "Operative, intelligence requires full data. Log every meal consumed today before 2300 hours. No gaps in the record." },
+  { title: "40g Protein Breakfast",   category: "nutrition",  xpReward: 75,  description: "Start the day with a high-protein breakfast — at least 40 grams.", briefing: "Operative, mission readiness begins at 0600. 40 grams of protein at first meal. Fuel the machine correctly." },
+  { title: "5 Vegetable Servings",    category: "nutrition",  xpReward: 75,  description: "Eat at least 5 servings of vegetables today. Variety counts.", briefing: "Operative, vegetables are your performance ammunition. 5 servings before 2100 hours. Colour and variety required." },
+  { title: "Zero Processed Food",     category: "discipline", xpReward: 100, description: "Eat only whole, unprocessed food today. Every meal.", briefing: "Operative, today you eliminate all synthetic fuel. Whole foods only. If it has more than 5 ingredients, stand down." },
+  { title: "No Sugar Today",          category: "discipline", xpReward: 75,  description: "Cut sugar for the day. Read labels, make it count.", briefing: "Operative, today you face the Sugar Demon. Zero processed sugar. Read every label. Discipline is the weapon." },
+  // FITNESS
+  { title: "Train for 30 Minutes",    category: "fitness",    xpReward: 75,  description: "Complete a 30-minute workout — cardio, weights, or both.", briefing: "Operative, your body is your weapon. A minimum 30-minute training session is required today. Execute immediately." },
+  { title: "HIIT — 20 Minutes",       category: "fitness",    xpReward: 100, description: "Complete a 20-minute high-intensity interval training session.", briefing: "Operative, high-intensity is the accelerant. 20 minutes of HIIT. Maximum effort intervals. No coasting." },
+  { title: "Run or Cycle 20 Minutes", category: "fitness",    xpReward: 75,  description: "Sustained cardio — 20 minutes of running or cycling at moderate intensity.", briefing: "Operative, cardiovascular endurance is your survival margin. 20 minutes sustained cardio. Maintain pace throughout." },
+  { title: "Full Body Workout",       category: "fitness",    xpReward: 100, description: "Complete a full-body training session hitting every major muscle group.", briefing: "Operative, total system activation required. Upper, lower, core — all engaged. No muscle group goes untested today." },
+  { title: "Mobility Circuit",        category: "recovery",   xpReward: 50,  description: "20 minutes of stretching, mobility work, or yoga. Recovery is training.", briefing: "Operative, mobility is the foundation of performance. 20-minute mobility circuit. Hips, shoulders, spine — cover all zones." },
+  // RECOVERY
+  { title: "Sleep Before 11 PM",      category: "recovery",   xpReward: 50,  description: "Prioritize recovery. Lights out before 11 PM tonight.", briefing: "Operative, recovery is part of the mission. Lights out before 2300 hours. Tomorrow's performance depends on tonight's rest." },
+  { title: "10-Minute Meditation",    category: "recovery",   xpReward: 50,  description: "Sit in silence for 10 minutes. Breathwork or guided meditation both count.", briefing: "Operative, mental clarity is a tactical advantage. 10 minutes of focused silence. Clear the signal, eliminate the noise." },
+  { title: "Cold Shower Today",       category: "discipline", xpReward: 75,  description: "End your shower with at least 60 seconds of cold water. No skipping.", briefing: "Operative, cold exposure builds mental fortitude. Minimum 60 seconds cold water. Discomfort is the training." },
+  { title: "Tech-Free Hour Before Bed", category: "recovery", xpReward: 50,  description: "No phone, no screens for 60 minutes before sleeping.", briefing: "Operative, screen radiation disrupts recovery cycles. One hour before sleep — all devices down. Protect your recovery window." },
+  // DISCIPLINE
+  { title: "No Social Media Before Noon", category: "discipline", xpReward: 75, description: "Keep social media off until after 12 PM. Protect your morning focus.", briefing: "Operative, the morning is sacred ground. Social media is banned until 1200 hours. Guard your peak cognitive window." },
+  { title: "Write 3 Wins + 1 Target", category: "discipline", xpReward: 50,  description: "Write down 3 things you accomplished and your #1 goal for tomorrow.", briefing: "Operative, debrief is mandatory. Log 3 completed objectives and designate tomorrow's primary target. Clarity is ammunition." },
+  { title: "Hardest Task First",      category: "discipline", xpReward: 75,  description: "Identify your most difficult task and complete it before anything else today.", briefing: "Operative, eat the hardest objective at dawn. Your most demanding task gets done first. No warm-up rounds." },
+  { title: "Read for 20 Minutes",     category: "discipline", xpReward: 50,  description: "Read a physical book or long-form article for at least 20 minutes.", briefing: "Operative, intelligence is continuous. 20 minutes of deep reading today. No scrolling counts. Pages or long-form only." },
 ];
 
 async function ensureTodayMission() {
   const today = new Date().toISOString().split("T")[0];
   const [existing] = await db.select().from(missionsTable).where(eq(missionsTable.date, today)).limit(1);
   if (existing) return existing;
-  const template = MISSION_TEMPLATES[new Date().getDay() % MISSION_TEMPLATES.length];
+
+  // Pull the most recently used mission titles (up to pool size - 1)
+  // so we never repeat a mission until the entire pool has cycled through
+  const recentMissions = await db
+    .select({ title: missionsTable.title })
+    .from(missionsTable)
+    .orderBy(desc(missionsTable.createdAt))
+    .limit(MISSION_TEMPLATES.length - 1);
+
+  const usedTitles = new Set(recentMissions.map(m => m.title));
+  const available = MISSION_TEMPLATES.filter(t => !usedTitles.has(t.title));
+  // Fall back to full pool only when every template has been used
+  const pool = available.length > 0 ? available : MISSION_TEMPLATES;
+  const template = pool[Math.floor(Math.random() * pool.length)];
+
   const [created] = await db.insert(missionsTable).values({ ...template, date: today }).returning();
   return created;
 }
