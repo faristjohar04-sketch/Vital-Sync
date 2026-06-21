@@ -133,6 +133,7 @@ export function DashboardPage() {
   const { toast } = useToast();
   const { captureAndShow } = useActionReward();
 
+  const missionCountdown = useTimeUntilMidnight();
   const [promotionData, setPromotionData] = useState<{ identity: string } | null>(null);
   const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
   const [isAnimatingXP, setIsAnimatingXP] = useState(false);
@@ -414,11 +415,45 @@ export function DashboardPage() {
             </div>
 
             {mission.completed ? (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <div className="inline-flex items-center px-6 py-3 rounded-xl bg-primary/20 text-primary border border-primary/50 font-bold uppercase tracking-wider">
                   <CheckCircle2 className="w-5 h-5 mr-2" /> Mission Accomplished
                 </div>
-                <div className="flex flex-wrap gap-2 mt-2">
+
+                {/* ── RETURN TOMORROW HOOK ── */}
+                <div className="bg-black/50 border border-primary/20 rounded-xl p-4 space-y-3">
+                  {/* Streak locked */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Flame className="w-4 h-4 text-orange-400" />
+                      <span className="text-sm font-black text-white uppercase tracking-wide">
+                        Day {stats?.streak ?? 0} Streak Secured
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-black text-primary uppercase tracking-widest">Locked ✓</span>
+                  </div>
+
+                  {/* Live countdown */}
+                  <div className="flex items-center justify-between border-t border-white/5 pt-3">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                      Next mission drops in
+                    </span>
+                    <span className="font-mono text-base font-black text-white tabular-nums tracking-wider">
+                      {String(missionCountdown.hours).padStart(2, "0")}:{String(missionCountdown.minutes).padStart(2, "0")}:{String(missionCountdown.seconds).padStart(2, "0")}
+                    </span>
+                  </div>
+
+                  {/* Named forward goal */}
+                  <div className="text-[10px] text-muted-foreground uppercase tracking-[0.12em] font-bold border-t border-white/5 pt-2.5 leading-relaxed">
+                    Return tomorrow → Day {(stats?.streak ?? 0) + 1}
+                    {stats?.xpToNextLevel && stats.xpToNextLevel > 0
+                      ? ` → ${stats.xpToNextLevel} XP to ${stats.nextIdentityName ?? "next rank"}`
+                      : " → Elite status maintained"}
+                  </div>
+                </div>
+
+                {/* Action chips */}
+                <div className="flex flex-wrap gap-2">
                   <Link href="/workouts">
                     <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary/30 transition-colors cursor-pointer">
                       + Log Workout
@@ -566,7 +601,9 @@ export function DashboardPage() {
                   )}
                 />
                 <div className="text-right text-[9px] uppercase tracking-widest text-muted-foreground mt-1.5">
-                  {stats.xpToNextLevel} to next level
+                  {stats.xpToNextLevel > 0
+                    ? `${stats.xpToNextLevel} XP → ${(() => { const keys = [1,2,3,4,5,6,7,8,9,10,20,50]; const next = keys.find(k => k > stats.level); return next ? (LEVEL_NAMES[next] ?? `Lv.${next}`) : "Max"; })()}`
+                    : "Max Rank"}
                 </div>
               </div>
             </div>
