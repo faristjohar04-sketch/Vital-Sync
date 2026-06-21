@@ -50,7 +50,7 @@ export function LandingPage() {
         </h1>
 
         <p className="text-2xl md:text-3xl font-black tracking-tight text-white uppercase">
-          Become The Exception.
+          Earn Your Identity.
         </p>
 
         <p className="text-base md:text-lg text-muted-foreground/70 max-w-2xl mx-auto font-light tracking-wide">
