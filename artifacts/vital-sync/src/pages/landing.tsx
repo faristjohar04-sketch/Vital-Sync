@@ -50,11 +50,11 @@ export function LandingPage() {
         </h1>
 
         <p className="text-2xl md:text-3xl font-black tracking-tight text-white uppercase">
-          Earn Your Identity.
+          Keep The Promise.
         </p>
 
         <p className="text-base md:text-lg text-muted-foreground/70 max-w-2xl mx-auto font-light tracking-wide">
-          Or Stay The Same.
+          One Day At A Time.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
