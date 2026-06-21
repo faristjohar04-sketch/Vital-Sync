@@ -51,7 +51,7 @@ export function LandingPage() {
         </h1>
 
         <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto font-light">
-          What you repeat, you become.
+          What You Repeat, You Become.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
