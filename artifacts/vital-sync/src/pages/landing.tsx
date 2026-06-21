@@ -43,14 +43,17 @@ export function LandingPage() {
           Identity Driven Fitness
         </div>
 
-        <h1 className="text-5xl md:text-7xl font-black tracking-tight text-white leading-tight uppercase">
-          Become The Exception.<br />
+        <h1 className="text-5xl md:text-7xl font-black tracking-tight leading-tight uppercase">
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary/80 to-primary/50 drop-shadow-[0_0_30px_rgba(0,255,0,0.5)]">
             Stay In Sync.
           </span>
         </h1>
 
-        <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto font-light">
+        <p className="text-2xl md:text-3xl font-black tracking-tight text-white uppercase">
+          Become The Exception.
+        </p>
+
+        <p className="text-base md:text-lg text-muted-foreground/70 max-w-2xl mx-auto font-light tracking-wide">
           Or Stay The Same.
         </p>
 
