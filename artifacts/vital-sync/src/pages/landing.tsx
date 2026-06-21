@@ -46,7 +46,7 @@ export function LandingPage() {
         <h1 className="text-5xl md:text-7xl font-black tracking-tight text-white leading-tight uppercase">
           Start Your Journey.<br />
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary/80 to-primary/50 drop-shadow-[0_0_30px_rgba(0,255,0,0.5)]">
-            Built, Not<br />Wished For.
+            Stay In Sync.
           </span>
         </h1>
 
