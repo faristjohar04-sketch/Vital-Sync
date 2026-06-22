@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
-import { X, Zap, Shield, Utensils, Dumbbell, Droplets, Heart, Target, Sword, TrendingUp, Users } from "lucide-react";
+import { X, Zap, Shield, Utensils, Dumbbell, Droplets, Heart, Target, Sword, TrendingUp, Users, ChevronRight } from "lucide-react";
+import { Link } from "wouter";
 import { useGetAlignment, useGetStats, useGetMySquad } from "@workspace/api-client-react";
 import { useActionReward, type ActionType } from "@/hooks/use-action-reward";
 import { cn } from "@/lib/utils";
@@ -96,14 +97,19 @@ export function ActionRewardSheet() {
       <div className="max-w-md mx-auto bg-[#0a0a0a] border border-primary/40 rounded-2xl shadow-[0_0_40px_rgba(0,200,50,0.15)] overflow-hidden">
         {/* Header row */}
         <div className="flex items-center justify-between px-4 pt-3.5 pb-0">
-          <div className="flex items-center gap-2">
+          <Link
+            href="/evidence"
+            onClick={() => { setVisible(false); setTimeout(clearReward, 300); }}
+            className="flex items-center gap-2 hover:opacity-75 transition-opacity"
+          >
             <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center bg-primary/10 border border-primary/20")}>
               <ActionIcon className={cn("w-3.5 h-3.5", iconColor)} />
             </div>
             <span className="text-[10px] font-black uppercase tracking-[0.15em] text-primary">
               Evidence Logged
             </span>
-          </div>
+            <ChevronRight className="w-3 h-3 text-primary/50" />
+          </Link>
           <button
             onClick={() => { setVisible(false); setTimeout(clearReward, 300); }}
             className="w-6 h-6 flex items-center justify-center rounded-md text-muted-foreground hover:text-white hover:bg-white/5 transition-colors"
