@@ -29,6 +29,15 @@ const LEVEL_NAMES: Record<number, string> = {
   10: "Elite", 20: "Elite II", 50: "Champion",
 };
 
+const STREAK_MILESTONES: Record<number, { headline: string; subline: string }> = {
+  3:   { headline: "3-Day Streak", subline: "Most people quit by now. You didn't." },
+  7:   { headline: "7-Day Streak", subline: "One full week of discipline. This is how it starts." },
+  14:  { headline: "14-Day Streak", subline: "Two weeks in. The habit is becoming identity." },
+  30:  { headline: "30-Day Streak", subline: "30 days. You are not the same person you were." },
+  60:  { headline: "60-Day Streak", subline: "Elite territory. Most never make it here." },
+  100: { headline: "100-Day Streak", subline: "Legendary operator. You are the exception." },
+};
+
 function getTimeUntilMidnight() {
   const now = new Date();
   const midnight = new Date();
@@ -134,6 +143,7 @@ export function DashboardPage() {
   const { captureAndShow } = useActionReward();
 
   const missionCountdown = useTimeUntilMidnight();
+  const [streakMilestoneData, setStreakMilestoneData] = useState<{ days: number; headline: string; subline: string } | null>(null);
   const [promotionData, setPromotionData] = useState<{ identity: string } | null>(null);
   const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
   const [isAnimatingXP, setIsAnimatingXP] = useState(false);
@@ -206,6 +216,17 @@ export function DashboardPage() {
             setTimeout(() => setLevelUpData(null), 2800);
           }, 400);
         }
+
+        // Streak milestone celebration — fires for days 3, 7, 14, 30, 60, 100
+        const newStreak = (stats?.streak ?? 0) + 1;
+        const milestone = STREAK_MILESTONES[newStreak];
+        if (milestone) {
+          const delay = (result.promoted || result.leveledUp) ? 1400 : 700;
+          setTimeout(() => {
+            setStreakMilestoneData({ days: newStreak, ...milestone });
+            setTimeout(() => setStreakMilestoneData(null), 3800);
+          }, delay);
+        }
       }
     });
   };
@@ -244,6 +265,28 @@ export function DashboardPage() {
               NEW IDENTITY: {promotionData.identity}
             </div>
             <div className="text-sm text-muted-foreground uppercase tracking-widest animate-pulse">Updating records...</div>
+          </div>
+        </div>
+      )}
+
+      {/* STREAK MILESTONE OVERLAY — fires on days 3, 7, 14, 30, 60, 100 */}
+      {streakMilestoneData && (
+        <div className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-6 px-4 pointer-events-none">
+          <div className="bg-[#080808] border border-orange-500/60 rounded-2xl px-8 py-5 shadow-[0_0_50px_rgba(251,146,60,0.25)] animate-in slide-in-from-top-4 fade-in duration-400 text-center max-w-xs w-full">
+            <div className="text-[9px] font-black uppercase tracking-[0.4em] text-orange-400/70 mb-2">Vital Sync Records</div>
+            <div className="flex items-center justify-center gap-2">
+              <Flame className="w-7 h-7 text-orange-400 drop-shadow-[0_0_12px_rgba(251,146,60,0.8)]" />
+              <span className="text-4xl font-black text-white drop-shadow-[0_0_20px_rgba(251,146,60,0.5)]">
+                {streakMilestoneData.days}
+              </span>
+            </div>
+            <div className="w-12 h-0.5 bg-orange-400 mx-auto my-2.5 shadow-[0_0_8px_rgba(251,146,60,0.8)]" />
+            <div className="text-base font-bold uppercase tracking-widest text-orange-400">
+              {streakMilestoneData.headline}
+            </div>
+            <div className="text-[9px] text-muted-foreground uppercase tracking-widest mt-1.5 leading-relaxed">
+              {streakMilestoneData.subline}
+            </div>
           </div>
         </div>
       )}
