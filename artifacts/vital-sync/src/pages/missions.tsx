@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  useGetMissions, useCompleteMission,
+  useGetMissions, useCompleteMission, useGetStats,
   getGetMissionsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,6 +22,7 @@ const LEVEL_NAMES: Record<number, string> = {
 
 export function MissionsPage() {
   const { data: missions, isLoading } = useGetMissions();
+  const { data: stats } = useGetStats();
   const completeMission = useCompleteMission();
   const queryClient = useQueryClient();
   const { captureAndShow } = useActionReward();
@@ -146,6 +147,29 @@ export function MissionsPage() {
           </div>
         )}
       </header>
+
+      {/* IDENTITY STATS BAR — scoreboard effect before the work */}
+      {stats && (
+        <div className="grid grid-cols-3 gap-2">
+          <div className="bg-black/40 border border-white/8 rounded-xl px-3 py-3 flex flex-col items-center gap-1">
+            <Flame className="w-4 h-4 text-orange-400" />
+            <span className="text-lg font-black text-white leading-none">{stats.streak}</span>
+            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Day Streak</span>
+          </div>
+          <div className="bg-black/40 border border-white/8 rounded-xl px-3 py-3 flex flex-col items-center gap-1">
+            <Zap className="w-4 h-4 text-primary" />
+            <span className="text-lg font-black text-primary leading-none">{stats.xp.toLocaleString()}</span>
+            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Total XP</span>
+          </div>
+          <div className="bg-black/40 border border-white/8 rounded-xl px-3 py-3 flex flex-col items-center gap-1">
+            <Target className="w-4 h-4 text-primary" />
+            <span className="text-[13px] font-black text-white leading-none text-center">
+              {LEVEL_NAMES[stats.level] ?? `Lv.${stats.level}`}
+            </span>
+            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Rank</span>
+          </div>
+        </div>
+      )}
 
       {/* MISSION LIST */}
       {isLoading ? (
