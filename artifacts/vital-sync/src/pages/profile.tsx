@@ -6,6 +6,13 @@ import { Shield, Zap, Flame, Target, Dumbbell, Utensils, Award, Lock, Trophy, St
 import { Progress } from "@/components/ui/progress";
 import { Link } from "wouter";
 
+const LEVEL_NAMES: Record<number, string> = {
+  1: "Rookie", 2: "Rookie II", 3: "Rookie III",
+  4: "Disciplined", 5: "Disciplined II", 6: "Disciplined III",
+  7: "Warrior", 8: "Warrior II", 9: "Warrior III",
+  10: "Elite", 20: "Elite II", 50: "Champion",
+};
+
 const IDENTITY_COLORS: Record<string, string> = {
   Civilian: "from-zinc-600 to-zinc-700",
   Cadet: "from-green-900 to-green-800",
@@ -106,7 +113,9 @@ export function ProfilePage() {
                   </div>
                   <Progress value={profile.xpProgress} className="h-2 bg-secondary" indicatorClassName="bg-primary shadow-[0_0_10px_rgba(0,255,0,0.5)]" />
                   <div className="text-right text-[10px] text-muted-foreground uppercase tracking-widest">
-                    Next Level: {profile.xpToNextLevel} XP needed
+                    {profile.xpToNextLevel > 0
+                      ? `${profile.xpToNextLevel} XP → ${(() => { const keys=[1,2,3,4,5,6,7,8,9,10,20,50]; const next=keys.find(k=>k>profile.level); return next?(LEVEL_NAMES[next]??`Lv.${next}`):"Max"; })()}`
+                      : "Max Rank Achieved"}
                   </div>
                 </div>
                 {/* Identity progress */}

@@ -1,4 +1,4 @@
-import { useGetEvidence } from "@workspace/api-client-react";
+import { useGetEvidence, useGetStats } from "@workspace/api-client-react";
 import { Shield, Utensils, Dumbbell, Droplets, Heart, Target, Sword, Zap, TrendingUp, Flame } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
@@ -34,6 +34,7 @@ function EvidenceIcon({ type, icon }: { type: string; icon: string }) {
 
 export function EvidencePage() {
   const { data, isLoading } = useGetEvidence();
+  const { data: stats } = useGetStats();
 
   if (isLoading) {
     return (
@@ -84,9 +85,9 @@ export function EvidencePage() {
         </div>
         <div className="bg-card border border-primary/30 rounded-2xl p-3 text-center shadow-[0_0_15px_rgba(0,255,0,0.05)]">
           <Zap className="w-4 h-4 text-primary mx-auto mb-1" />
-          <div className="text-2xl font-black text-white">+{todayXP}</div>
+          <div className="text-2xl font-black text-primary">{(stats?.xp ?? 0).toLocaleString()}</div>
           <div className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
-            Today XP
+            Total XP
           </div>
         </div>
       </div>
