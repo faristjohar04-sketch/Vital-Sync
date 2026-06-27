@@ -143,6 +143,18 @@ export function DashboardPage() {
   const { captureAndShow } = useActionReward();
 
   const missionCountdown = useTimeUntilMidnight();
+
+  // Comeback card — track last known streak in localStorage so we can detect a reset
+  const [previousStreak, setPreviousStreak] = useState<number>(() => {
+    try { return parseInt(localStorage.getItem("vs_lastStreak") ?? "0", 10); } catch { return 0; }
+  });
+  useEffect(() => {
+    if (stats?.streak && stats.streak > 0) {
+      localStorage.setItem("vs_lastStreak", String(stats.streak));
+      setPreviousStreak(stats.streak);
+    }
+  }, [stats?.streak]);
+
   const [streakMilestoneData, setStreakMilestoneData] = useState<{ days: number; headline: string; subline: string } | null>(null);
   const [promotionData, setPromotionData] = useState<{ identity: string } | null>(null);
   const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
@@ -157,6 +169,13 @@ export function DashboardPage() {
     stats &&
     stats.streak > 0 &&
     !todayCompleted;
+
+  const showComebackCard =
+    !statsLoading &&
+    !missionLoading &&
+    stats?.streak === 0 &&
+    !todayCompleted &&
+    previousStreak > 0;
 
   const handleStreakFreeze = () => {
     activateFreeze.mutate(undefined, {
@@ -306,6 +325,28 @@ export function DashboardPage() {
             <div className="text-[9px] text-muted-foreground uppercase tracking-widest mt-1.5">
               Rank {levelUpData.level} Achieved
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* COMEBACK CARD — fires when streak reset but user returns */}
+      {showComebackCard && (
+        <div className="bg-orange-500/5 border border-orange-500/30 rounded-2xl p-5 space-y-3 animate-in slide-in-from-top-4 duration-500">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/30 flex items-center justify-center shrink-0">
+              <Flame className="w-5 h-5 text-orange-400" />
+            </div>
+            <div>
+              <div className="text-sm font-black uppercase tracking-wider text-orange-400">
+                {previousStreak}-Day Streak Ended
+              </div>
+              <div className="text-xs text-muted-foreground mt-0.5">
+                You built {previousStreak} consecutive days. That work is in your record.
+              </div>
+            </div>
+          </div>
+          <div className="text-[10px] text-orange-400/60 uppercase tracking-[0.12em] font-black border-t border-orange-500/10 pt-3">
+            Complete today's mission → Day 1 of your next streak → rebuild from here
           </div>
         </div>
       )}
