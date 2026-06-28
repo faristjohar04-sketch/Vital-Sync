@@ -58,21 +58,30 @@ function useTimeUntilMidnight() {
   return time;
 }
 
+export const CATEGORY_COLORS: Record<string, { color: string; border: string; bg: string }> = {
+  MOVEMENT:   { color: "text-orange-400", border: "border-orange-500/40", bg: "bg-orange-500/10" },
+  STRENGTH:   { color: "text-blue-400",   border: "border-blue-500/40",   bg: "bg-blue-500/10"   },
+  NUTRITION:  { color: "text-green-400",  border: "border-green-500/40",  bg: "bg-green-500/10"  },
+  FITNESS:    { color: "text-yellow-400", border: "border-yellow-500/40", bg: "bg-yellow-500/10" },
+  RECOVERY:   { color: "text-purple-400", border: "border-purple-500/40", bg: "bg-purple-500/10" },
+  DISCIPLINE: { color: "text-red-400",    border: "border-red-500/40",    bg: "bg-red-500/10"    },
+};
+
 const TOMORROW_DIRECTIVE_POOL = [
-  { category: "MOVEMENT", color: "text-orange-400", border: "border-orange-500/40", bg: "bg-orange-500/10", title: "████ PROTOCOL", xp: 60 },
-  { category: "MOVEMENT", color: "text-orange-400", border: "border-orange-500/40", bg: "bg-orange-500/10", title: "SHADOW ██████", xp: 50 },
-  { category: "STRENGTH", color: "text-blue-400", border: "border-blue-500/40", bg: "bg-blue-500/10", title: "IRON ████ DRILL", xp: 75 },
-  { category: "STRENGTH", color: "text-blue-400", border: "border-blue-500/40", bg: "bg-blue-500/10", title: "████ FORGE OPS", xp: 80 },
-  { category: "STRENGTH", color: "text-blue-400", border: "border-blue-500/40", bg: "bg-blue-500/10", title: "CLASSIFIED DRILL", xp: 70 },
-  { category: "NUTRITION", color: "text-green-400", border: "border-green-500/40", bg: "bg-green-500/10", title: "FUEL ████ INIT", xp: 45 },
-  { category: "NUTRITION", color: "text-green-400", border: "border-green-500/40", bg: "bg-green-500/10", title: "████ LOAD ORDER", xp: 55 },
-  { category: "FITNESS", color: "text-yellow-400", border: "border-yellow-500/40", bg: "bg-yellow-500/10", title: "APEX ████ TEST", xp: 65 },
-  { category: "FITNESS", color: "text-yellow-400", border: "border-yellow-500/40", bg: "bg-yellow-500/10", title: "████ THRESHOLD", xp: 70 },
-  { category: "RECOVERY", color: "text-purple-400", border: "border-purple-500/40", bg: "bg-purple-500/10", title: "DELTA ████ REST", xp: 40 },
-  { category: "RECOVERY", color: "text-purple-400", border: "border-purple-500/40", bg: "bg-purple-500/10", title: "████ RESET OPS", xp: 35 },
-  { category: "DISCIPLINE", color: "text-red-400", border: "border-red-500/40", bg: "bg-red-500/10", title: "ZERO ████ CODE", xp: 80 },
-  { category: "DISCIPLINE", color: "text-red-400", border: "border-red-500/40", bg: "bg-red-500/10", title: "████ LOCKDOWN", xp: 75 },
-  { category: "DISCIPLINE", color: "text-red-400", border: "border-red-500/40", bg: "bg-red-500/10", title: "CLASSIFIED ████", xp: 85 },
+  { category: "MOVEMENT",   ...CATEGORY_COLORS.MOVEMENT,   title: "████ PROTOCOL",   xp: 60 },
+  { category: "MOVEMENT",   ...CATEGORY_COLORS.MOVEMENT,   title: "SHADOW ██████",   xp: 50 },
+  { category: "STRENGTH",   ...CATEGORY_COLORS.STRENGTH,   title: "IRON ████ DRILL", xp: 75 },
+  { category: "STRENGTH",   ...CATEGORY_COLORS.STRENGTH,   title: "████ FORGE OPS",  xp: 80 },
+  { category: "STRENGTH",   ...CATEGORY_COLORS.STRENGTH,   title: "CLASSIFIED DRILL", xp: 70 },
+  { category: "NUTRITION",  ...CATEGORY_COLORS.NUTRITION,  title: "FUEL ████ INIT",  xp: 45 },
+  { category: "NUTRITION",  ...CATEGORY_COLORS.NUTRITION,  title: "████ LOAD ORDER", xp: 55 },
+  { category: "FITNESS",    ...CATEGORY_COLORS.FITNESS,    title: "APEX ████ TEST",  xp: 65 },
+  { category: "FITNESS",    ...CATEGORY_COLORS.FITNESS,    title: "████ THRESHOLD",  xp: 70 },
+  { category: "RECOVERY",   ...CATEGORY_COLORS.RECOVERY,   title: "DELTA ████ REST", xp: 40 },
+  { category: "RECOVERY",   ...CATEGORY_COLORS.RECOVERY,   title: "████ RESET OPS",  xp: 35 },
+  { category: "DISCIPLINE", ...CATEGORY_COLORS.DISCIPLINE, title: "ZERO ████ CODE",  xp: 80 },
+  { category: "DISCIPLINE", ...CATEGORY_COLORS.DISCIPLINE, title: "████ LOCKDOWN",   xp: 75 },
+  { category: "DISCIPLINE", ...CATEGORY_COLORS.DISCIPLINE, title: "CLASSIFIED ████", xp: 85 },
 ];
 
 function getTomorrowDirective(seed: number) {
