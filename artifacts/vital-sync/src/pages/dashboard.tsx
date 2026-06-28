@@ -165,6 +165,16 @@ export function DashboardPage() {
 
   const missionCountdown = useTimeUntilMidnight();
 
+  // Midnight unlock — schedule a one-shot timeout to the next midnight boundary
+  const [isMidnightUnlocked, setIsMidnightUnlocked] = useState(false);
+  useEffect(() => {
+    const midnight = new Date();
+    midnight.setHours(24, 0, 0, 0);
+    const msUntilMidnight = midnight.getTime() - Date.now();
+    const id = setTimeout(() => setIsMidnightUnlocked(true), msUntilMidnight);
+    return () => clearTimeout(id);
+  }, []);
+
   // Comeback card — track last known streak in localStorage so we can detect a reset
   const [previousStreak, setPreviousStreak] = useState<number>(() => {
     try { return parseInt(localStorage.getItem("vs_lastStreak") ?? "0", 10); } catch { return 0; }
@@ -561,7 +571,41 @@ export function DashboardPage() {
                 {(() => {
                   const seed = Math.floor(Date.now() / 86400000) + 1;
                   const directive = getTomorrowDirective(seed);
-                  return (
+                  return isMidnightUnlocked ? (
+                    <div className="directive-unlocked-card bg-black/60 border border-primary/60 rounded-xl p-4 space-y-3">
+                      {/* Header row — unlocked state */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3 h-3 text-primary" />
+                          <span className="text-[10px] font-black text-primary uppercase tracking-widest">New Directive Ready</span>
+                        </div>
+                        <span className={cn("text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border", directive.color, directive.border, directive.bg)}>
+                          {directive.category}
+                        </span>
+                      </div>
+
+                      {/* Unlocked title */}
+                      <div className="text-center py-2">
+                        <span
+                          className="directive-unlocked-text font-mono text-lg font-black uppercase"
+                          style={{ color: "rgba(74,222,128,1)", textShadow: "0 0 20px rgba(74,222,128,0.6)", display: "inline-block" }}
+                        >
+                          UNLOCKED
+                        </span>
+                      </div>
+
+                      {/* CTA to refresh */}
+                      <div className="flex items-center justify-between border-t border-primary/20 pt-2.5">
+                        <span className="text-xs font-black text-primary">+{directive.xp} XP</span>
+                        <button
+                          onClick={() => window.location.reload()}
+                          className="font-mono text-[10px] font-bold text-primary uppercase tracking-widest bg-primary/10 border border-primary/40 rounded-md px-2.5 py-1 hover:bg-primary/20 transition-colors animate-pulse"
+                        >
+                          Start Mission →
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
                     <div className="bg-black/60 border border-dashed border-primary/15 rounded-xl p-4 space-y-3">
                       {/* Header row */}
                       <div className="flex items-center justify-between">
