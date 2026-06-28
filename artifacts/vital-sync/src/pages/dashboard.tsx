@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets, Users, Utensils } from "lucide-react";
+import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets, Users, Utensils, Lock } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useActionReward } from "@/hooks/use-action-reward";
@@ -56,6 +56,27 @@ function useTimeUntilMidnight() {
     return () => clearInterval(id);
   }, []);
   return time;
+}
+
+const TOMORROW_DIRECTIVE_POOL = [
+  { category: "MOVEMENT", color: "text-orange-400", border: "border-orange-500/40", bg: "bg-orange-500/10", title: "████ PROTOCOL", xp: 60 },
+  { category: "MOVEMENT", color: "text-orange-400", border: "border-orange-500/40", bg: "bg-orange-500/10", title: "SHADOW ██████", xp: 50 },
+  { category: "STRENGTH", color: "text-blue-400", border: "border-blue-500/40", bg: "bg-blue-500/10", title: "IRON ████ DRILL", xp: 75 },
+  { category: "STRENGTH", color: "text-blue-400", border: "border-blue-500/40", bg: "bg-blue-500/10", title: "████ FORGE OPS", xp: 80 },
+  { category: "STRENGTH", color: "text-blue-400", border: "border-blue-500/40", bg: "bg-blue-500/10", title: "CLASSIFIED DRILL", xp: 70 },
+  { category: "NUTRITION", color: "text-green-400", border: "border-green-500/40", bg: "bg-green-500/10", title: "FUEL ████ INIT", xp: 45 },
+  { category: "NUTRITION", color: "text-green-400", border: "border-green-500/40", bg: "bg-green-500/10", title: "████ LOAD ORDER", xp: 55 },
+  { category: "FITNESS", color: "text-yellow-400", border: "border-yellow-500/40", bg: "bg-yellow-500/10", title: "APEX ████ TEST", xp: 65 },
+  { category: "FITNESS", color: "text-yellow-400", border: "border-yellow-500/40", bg: "bg-yellow-500/10", title: "████ THRESHOLD", xp: 70 },
+  { category: "RECOVERY", color: "text-purple-400", border: "border-purple-500/40", bg: "bg-purple-500/10", title: "DELTA ████ REST", xp: 40 },
+  { category: "RECOVERY", color: "text-purple-400", border: "border-purple-500/40", bg: "bg-purple-500/10", title: "████ RESET OPS", xp: 35 },
+  { category: "DISCIPLINE", color: "text-red-400", border: "border-red-500/40", bg: "bg-red-500/10", title: "ZERO ████ CODE", xp: 80 },
+  { category: "DISCIPLINE", color: "text-red-400", border: "border-red-500/40", bg: "bg-red-500/10", title: "████ LOCKDOWN", xp: 75 },
+  { category: "DISCIPLINE", color: "text-red-400", border: "border-red-500/40", bg: "bg-red-500/10", title: "CLASSIFIED ████", xp: 85 },
+];
+
+function getTomorrowDirective(seed: number) {
+  return TOMORROW_DIRECTIVE_POOL[seed % TOMORROW_DIRECTIVE_POOL.length];
 }
 
 function StreakAtRiskBanner({
@@ -535,6 +556,44 @@ export function DashboardPage() {
                       : " → Elite status maintained"}
                   </div>
                 </div>
+
+                {/* Tomorrow's Directive Preview */}
+                {(() => {
+                  const seed = Math.floor(Date.now() / 86400000) + 1;
+                  const directive = getTomorrowDirective(seed);
+                  return (
+                    <div className="bg-black/60 border border-dashed border-primary/15 rounded-xl p-4 space-y-3">
+                      {/* Header row */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <Lock className="w-3 h-3 text-primary/60" />
+                          <span className="text-[10px] font-black text-primary/60 uppercase tracking-widest">Tomorrow's Directive</span>
+                        </div>
+                        <span className={cn("text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border", directive.color, directive.border, directive.bg)}>
+                          {directive.category}
+                        </span>
+                      </div>
+
+                      {/* Redacted title */}
+                      <div className="text-center py-2">
+                        <span
+                          className="font-mono text-lg font-black tracking-[0.2em] uppercase"
+                          style={{ color: "rgba(74,222,128,0.55)", textShadow: "0 0 12px rgba(74,222,128,0.25)" }}
+                        >
+                          {directive.title}
+                        </span>
+                      </div>
+
+                      {/* Footer row */}
+                      <div className="flex items-center justify-between border-t border-white/5 pt-2.5">
+                        <span className="text-xs font-black text-primary">+{directive.xp} XP</span>
+                        <span className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                          Drops in {String(missionCountdown.hours).padStart(2, "0")}:{String(missionCountdown.minutes).padStart(2, "0")}:{String(missionCountdown.seconds).padStart(2, "0")}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Action chips */}
                 <div className="flex flex-wrap gap-2">
