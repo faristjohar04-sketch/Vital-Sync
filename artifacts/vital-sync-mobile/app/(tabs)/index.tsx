@@ -1,0 +1,579 @@
+import {
+  useGetTodayMission,
+  useCompleteMission,
+  useGetStats,
+  getGetTodayMissionQueryKey,
+  getGetStatsQueryKey,
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import React, { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Animated,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useColors } from "@/hooks/useColors";
+
+const CATEGORY_COLORS: Record<string, { color: string; border: string; bg: string }> = {
+  MOVEMENT:   { color: "#fb923c", border: "rgba(249,115,22,0.4)",  bg: "rgba(249,115,22,0.1)"  },
+  STRENGTH:   { color: "#60a5fa", border: "rgba(59,130,246,0.4)",  bg: "rgba(59,130,246,0.1)"  },
+  NUTRITION:  { color: "#4ade80", border: "rgba(34,197,94,0.4)",   bg: "rgba(34,197,94,0.1)"   },
+  FITNESS:    { color: "#facc15", border: "rgba(234,179,8,0.4)",   bg: "rgba(234,179,8,0.1)"   },
+  RECOVERY:   { color: "#c084fc", border: "rgba(168,85,247,0.4)",  bg: "rgba(168,85,247,0.1)"  },
+  DISCIPLINE: { color: "#f87171", border: "rgba(239,68,68,0.4)",   bg: "rgba(239,68,68,0.1)"   },
+};
+
+const DEFAULT_CAT = { color: "#00e647", border: "rgba(0,230,71,0.4)", bg: "rgba(0,230,71,0.1)" };
+
+const TOMORROW_DIRECTIVE_POOL = [
+  { category: "MOVEMENT",   title: "████ PROTOCOL",    xp: 60 },
+  { category: "MOVEMENT",   title: "SHADOW ██████",    xp: 50 },
+  { category: "STRENGTH",   title: "IRON ████ DRILL",  xp: 75 },
+  { category: "STRENGTH",   title: "████ FORGE OPS",   xp: 80 },
+  { category: "STRENGTH",   title: "CLASSIFIED DRILL", xp: 70 },
+  { category: "NUTRITION",  title: "FUEL ████ INIT",   xp: 45 },
+  { category: "NUTRITION",  title: "████ LOAD ORDER",  xp: 55 },
+  { category: "FITNESS",    title: "APEX ████ TEST",   xp: 65 },
+  { category: "FITNESS",    title: "████ THRESHOLD",   xp: 70 },
+  { category: "RECOVERY",   title: "DELTA ████ REST",  xp: 40 },
+  { category: "RECOVERY",   title: "████ RESET OPS",   xp: 35 },
+  { category: "DISCIPLINE", title: "ZERO ████ CODE",   xp: 80 },
+  { category: "DISCIPLINE", title: "████ LOCKDOWN",    xp: 75 },
+  { category: "DISCIPLINE", title: "CLASSIFIED ████",  xp: 85 },
+];
+
+function getTomorrowDirective(seed: number) {
+  return TOMORROW_DIRECTIVE_POOL[seed % TOMORROW_DIRECTIVE_POOL.length];
+}
+
+function getTimeUntilMidnight() {
+  const now = new Date();
+  const midnight = new Date();
+  midnight.setHours(24, 0, 0, 0);
+  const diff = midnight.getTime() - now.getTime();
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+  return { hours, minutes, seconds };
+}
+
+function useCountdown() {
+  const [time, setTime] = useState(getTimeUntilMidnight);
+  useEffect(() => {
+    const id = setInterval(() => setTime(getTimeUntilMidnight()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return time;
+}
+
+function pad(n: number) {
+  return String(n).padStart(2, "0");
+}
+
+export default function MissionScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+  const countdown = useCountdown();
+
+  const { data: mission, isLoading: missionLoading } = useGetTodayMission();
+  const { data: stats } = useGetStats();
+  const completeMission = useCompleteMission();
+
+  const [justCompleted, setJustCompleted] = useState(false);
+  const [xpEarned, setXpEarned] = useState(0);
+  const [isPending, setIsPending] = useState(false);
+  const fadeAnim = useState(new Animated.Value(0))[0];
+
+  const completed = mission?.completed || justCompleted;
+  const tomorrowSeed = Math.floor(Date.now() / 86400000) + 1;
+  const tomorrowDirective = getTomorrowDirective(tomorrowSeed);
+  const dirCat = CATEGORY_COLORS[tomorrowDirective.category] ?? DEFAULT_CAT;
+  const missionCat = mission?.category
+    ? (CATEGORY_COLORS[mission.category] ?? DEFAULT_CAT)
+    : DEFAULT_CAT;
+
+  useEffect(() => {
+    if (completed) {
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 600,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [completed]);
+
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const botPad = Platform.OS === "web" ? 34 : insets.bottom;
+  const isStreakAtRisk = stats && stats.streak > 0 && !completed && countdown.hours < 6;
+
+  const handleComplete = () => {
+    if (!mission || completed || isPending) return;
+    setIsPending(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    completeMission.mutate({ missionId: mission.id }, {
+      onSuccess: (result) => {
+        setXpEarned(result.xpEarned ?? 0);
+        setJustCompleted(true);
+        setIsPending(false);
+        queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+      },
+      onError: () => {
+        setIsPending(false);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      },
+    });
+  };
+
+  const styles = makeStyles(colors);
+
+  if (missionLoading) {
+    return (
+      <View style={[styles.loadingContainer, { paddingTop: topPad + 20 }]}>
+        <ActivityIndicator color={colors.primary} size="large" />
+        <Text style={styles.loadingText}>LOADING DIRECTIVE...</Text>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{ paddingTop: topPad + 16, paddingBottom: botPad + 100 }}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.headerRow}>
+        <View>
+          <Text style={styles.headerLabel}>VITAL SYNC</Text>
+          <Text style={styles.headerTitle}>COMMAND CENTER</Text>
+        </View>
+        <View style={styles.streakBadge}>
+          <MaterialCommunityIcons name="fire" size={14} color="#fb923c" />
+          <Text style={styles.streakNum}>{stats?.streak ?? 0}</Text>
+        </View>
+      </View>
+
+      {isStreakAtRisk && !completed && (
+        <View style={styles.riskBanner}>
+          <View style={styles.riskPulse} />
+          <MaterialCommunityIcons name="alert" size={14} color="#f87171" />
+          <Text style={styles.riskText}>
+            STREAK ENDANGERED · {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
+          </Text>
+        </View>
+      )}
+
+      {mission && (
+        <View style={[styles.missionCard, { borderColor: missionCat.border, backgroundColor: missionCat.bg }]}>
+          <View style={styles.missionCardHeader}>
+            <View style={[styles.categoryBadge, { borderColor: missionCat.border }]}>
+              <Text style={[styles.categoryText, { color: missionCat.color }]}>
+                {mission.category}
+              </Text>
+            </View>
+            <View style={styles.xpBadge}>
+              <Feather name="zap" size={10} color={colors.primary} />
+              <Text style={[styles.xpText, { color: colors.primary }]}>+{mission.xpReward} XP</Text>
+            </View>
+          </View>
+
+          <Text style={styles.missionTitle}>{mission.title}</Text>
+
+          {mission.briefing ? (
+            <Text style={styles.missionBriefing}>{mission.briefing}</Text>
+          ) : (
+            <Text style={styles.missionDescription}>{mission.description}</Text>
+          )}
+
+          {completed && (
+            <View style={styles.completedBadge}>
+              <Feather name="check-circle" size={14} color={colors.primary} />
+              <Text style={[styles.completedText, { color: colors.primary }]}>DIRECTIVE SECURED</Text>
+            </View>
+          )}
+        </View>
+      )}
+
+      {!completed && mission ? (
+        <Pressable
+          testID="accept-mission-btn"
+          style={({ pressed }) => [styles.acceptBtn, pressed && styles.acceptBtnPressed, isPending && styles.acceptBtnDisabled]}
+          onPress={handleComplete}
+          disabled={isPending}
+        >
+          {isPending ? (
+            <ActivityIndicator color="#000000" size="small" />
+          ) : (
+            <>
+              <Feather name="check" size={16} color="#000000" />
+              <Text style={styles.acceptBtnText}>ACCEPT DIRECTIVE</Text>
+            </>
+          )}
+        </Pressable>
+      ) : completed ? (
+        <Animated.View style={[styles.xpEarnedBanner, { opacity: fadeAnim }]}>
+          <Feather name="zap" size={16} color={colors.primary} />
+          <Text style={[styles.xpEarnedText, { color: colors.primary }]}>+{xpEarned || mission?.xpReward || 0} XP EARNED</Text>
+        </Animated.View>
+      ) : null}
+
+      {completed && (
+        <Animated.View style={[styles.tomorrowSection, { opacity: fadeAnim }]}>
+          <View style={styles.tomorrowHeader}>
+            <Text style={styles.tomorrowLabel}>INTEL RECEIVED</Text>
+            <Text style={styles.tomorrowTitle}>TOMORROW'S DIRECTIVE</Text>
+          </View>
+
+          <View style={[styles.directiveCard, { borderColor: dirCat.border, backgroundColor: dirCat.bg }]}>
+            <View style={styles.directiveCardInner}>
+              <View style={styles.directiveTopRow}>
+                <View style={[styles.categoryBadge, { borderColor: dirCat.border }]}>
+                  <Text style={[styles.categoryText, { color: dirCat.color }]}>
+                    {tomorrowDirective.category}
+                  </Text>
+                </View>
+                <View style={styles.xpBadge}>
+                  <Feather name="lock" size={9} color={dirCat.color} />
+                  <Text style={[styles.xpText, { color: dirCat.color }]}>
+                    {tomorrowDirective.xp} XP
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={[styles.directiveTitle, { color: dirCat.color }]}>
+                {tomorrowDirective.title}
+              </Text>
+
+              <View style={styles.directiveClassified}>
+                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
+                <Text style={[styles.classifiedText, { color: dirCat.color }]}>
+                  DETAILS UNLOCK AT MIDNIGHT
+                </Text>
+                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
+              </View>
+            </View>
+
+            <View style={[styles.directiveGlow, { shadowColor: dirCat.color }]} />
+          </View>
+
+          <View style={styles.midnightRow}>
+            <Feather name="clock" size={11} color={colors.mutedForeground} />
+            <Text style={styles.midnightText}>
+              UNLOCKS IN {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
+            </Text>
+          </View>
+        </Animated.View>
+      )}
+
+      {!completed && (
+        <View style={styles.countdownSection}>
+          <Text style={styles.countdownLabel}>TODAY'S WINDOW CLOSES</Text>
+          <Text style={styles.countdownTimer}>
+            {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
+          </Text>
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+function makeStyles(colors: ReturnType<typeof useColors>) {
+  return StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    loadingContainer: {
+      flex: 1,
+      backgroundColor: colors.background,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 12,
+    },
+    loadingText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 10,
+      color: colors.mutedForeground,
+      letterSpacing: 3,
+    },
+    headerRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+      paddingHorizontal: 20,
+      marginBottom: 20,
+    },
+    headerLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.primary,
+      letterSpacing: 4,
+      marginBottom: 4,
+    },
+    headerTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 22,
+      color: colors.foreground,
+      letterSpacing: 3,
+    },
+    streakBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      backgroundColor: "rgba(251,146,60,0.1)",
+      borderWidth: 1,
+      borderColor: "rgba(249,115,22,0.4)",
+      borderRadius: colors.radius,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+    },
+    streakNum: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 16,
+      color: "#fb923c",
+    },
+    riskBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginHorizontal: 16,
+      marginBottom: 12,
+      backgroundColor: "rgba(239,68,68,0.08)",
+      borderWidth: 1,
+      borderColor: "rgba(239,68,68,0.35)",
+      borderRadius: colors.radius,
+      paddingVertical: 10,
+      paddingHorizontal: 14,
+    },
+    riskPulse: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: "#f87171",
+    },
+    riskText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 10,
+      color: "#f87171",
+      letterSpacing: 2,
+      flex: 1,
+    },
+    missionCard: {
+      marginHorizontal: 16,
+      marginBottom: 16,
+      borderWidth: 1,
+      borderRadius: colors.radius,
+      padding: 20,
+    },
+    missionCardHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 14,
+    },
+    categoryBadge: {
+      borderWidth: 1,
+      borderRadius: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+    },
+    categoryText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      letterSpacing: 2,
+    },
+    xpBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 3,
+    },
+    xpText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      letterSpacing: 1,
+    },
+    missionTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 20,
+      color: colors.foreground,
+      letterSpacing: 1,
+      marginBottom: 10,
+      textTransform: "uppercase",
+    },
+    missionBriefing: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 13,
+      color: colors.mutedForeground,
+      lineHeight: 20,
+    },
+    missionDescription: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 13,
+      color: colors.mutedForeground,
+      lineHeight: 20,
+    },
+    completedBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginTop: 14,
+      paddingTop: 14,
+      borderTopWidth: 1,
+      borderTopColor: "rgba(0,230,71,0.2)",
+    },
+    completedText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 10,
+      letterSpacing: 3,
+    },
+    acceptBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 10,
+      marginHorizontal: 16,
+      marginBottom: 24,
+      backgroundColor: colors.primary,
+      borderRadius: colors.radius,
+      paddingVertical: 16,
+    },
+    acceptBtnPressed: {
+      opacity: 0.85,
+      transform: [{ scale: 0.98 }],
+    },
+    acceptBtnDisabled: {
+      opacity: 0.6,
+    },
+    acceptBtnText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 13,
+      color: "#000000",
+      letterSpacing: 3,
+    },
+    xpEarnedBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      marginHorizontal: 16,
+      marginBottom: 28,
+      backgroundColor: "rgba(0,230,71,0.08)",
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.3)",
+      borderRadius: colors.radius,
+      paddingVertical: 12,
+    },
+    xpEarnedText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 13,
+      letterSpacing: 3,
+    },
+    tomorrowSection: {
+      marginHorizontal: 16,
+    },
+    tomorrowHeader: {
+      marginBottom: 14,
+    },
+    tomorrowLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.mutedForeground,
+      letterSpacing: 4,
+      marginBottom: 4,
+    },
+    tomorrowTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 18,
+      color: colors.foreground,
+      letterSpacing: 3,
+    },
+    directiveCard: {
+      borderWidth: 1,
+      borderRadius: colors.radius,
+      padding: 20,
+      marginBottom: 10,
+      position: "relative",
+      overflow: "hidden",
+    },
+    directiveCardInner: {
+      gap: 12,
+    },
+    directiveTopRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    directiveTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 22,
+      letterSpacing: 2,
+      textTransform: "uppercase",
+    },
+    directiveClassified: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    classifiedLine: {
+      flex: 1,
+      height: 1,
+    },
+    classifiedText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 8,
+      letterSpacing: 2,
+    },
+    directiveGlow: {
+      position: "absolute",
+      top: -20,
+      right: -20,
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.2,
+      shadowRadius: 30,
+    },
+    midnightRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginBottom: 20,
+    },
+    midnightText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.mutedForeground,
+      letterSpacing: 2,
+    },
+    countdownSection: {
+      paddingHorizontal: 20,
+      paddingTop: 8,
+      alignItems: "center",
+    },
+    countdownLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.mutedForeground,
+      letterSpacing: 3,
+      marginBottom: 8,
+    },
+    countdownTimer: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 36,
+      color: colors.foreground,
+      letterSpacing: 4,
+      opacity: 0.35,
+    },
+  });
+}

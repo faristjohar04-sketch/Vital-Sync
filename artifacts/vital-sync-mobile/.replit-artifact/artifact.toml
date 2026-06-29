@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/mobile/"
+title = "Vital Sync Mobile"
+version = "1.0.0"
+id = "artifacts/vital-sync-mobile"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/mobile/" ]
+localPort = 24194
+
+[services.development]
+run = "pnpm --filter @workspace/vital-sync-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/vital-sync-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/vital-sync-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "24194"
+BASE_PATH = "/mobile/"

@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "p_uU_3lKKBadWpSj0gPBo"
+uri = "file://artifacts/vital-sync-mobile/assets/images/icon.png"
+type = "image"
+title = "vital sync mobile icon"
