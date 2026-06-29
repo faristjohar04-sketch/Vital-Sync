@@ -96,7 +96,8 @@ export const GetStatsResponse = zod.object({
   "xpProgress": zod.number(),
   "disciplineScore": zod.number(),
   "streakFreezeAvailable": zod.boolean().optional(),
-  "streakFrozenToday": zod.boolean().optional()
+  "streakFrozenToday": zod.boolean().optional(),
+  "longestStreak": zod.number().optional()
 })
 
 
@@ -566,7 +567,8 @@ export const ActivateStreakFreezeResponse = zod.object({
   "xpProgress": zod.number(),
   "disciplineScore": zod.number(),
   "streakFreezeAvailable": zod.boolean().optional(),
-  "streakFrozenToday": zod.boolean().optional()
+  "streakFrozenToday": zod.boolean().optional(),
+  "longestStreak": zod.number().optional()
 })
 
 

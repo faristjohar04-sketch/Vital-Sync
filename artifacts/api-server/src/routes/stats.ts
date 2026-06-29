@@ -44,6 +44,7 @@ router.get("/stats", async (req, res) => {
     disciplineScore,
     streakFreezeAvailable,
     streakFrozenToday,
+    longestStreak: profile.longestStreak ?? 0,
   });
 });
 

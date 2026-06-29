@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets, Users, Utensils, Lock } from "lucide-react";
+import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets, Users, Utensils, Lock, Trophy } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useActionReward } from "@/hooks/use-action-reward";
@@ -381,7 +381,11 @@ export function DashboardPage() {
                 {previousStreak}-Day Streak Ended
               </div>
               <div className="text-xs text-muted-foreground mt-0.5">
-                You built {previousStreak} consecutive days. That work is in your record.
+                You built {previousStreak} consecutive days. Personal best:{" "}
+                <span className="text-orange-400 font-bold">
+                  {Math.max(previousStreak, stats?.longestStreak ?? 0)} days
+                </span>{" "}
+                — can you beat it?
               </div>
             </div>
           </div>
@@ -399,6 +403,23 @@ export function DashboardPage() {
           freezePending={activateFreeze.isPending}
           onFreeze={handleStreakFreeze}
         />
+      )}
+
+      {/* APPROACHING PERSONAL BEST */}
+      {showStreakWarning && stats && (stats.longestStreak ?? 0) > 0 && stats.streak >= (stats.longestStreak ?? 0) - 2 && stats.streak < (stats.longestStreak ?? 0) && (
+        <div className="bg-yellow-500/5 border border-yellow-500/30 rounded-2xl p-4 flex items-center gap-3 animate-in slide-in-from-top-4 duration-500">
+          <div className="w-9 h-9 rounded-xl bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center shrink-0">
+            <Trophy className="w-4 h-4 text-yellow-400" />
+          </div>
+          <div>
+            <div className="text-sm font-black uppercase tracking-wider text-yellow-400">
+              {(stats.longestStreak ?? 0) - stats.streak} day{(stats.longestStreak ?? 0) - stats.streak !== 1 ? "s" : ""} from your personal best
+            </div>
+            <div className="text-xs text-muted-foreground mt-0.5">
+              Record: <span className="text-yellow-400 font-bold">{stats.longestStreak} days</span> — complete today's mission to keep the chase alive.
+            </div>
+          </div>
+        </div>
       )}
 
       {/* STREAK SHIELD ACTIVE */}
@@ -556,6 +577,15 @@ export function DashboardPage() {
                     </div>
                     <span className="text-[10px] font-black text-primary uppercase tracking-widest">Locked ✓</span>
                   </div>
+                  {/* PERSONAL BEST BADGE */}
+                  {(stats?.longestStreak ?? 0) > 0 && (stats?.streak ?? 0) >= (stats?.longestStreak ?? 0) && (
+                    <div className="flex items-center gap-2 bg-yellow-500/10 border border-yellow-500/30 rounded-lg px-3 py-1.5">
+                      <Trophy className="w-3.5 h-3.5 text-yellow-400 shrink-0" />
+                      <span className="text-[11px] font-black uppercase tracking-wider text-yellow-400">
+                        New Personal Best — {stats?.streak} days
+                      </span>
+                    </div>
+                  )}
 
                   {/* Live countdown */}
                   <div className="flex items-center justify-between border-t border-white/5 pt-3">

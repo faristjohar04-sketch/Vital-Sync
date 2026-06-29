@@ -749,6 +749,8 @@ components:
           type: boolean
         streakFrozenToday:
           type: boolean
+        longestStreak:
+          type: integer
 
     Mission:
       type: object

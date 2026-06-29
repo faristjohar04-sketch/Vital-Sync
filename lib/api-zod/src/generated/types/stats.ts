@@ -26,4 +26,5 @@ export interface Stats {
   disciplineScore: number;
   streakFreezeAvailable?: boolean;
   streakFrozenToday?: boolean;
+  longestStreak?: number;
 }
