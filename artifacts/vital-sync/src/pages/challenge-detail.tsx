@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Shield, CheckCircle2, Circle, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
-import { CATEGORY_COLORS } from "./dashboard";
+import { CATEGORY_COLORS } from "@/lib/category-colors";
 
 export function ChallengeDetailPage() {
   const [, params] = useRoute("/challenges/:id");

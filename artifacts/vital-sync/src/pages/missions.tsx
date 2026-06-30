@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Target, CheckCircle2, Circle, Zap, Flame } from "lucide-react";
 import { useActionReward } from "@/hooks/use-action-reward";
-import { CATEGORY_COLORS } from "./dashboard";
+import { CATEGORY_COLORS } from "@/lib/category-colors";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");

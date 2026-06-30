@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Sword, Flame, Dumbbell, Shield, ChevronRight, Skull, CheckCircle2, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { CATEGORY_COLORS } from "./dashboard";
+import { CATEGORY_COLORS } from "@/lib/category-colors";
 
 export function ChallengesPage() {
   const { data: challenges, isLoading: challengesLoading } = useGetChallenges();
