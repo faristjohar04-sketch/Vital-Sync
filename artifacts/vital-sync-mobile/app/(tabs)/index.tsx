@@ -5,10 +5,11 @@ import {
   getGetTodayMissionQueryKey,
   getGetStatsQueryKey,
 } from "@workspace/api-client-react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -22,6 +23,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
+
+function getTodayKey() {
+  const d = new Date();
+  return `completed_mission_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 const CATEGORY_COLORS: Record<string, { color: string; border: string; bg: string }> = {
   MOVEMENT:   { color: "#fb923c", border: "rgba(249,115,22,0.4)",  bg: "rgba(249,115,22,0.1)"  },
@@ -93,6 +99,7 @@ export default function MissionScreen() {
   const [xpEarned, setXpEarned] = useState(0);
   const [isPending, setIsPending] = useState(false);
   const fadeAnim = useState(new Animated.Value(0))[0];
+  const restoredRef = useRef(false);
 
   const completed = mission?.completed || justCompleted;
   const tomorrowSeed = Math.floor(Date.now() / 86400000) + 1;
@@ -103,12 +110,31 @@ export default function MissionScreen() {
     : DEFAULT_CAT;
 
   useEffect(() => {
+    if (!mission || justCompleted) return;
+    AsyncStorage.getItem(getTodayKey()).then((stored) => {
+      if (!stored) return;
+      try {
+        const { missionId, xp } = JSON.parse(stored);
+        if (missionId === mission.id) {
+          restoredRef.current = true;
+          setXpEarned(xp ?? mission.xpReward ?? 0);
+          setJustCompleted(true);
+        }
+      } catch {}
+    });
+  }, [mission?.id]);
+
+  useEffect(() => {
     if (completed) {
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 600,
-        useNativeDriver: true,
-      }).start();
+      if (restoredRef.current) {
+        fadeAnim.setValue(1);
+      } else {
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 600,
+          useNativeDriver: true,
+        }).start();
+      }
     }
   }, [completed]);
 
@@ -122,9 +148,14 @@ export default function MissionScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
-        setXpEarned(result.xpEarned ?? 0);
+        const earned = result.xpEarned ?? 0;
+        setXpEarned(earned);
         setJustCompleted(true);
         setIsPending(false);
+        AsyncStorage.setItem(
+          getTodayKey(),
+          JSON.stringify({ missionId: mission.id, xp: earned })
+        );
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
       },
