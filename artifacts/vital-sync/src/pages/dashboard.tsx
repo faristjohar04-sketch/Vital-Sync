@@ -668,12 +668,37 @@ export function DashboardPage() {
                       </div>
 
                       {/* Footer row */}
-                      <div className="flex items-center justify-between border-t border-white/5 pt-2.5">
-                        <span className="text-xs font-black text-primary">+{directive.xp} XP</span>
-                        <span className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
-                          Drops in {String(missionCountdown.hours).padStart(2, "0")}:{String(missionCountdown.minutes).padStart(2, "0")}:{String(missionCountdown.seconds).padStart(2, "0")}
-                        </span>
-                      </div>
+                      {(() => {
+                        const totalSeconds = missionCountdown.hours * 3600 + missionCountdown.minutes * 60 + missionCountdown.seconds;
+                        const isFinal = totalSeconds <= 10 && missionCountdown.totalMs > 0;
+                        const intensity = isFinal ? Math.max(0, (10 - totalSeconds) / 10) : 0;
+                        const glowAlpha = 0.25 + intensity * 0.75;
+                        const glowRadius = 6 + intensity * 18;
+                        const scaleFactor = 1 + intensity * 0.22;
+                        return (
+                          <div className="flex items-center justify-between border-t border-white/5 pt-2.5">
+                            <span className="text-xs font-black text-primary">+{directive.xp} XP</span>
+                            <span
+                              className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+                              style={{
+                                color: isFinal
+                                  ? `rgba(74,222,128,${0.55 + intensity * 0.45})`
+                                  : undefined,
+                                textShadow: isFinal
+                                  ? `0 0 ${glowRadius}px rgba(74,222,128,${glowAlpha}), 0 0 ${glowRadius * 2}px rgba(74,222,128,${glowAlpha * 0.4})`
+                                  : undefined,
+                                transform: isFinal ? `scale(${scaleFactor})` : undefined,
+                                transformOrigin: "right center",
+                                transition: "color 0.9s ease-out, text-shadow 0.9s ease-out, transform 0.9s ease-out",
+                                animation: isFinal && intensity > 0.4 ? "pulse 0.8s ease-in-out infinite" : undefined,
+                              }}
+                            >
+                              {isFinal ? "DROPS IN " : "Drops in "}
+                              {String(missionCountdown.hours).padStart(2, "0")}:{String(missionCountdown.minutes).padStart(2, "0")}:{String(missionCountdown.seconds).padStart(2, "0")}
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })()}
