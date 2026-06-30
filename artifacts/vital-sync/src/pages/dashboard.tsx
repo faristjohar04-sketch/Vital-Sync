@@ -1,15 +1,15 @@
 import {
   useGetStats, useGetTodayMission, useCompleteMission,
   useGetDailyReward, useClaimDailyReward, useGetMissions, useGetAlignment, useGetMySquad,
-  useActivateStreakFreeze,
+  useActivateStreakFreeze, useGetBossBattles, useCheckInBossBattle,
   getGetStatsQueryKey, getGetTodayMissionQueryKey, getGetProfileQueryKey,
-  getGetDailyRewardQueryKey, getGetMissionsQueryKey
+  getGetDailyRewardQueryKey, getGetMissionsQueryKey, getGetBossBattlesQueryKey
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets, Users, Utensils, Lock, Trophy } from "lucide-react";
+import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets, Users, Utensils, Lock, Trophy, Skull } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useActionReward } from "@/hooks/use-action-reward";
@@ -168,6 +168,8 @@ export function DashboardPage() {
   const completeMission = useCompleteMission();
   const claimReward = useClaimDailyReward();
   const activateFreeze = useActivateStreakFreeze();
+  const { data: bossBattles } = useGetBossBattles();
+  const checkInBoss = useCheckInBossBattle();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { captureAndShow } = useActionReward();
@@ -432,6 +434,56 @@ export function DashboardPage() {
           </div>
         </div>
       )}
+
+      {/* ACTIVE BOSS BATTLE — surfaces check-in on the dashboard so users never forget */}
+      {(() => {
+        const today = new Date().toISOString().split("T")[0];
+        const activeBoss = bossBattles?.find(b => b.enrolled && b.status !== "completed" && b.lastCheckIn !== today);
+        if (!activeBoss) return null;
+        const pct = Math.round((activeBoss.completedDays / activeBoss.durationDays) * 100);
+        return (
+          <div className="bg-red-500/5 border border-red-500/30 rounded-2xl p-5 space-y-3 animate-in slide-in-from-top-4 duration-500">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shrink-0">
+                  <Skull className="w-5 h-5 text-red-400" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-red-500/60 mb-0.5">Active Boss Battle</div>
+                  <div className="text-sm font-black uppercase tracking-wider text-red-400 truncate">{activeBoss.title}</div>
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Day</div>
+                <div className="text-sm font-black text-red-400">{activeBoss.completedDays + 1}/{activeBoss.durationDays}</div>
+              </div>
+            </div>
+            <div className="w-full bg-red-500/10 rounded-full h-1.5 overflow-hidden">
+              <div
+                className="h-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)] transition-all duration-700"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            <Button
+              onClick={() => checkInBoss.mutate({ bossId: activeBoss.id }, {
+                onSuccess: (result) => {
+                  queryClient.invalidateQueries({ queryKey: getGetBossBattlesQueryKey() });
+                  queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+                  const msg = result.status === "completed"
+                    ? "BOSS DEFEATED — Badge and XP awarded."
+                    : `Day ${result.completedDays}/${result.durationDays} confirmed. Keep going.`;
+                  toast({ title: "Battle Check-In Recorded", description: msg, className: "border-red-500/50 bg-red-500/10 text-red-400" });
+                }
+              })}
+              disabled={checkInBoss.isPending}
+              className="w-full h-9 bg-red-600 hover:bg-red-500 text-white font-bold uppercase tracking-wider text-xs transition-all hover:shadow-[0_0_20px_rgba(239,68,68,0.4)]"
+            >
+              <Skull className="w-3.5 h-3.5 mr-2" />
+              {checkInBoss.isPending ? "Confirming…" : "Check In Today"}
+            </Button>
+          </div>
+        );
+      })()}
 
       {/* STREAK SHIELD ACTIVE */}
       {stats?.streakFrozenToday && (
