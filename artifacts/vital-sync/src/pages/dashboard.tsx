@@ -174,13 +174,24 @@ export function DashboardPage() {
 
   const missionCountdown = useTimeUntilMidnight();
 
-  // Midnight unlock — schedule a one-shot timeout to the next midnight boundary
-  const [isMidnightUnlocked, setIsMidnightUnlocked] = useState(false);
+  // Midnight unlock — persist to localStorage so a refresh within the same day keeps the card revealed
+  const [isMidnightUnlocked, setIsMidnightUnlocked] = useState<boolean>(() => {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      return localStorage.getItem("vs_directiveUnlocked") === today;
+    } catch {
+      return false;
+    }
+  });
   useEffect(() => {
     const midnight = new Date();
     midnight.setHours(24, 0, 0, 0);
     const msUntilMidnight = midnight.getTime() - Date.now();
-    const id = setTimeout(() => setIsMidnightUnlocked(true), msUntilMidnight);
+    const id = setTimeout(() => {
+      const today = new Date().toISOString().slice(0, 10);
+      try { localStorage.setItem("vs_directiveUnlocked", today); } catch { /* ignore */ }
+      setIsMidnightUnlocked(true);
+    }, msUntilMidnight);
     return () => clearTimeout(id);
   }, []);
 
@@ -637,7 +648,10 @@ export function DashboardPage() {
                       <div className="flex items-center justify-between border-t border-primary/20 pt-2.5">
                         <span className="text-xs font-black text-primary">+{directive.xp} XP</span>
                         <button
-                          onClick={() => window.location.reload()}
+                          onClick={() => {
+                            try { localStorage.removeItem("vs_directiveUnlocked"); } catch { /* ignore */ }
+                            window.location.reload();
+                          }}
                           className="font-mono text-[10px] font-bold text-primary uppercase tracking-widest bg-primary/10 border border-primary/40 rounded-md px-2.5 py-1 hover:bg-primary/20 transition-colors animate-pulse"
                         >
                           Start Mission →
