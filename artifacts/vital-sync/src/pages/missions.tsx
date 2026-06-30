@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Target, CheckCircle2, Circle, Zap, Flame } from "lucide-react";
 import { useActionReward } from "@/hooks/use-action-reward";
+import { CATEGORY_COLORS } from "./dashboard";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -220,9 +221,14 @@ export function MissionsPage() {
 
                     {/* Tags */}
                     <div className="pl-11 flex flex-wrap gap-1.5">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-secondary text-muted-foreground">
-                        {mission.category}
-                      </span>
+                      {(() => {
+                        const cat = CATEGORY_COLORS[mission.category?.toUpperCase()] ?? { color: "text-muted-foreground", border: "border-white/10", bg: "bg-secondary" };
+                        return (
+                          <span className={cn("inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase border", cat.bg, cat.color, cat.border)}>
+                            {mission.category}
+                          </span>
+                        );
+                      })()}
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-primary/10 text-primary border border-primary/20">
                         <Zap className="w-3 h-3 mr-1" /> {mission.xpReward} XP
                       </span>

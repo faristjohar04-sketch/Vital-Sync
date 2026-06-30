@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Shield, CheckCircle2, Circle, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
+import { CATEGORY_COLORS } from "./dashboard";
 
 export function ChallengeDetailPage() {
   const [, params] = useRoute("/challenges/:id");
@@ -73,6 +74,7 @@ export function ChallengeDetailPage() {
   }
 
   const progress = challenge.totalDays > 0 ? (challenge.completedDays / challenge.totalDays) * 100 : 0;
+  const catColors = CATEGORY_COLORS[challenge.category?.toUpperCase()] ?? { color: "text-muted-foreground", border: "border-white/10", bg: "bg-secondary" };
 
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500 pb-24">
@@ -82,11 +84,11 @@ export function ChallengeDetailPage() {
 
       <div className="bg-card border border-card-border p-6 md:p-10 rounded-3xl relative overflow-hidden">
         <div className="absolute top-0 right-0 p-8 opacity-5 pointer-events-none">
-          <Shield className="w-48 h-48 text-primary" />
+          <Shield className={`w-48 h-48 ${catColors.color}`} />
         </div>
         
         <div className="relative z-10">
-          <div className="inline-flex items-center justify-center px-3 py-1 rounded-full bg-secondary text-muted-foreground text-xs font-bold uppercase tracking-wider mb-4">
+          <div className={`inline-flex items-center justify-center px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-wider mb-4 ${catColors.bg} ${catColors.color} ${catColors.border}`}>
             {challenge.category}
           </div>
           

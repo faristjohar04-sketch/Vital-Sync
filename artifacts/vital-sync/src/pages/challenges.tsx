@@ -9,6 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Sword, Flame, Dumbbell, Shield, ChevronRight, Skull, CheckCircle2, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { CATEGORY_COLORS } from "./dashboard";
 
 export function ChallengesPage() {
   const { data: challenges, isLoading: challengesLoading } = useGetChallenges();
@@ -165,6 +166,7 @@ export function ChallengesPage() {
             {challenges.map((challenge, index) => {
               const Icon = getIcon(challenge.category);
               const progress = challenge.totalDays > 0 ? (challenge.completedDays / challenge.totalDays) * 100 : 0;
+              const catColors = CATEGORY_COLORS[challenge.category?.toUpperCase()] ?? { color: "text-primary", border: "border-border", bg: "bg-background" };
 
               return (
                 <Link key={challenge.id} href={`/challenges/${challenge.id}`}>
@@ -173,12 +175,12 @@ export function ChallengesPage() {
                     style={{ animationDelay: `${index * 100}ms`, animationFillMode: 'both' }}
                   >
                     <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:opacity-20 transition-opacity">
-                      <Icon className="w-24 h-24 text-primary" />
+                      <Icon className={`w-24 h-24 ${catColors.color}`} />
                     </div>
                     <div className="relative z-10 flex-1">
                       <div className="flex justify-between items-start mb-4">
-                        <div className="w-12 h-12 rounded-xl bg-background border border-border flex items-center justify-center group-hover:scale-110 transition-transform">
-                          <Icon className="w-6 h-6 text-primary" />
+                        <div className={`w-12 h-12 rounded-xl border flex items-center justify-center group-hover:scale-110 transition-transform ${catColors.bg} ${catColors.border}`}>
+                          <Icon className={`w-6 h-6 ${catColors.color}`} />
                         </div>
                         {challenge.enrolled ? (
                           <span className="inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold uppercase bg-primary text-black">
@@ -189,6 +191,11 @@ export function ChallengesPage() {
                             Available
                           </span>
                         )}
+                      </div>
+                      <div className="mb-2">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${catColors.bg} ${catColors.color} ${catColors.border}`}>
+                          {challenge.category}
+                        </span>
                       </div>
                       <h3 className="text-xl font-bold uppercase tracking-tight text-white mb-2 group-hover:text-primary transition-colors">
                         {challenge.title}
