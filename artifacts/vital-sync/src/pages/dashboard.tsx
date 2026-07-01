@@ -745,14 +745,27 @@ export function DashboardPage() {
                         </span>
                       </div>
 
-                      {/* Redacted title */}
+                      {/* Redacted title with drip-reveal in final 60 s */}
                       <div className="text-center py-2">
-                        <span
-                          className="font-mono text-lg font-black tracking-[0.2em] uppercase"
-                          style={{ color: "rgba(74,222,128,0.55)", textShadow: "0 0 12px rgba(74,222,128,0.25)" }}
-                        >
-                          {directive.title}
-                        </span>
+                        {(() => {
+                          const totalSeconds = missionCountdown.hours * 3600 + missionCountdown.minutes * 60 + missionCountdown.seconds;
+                          const isTeaser = totalSeconds <= 60 && missionCountdown.totalMs > 0;
+                          const revealCount = isTeaser ? Math.floor((60 - totalSeconds) / 6) : 0;
+                          let revealed = 0;
+                          const displayTitle = directive.title.split("").map((char) => {
+                            if (char === " ") return " ";
+                            if (revealed < revealCount) { revealed++; return char; }
+                            return "█";
+                          }).join("");
+                          return (
+                            <span
+                              className="font-mono text-lg font-black tracking-[0.2em] uppercase"
+                              style={{ color: "rgba(74,222,128,0.55)", textShadow: "0 0 12px rgba(74,222,128,0.25)" }}
+                            >
+                              {displayTitle}
+                            </span>
+                          );
+                        })()}
                       </div>
 
                       {/* Footer row */}
