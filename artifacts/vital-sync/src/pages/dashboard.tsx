@@ -23,6 +23,14 @@ function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
 }
 
+// XP required to reach each identity tier (mirrors profile.ts thresholds)
+const IDENTITY_XP_MIN: Record<string, number> = {
+  Cadet: 5000, Operative: 30000, Warrior: 50000, Champion: 100000,
+};
+const IDENTITY_GLYPH: Record<string, string> = {
+  Civilian: "○", Cadet: "▲", Operative: "◈", Warrior: "⚔", Spartan: "Ψ", Champion: "★",
+};
+
 const LEVEL_NAMES: Record<number, string> = {
   1: "Rookie", 2: "Rookie II", 3: "Rookie III",
   4: "Disciplined", 5: "Disciplined II", 6: "Disciplined III",
@@ -652,13 +660,35 @@ export function DashboardPage() {
                     </span>
                   </div>
 
-                  {/* Named forward goal */}
-                  <div className="text-[10px] text-muted-foreground uppercase tracking-[0.12em] font-bold border-t border-white/5 pt-2.5 leading-relaxed">
-                    Return tomorrow → Day {(stats?.streak ?? 0) + 1}
-                    {stats?.xpToNextLevel && stats.xpToNextLevel > 0
-                      ? ` → ${stats.xpToNextLevel} XP to ${stats.nextIdentityName ?? "next rank"}`
-                      : " → Elite status maintained"}
-                  </div>
+                  {/* IDENTITY UPGRADE COUNTDOWN */}
+                  {stats?.nextIdentityName && IDENTITY_XP_MIN[stats.nextIdentityName] && (() => {
+                    const xpNeeded = IDENTITY_XP_MIN[stats.nextIdentityName!];
+                    const xpRemaining = Math.max(0, xpNeeded - (stats?.xp ?? 0));
+                    const pct = Math.min(99, Math.round(((stats?.xp ?? 0) / xpNeeded) * 100));
+                    const currentGlyph = IDENTITY_GLYPH[stats?.identityName ?? "Civilian"] ?? "○";
+                    const nextGlyph = IDENTITY_GLYPH[stats.nextIdentityName] ?? "▲";
+                    return (
+                      <div className="border-t border-white/5 pt-3 space-y-2">
+                        <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest">
+                          <span className="text-muted-foreground flex items-center gap-1.5">
+                            <span className="text-primary/70">{currentGlyph}</span> {stats?.identityName}
+                          </span>
+                          <span className="text-primary/60 flex items-center gap-1.5">
+                            {stats.nextIdentityName} <span className="text-primary">{nextGlyph}</span>
+                          </span>
+                        </div>
+                        <div className="w-full bg-white/5 rounded-full h-1 overflow-hidden">
+                          <div
+                            className="h-full bg-primary/70 shadow-[0_0_6px_rgba(0,255,0,0.4)] transition-all duration-700"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <div className="text-[10px] text-primary/50 uppercase tracking-widest font-bold text-right">
+                          {xpRemaining.toLocaleString()} XP to unlock {stats.nextIdentityName}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Tomorrow's Directive Preview */}
