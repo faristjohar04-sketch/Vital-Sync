@@ -7,6 +7,7 @@ import {
 } from "@workspace/api-client-react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
+import { cancelStreakNotification } from "@/hooks/useStreakNotifications";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
@@ -174,6 +175,7 @@ export default function MissionScreen() {
           getTodayKey(),
           JSON.stringify({ missionId: mission.id, xp: earned })
         );
+        cancelStreakNotification();
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
       },
