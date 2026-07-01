@@ -99,6 +99,8 @@ export default function MissionScreen() {
   const [xpEarned, setXpEarned] = useState(0);
   const [isPending, setIsPending] = useState(false);
   const fadeAnim = useState(new Animated.Value(0))[0];
+  const scaleAnim = useState(new Animated.Value(0.9))[0];
+  const glowAnim = useState(new Animated.Value(0))[0];
   const restoredRef = useRef(false);
 
   const completed = mission?.completed || justCompleted;
@@ -128,12 +130,28 @@ export default function MissionScreen() {
     if (completed) {
       if (restoredRef.current) {
         fadeAnim.setValue(1);
+        scaleAnim.setValue(1);
+        glowAnim.setValue(0);
       } else {
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 600,
-          useNativeDriver: true,
-        }).start();
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+        Animated.parallel([
+          Animated.timing(fadeAnim, {
+            toValue: 1,
+            duration: 600,
+            useNativeDriver: true,
+          }),
+          Animated.spring(scaleAnim, {
+            toValue: 1,
+            friction: 7,
+            tension: 60,
+            useNativeDriver: true,
+          }),
+        ]).start(() => {
+          Animated.sequence([
+            Animated.timing(glowAnim, { toValue: 1, duration: 280, useNativeDriver: false }),
+            Animated.timing(glowAnim, { toValue: 0.25, duration: 480, useNativeDriver: false }),
+          ]).start();
+        });
       }
     }
   }, [completed]);
@@ -259,13 +277,13 @@ export default function MissionScreen() {
       ) : null}
 
       {completed && (
-        <Animated.View style={[styles.tomorrowSection, { opacity: fadeAnim }]}>
+        <Animated.View style={[styles.tomorrowSection, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
           <View style={styles.tomorrowHeader}>
             <Text style={styles.tomorrowLabel}>INTEL RECEIVED</Text>
             <Text style={styles.tomorrowTitle}>TOMORROW'S DIRECTIVE</Text>
           </View>
 
-          <View style={[styles.directiveCard, { borderColor: dirCat.border, backgroundColor: dirCat.bg }]}>
+          <Animated.View style={[styles.directiveCard, { backgroundColor: dirCat.bg, borderColor: glowAnim.interpolate({ inputRange: [0, 1], outputRange: [dirCat.border, dirCat.color] }) }]}>
             <View style={styles.directiveCardInner}>
               <View style={styles.directiveTopRow}>
                 <View style={[styles.categoryBadge, { borderColor: dirCat.border }]}>
@@ -295,7 +313,7 @@ export default function MissionScreen() {
             </View>
 
             <View style={[styles.directiveGlow, { shadowColor: dirCat.color }]} />
-          </View>
+          </Animated.View>
 
           <View style={styles.midnightRow}>
             <Feather name="clock" size={11} color={colors.mutedForeground} />
