@@ -102,6 +102,7 @@ export default function MissionScreen() {
   const fadeAnim = useState(new Animated.Value(0))[0];
   const scaleAnim = useState(new Animated.Value(0.9))[0];
   const glowAnim = useState(new Animated.Value(0))[0];
+  const countdownScaleAnim = useRef(new Animated.Value(1)).current;
   const restoredRef = useRef(false);
 
   const completed = mission?.completed || justCompleted;
@@ -111,6 +112,18 @@ export default function MissionScreen() {
   const missionCat = mission?.category
     ? (CATEGORY_COLORS[mission.category] ?? DEFAULT_CAT)
     : DEFAULT_CAT;
+
+  const countdownTotalSeconds = countdown.hours * 3600 + countdown.minutes * 60 + countdown.seconds;
+  const countdownIsFinal = countdownTotalSeconds <= 10 && countdownTotalSeconds > 0;
+  const countdownIntensity = countdownIsFinal ? Math.max(0, (10 - countdownTotalSeconds) / 10) : 0;
+
+  useEffect(() => {
+    Animated.timing(countdownScaleAnim, {
+      toValue: 1 + countdownIntensity * 0.22,
+      duration: 900,
+      useNativeDriver: true,
+    }).start();
+  }, [countdownTotalSeconds]);
 
   useEffect(() => {
     if (!mission || justCompleted) return;
@@ -317,12 +330,28 @@ export default function MissionScreen() {
             <View style={[styles.directiveGlow, { shadowColor: dirCat.color }]} />
           </Animated.View>
 
-          <View style={styles.midnightRow}>
-            <Feather name="clock" size={11} color={colors.mutedForeground} />
-            <Text style={styles.midnightText}>
+          <Animated.View style={[styles.midnightRow, { transform: [{ scale: countdownScaleAnim }] }]}>
+            <Feather
+              name="clock"
+              size={11}
+              color={countdownIsFinal
+                ? `rgba(74,222,128,${(0.55 + countdownIntensity * 0.45).toFixed(2)})`
+                : colors.mutedForeground}
+            />
+            <Text
+              style={[
+                styles.midnightText,
+                countdownIsFinal && {
+                  color: `rgba(74,222,128,${(0.55 + countdownIntensity * 0.45).toFixed(2)})`,
+                  textShadowColor: `rgba(74,222,128,${(0.25 + countdownIntensity * 0.75).toFixed(2)})`,
+                  textShadowOffset: { width: 0, height: 0 },
+                  textShadowRadius: 6 + countdownIntensity * 18,
+                },
+              ]}
+            >
               UNLOCKS IN {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
             </Text>
-          </View>
+          </Animated.View>
         </Animated.View>
       )}
 
