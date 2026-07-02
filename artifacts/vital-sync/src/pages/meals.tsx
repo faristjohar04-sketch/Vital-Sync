@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   useGetMeals, useCreateMeal, useCheckInMeal,
   useGetGoals, useUpdateGoals,
-  useGetWaterStatus, useLogWater,
+  useGetWaterStatus, useLogWater, useGetAlignment,
   getGetMealsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey,
   getGetWaterStatusQueryKey, getGetAlignmentQueryKey, getGetGoalsQueryKey,
 } from "@workspace/api-client-react";
@@ -27,6 +27,7 @@ export function MealsPage() {
   const { data: meals, isLoading } = useGetMeals();
   const { data: goals, isLoading: goalsLoading } = useGetGoals();
   const { data: water, isLoading: waterLoading } = useGetWaterStatus();
+  const { data: alignment } = useGetAlignment();
   const createMeal = useCreateMeal();
   const checkInMeal = useCheckInMeal();
   const logWater = useLogWater();
@@ -162,6 +163,28 @@ export function MealsPage() {
           )}
         </div>
       </header>
+
+      {/* FUTURE ALIGNMENT — every meal logged builds this */}
+      {alignment && (
+        <div className="bg-card border border-primary/30 rounded-2xl p-4 flex items-center justify-between shadow-[0_0_15px_rgba(0,255,0,0.05)]">
+          <div>
+            <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-bold mb-1">Future Alignment</div>
+            <div className="text-3xl font-black text-primary tabular-nums leading-none">{alignment.futureAlignmentScore}%</div>
+            <div className="text-[11px] text-muted-foreground mt-1">Nutrition score: {alignment.nutritionScore}%</div>
+          </div>
+          <div className="w-16 h-16 shrink-0">
+            <svg className="w-full h-full -rotate-90" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="6" />
+              <circle
+                cx="32" cy="32" r="26" fill="none" stroke="hsl(135 100% 45%)" strokeWidth="6" strokeLinecap="round"
+                strokeDasharray={`${2 * Math.PI * 26}`}
+                strokeDashoffset={`${(2 * Math.PI * 26 * (1 - alignment.nutritionScore / 100)).toFixed(1)}`}
+                className="transition-all duration-700"
+              />
+            </svg>
+          </div>
+        </div>
+      )}
 
       {/* GOALS EDIT FORM */}
       {showGoalsEdit && (

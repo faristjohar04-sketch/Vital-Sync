@@ -1,4 +1,4 @@
-import { useGetProfile, useGetBadges } from "@workspace/api-client-react";
+import { useGetProfile, useGetBadges, useGetAlignment } from "@workspace/api-client-react";
 import { ProGate } from "@/components/pro-gate";
 import { useProStatus } from "@/hooks/use-pro-status";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -74,6 +74,7 @@ function AvatarSilhouette({ identity }: { identity: string }) {
 export function ProfilePage() {
   const { data: profile, isLoading: profileLoading } = useGetProfile();
   const { data: badges, isLoading: badgesLoading } = useGetBadges();
+  const { data: alignment } = useGetAlignment();
 
   const identityName = profile?.identityName ?? "Civilian";
 
@@ -134,6 +135,39 @@ export function ProfilePage() {
               </div>
             </div>
           </div>
+
+          {/* FUTURE ALIGNMENT — the identity metric */}
+          {alignment && (
+            <div className="bg-card border border-primary/30 p-6 rounded-2xl relative overflow-hidden shadow-[0_0_30px_rgba(0,255,0,0.06)]">
+              <div className="absolute top-0 right-0 w-40 h-40 bg-primary/10 blur-[60px] rounded-full pointer-events-none" />
+              <div className="relative z-10 flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Shield className="w-5 h-5 text-primary" />
+                    <span className="text-xs uppercase font-bold tracking-widest text-primary/80">Future Alignment</span>
+                  </div>
+                  <div className="text-5xl font-black text-primary drop-shadow-[0_0_20px_rgba(0,255,0,0.4)] tabular-nums">
+                    {alignment.futureAlignmentScore}%
+                  </div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-widest mt-2">
+                    {alignment.futureAlignmentScore >= 80 ? "Elite form — you're becoming that person" :
+                     alignment.futureAlignmentScore >= 50 ? "On track — keep stacking proof" :
+                     "Log meals & recovery to build alignment"}
+                  </div>
+                </div>
+                <div className="text-right text-muted-foreground text-sm space-y-1.5 hidden md:block">
+                  <div className="flex items-center justify-end gap-2">
+                    <span className="text-[11px] uppercase tracking-wider">Nutrition</span>
+                    <span className="text-sm font-black text-white w-10 text-right">{alignment.nutritionScore}%</span>
+                  </div>
+                  <div className="flex items-center justify-end gap-2">
+                    <span className="text-[11px] uppercase tracking-wider">Recovery</span>
+                    <span className="text-sm font-black text-white w-10 text-right">{alignment.recoveryScore}%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* DISCIPLINE SCORE — Featured */}
           <div className="bg-card border border-amber-500/30 p-6 rounded-2xl flex items-center justify-between shadow-[0_0_30px_rgba(251,191,36,0.05)]">

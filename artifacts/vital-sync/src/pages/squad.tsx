@@ -154,6 +154,14 @@ export function SquadPage() {
                     <h2 className="text-3xl font-black uppercase tracking-tight text-white mb-1">{squad.name}</h2>
                     <p className="text-muted-foreground text-sm mb-4">{squad.description}</p>
 
+                    {/* Your contribution */}
+                    {mySquad.squadContributionMessage && (
+                      <div className={cn("flex items-center gap-2 rounded-xl border px-4 py-2.5 mb-3", c.border, c.bg)}>
+                        <CheckCircle2 className={cn("w-4 h-4 shrink-0", c.text)} />
+                        <p className={cn("text-xs font-bold uppercase tracking-wide", c.text)}>{mySquad.squadContributionMessage}</p>
+                      </div>
+                    )}
+
                     {/* Accountability message */}
                     {mySquad.accountabilityMessage && (
                       <div className={cn("border-l-2 pl-4 py-1 mb-4", c.border)}>

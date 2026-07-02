@@ -106,7 +106,7 @@ export function ActionRewardSheet() {
               <ActionIcon className={cn("w-3.5 h-3.5", iconColor)} />
             </div>
             <span className="text-[10px] font-black uppercase tracking-[0.15em] text-primary">
-              Evidence Logged
+              Promise Kept
             </span>
             <ChevronRight className="w-3 h-3 text-primary/50" />
           </Link>
@@ -131,10 +131,22 @@ export function ActionRewardSheet() {
             </span>
           </div>
 
-          {/* Evidence label */}
+          {/* Promise kept label */}
           <div className="flex items-center gap-2 text-xs">
             <TrendingUp className="w-3.5 h-3.5 text-primary shrink-0" />
             <span className="text-muted-foreground">{reward.evidenceLabel}</span>
+          </div>
+
+          {/* Promise Kept + Streak Protected badges */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary bg-primary/10 border border-primary/20 rounded-full px-2.5 py-1">
+              <Shield className="w-3 h-3" /> Promise Kept ✓
+            </span>
+            {stats && (stats.streak ?? 0) > 0 && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-orange-400 bg-orange-400/10 border border-orange-400/20 rounded-full px-2.5 py-1">
+                🔥 Streak Protected — Day {stats.streak}
+              </span>
+            )}
           </div>
 
           {/* Alignment scores row */}

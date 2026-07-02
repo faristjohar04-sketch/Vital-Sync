@@ -1,0 +1,179 @@
+Main Task
+
+Improve Vital Sync based on the latest analytics and current product positioning.
+
+The analytics show users are reaching the app’s core features (Future Alignment, Squads, Stats, Signup). This means users are exploring the product, but the experience should create stronger emotional engagement and increase daily retention.
+
+Do not redesign the app.
+
+Instead, improve the existing experience by strengthening Vital Sync’s identity.
+
+Core Philosophy
+
+Vital Sync is not a fitness tracker.
+
+It is an Identity Driven Fitness System.
+
+Every feature should answer one question:
+
+“Will this make the user come back tomorrow?”
+
+⸻
+
+Priorities
+
+1. Make Future Alignment the center of the app
+
+Future Alignment should become the primary metric.
+
+Display it on:
+
+* Home
+* Workouts
+* Nutrition
+* Recovery
+* Profile
+* Mission Complete screens
+
+Every completed action should visibly increase Future Alignment.
+
+Examples:
+
+Workout +3%
+
+Protein Goal +2%
+
+Recovery +1%
+
+Hydration +1%
+
+The user should constantly feel they are building their future self.
+
+⸻
+
+2. Upgrade the Evidence System
+
+Rename or reframe Evidence into something more emotional.
+
+Examples:
+
+Promises Kept
+
+Proof Collected
+
+Identity Built
+
+Display:
+
+Today’s Promises Kept
+
+Lifetime Promises Kept
+
+Recent Wins
+
+Every completed mission should create permanent proof of consistency.
+
+⸻
+
+3. Celebrate Every Win
+
+Every completed action should feel rewarding.
+
+Workout Complete
+
++50 XP
+
+Future Alignment +3%
+
+Promise Kept
+
+Current Streak Protected
+
+Squad Contribution +1
+
+Include subtle premium animations and satisfying visual feedback.
+
+Never allow completion to feel flat.
+
+⸻
+
+4. Strengthen Accountability
+
+Improve Squad features.
+
+Display:
+
+Squad Progress
+
+Weekly Completion
+
+Current Streak
+
+Recent Contributions
+
+Create positive accountability without turning the app into a social media platform.
+
+⸻
+
+5. Improve Daily Motivation
+
+Replace passive tracking with active guidance.
+
+Show:
+
+Today’s Mission
+
+Today’s Highest-Leverage Action
+
+Next Reward
+
+Current Future Alignment
+
+The app should always tell users exactly what to do next.
+
+⸻
+
+Design Requirements
+
+Keep:
+
+* Dark theme
+* Neon green branding
+* Minimal UI
+* Mobile-first
+* Premium design
+* Fast performance
+
+Do not clutter the interface.
+
+⸻
+
+Core Loop
+
+Mission
+
+↓
+
+Action
+
+↓
+
+XP
+
+↓
+
+Promise Kept
+
+↓
+
+Future Alignment
+
+↓
+
+Squad Progress
+
+↓
+
+Return Tomorrow
+
+Every improvement should reinforce this loop without adding unnecessary complexity.

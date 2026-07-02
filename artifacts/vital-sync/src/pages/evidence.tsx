@@ -60,10 +60,10 @@ export function EvidencePage() {
       {/* Header */}
       <header className="pt-4">
         <h1 className="text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-          <Shield className="w-8 h-8 text-primary" /> Evidence Vault
+          <Shield className="w-8 h-8 text-primary" /> Promises Kept
         </h1>
         <p className="text-muted-foreground uppercase text-sm font-bold tracking-wider mt-1">
-          Proof of discipline — logged and locked
+          Every promise you kept, permanently on record
         </p>
       </header>
 
@@ -73,7 +73,7 @@ export function EvidencePage() {
           <Flame className="w-4 h-4 text-primary mx-auto mb-1" />
           <div className="text-2xl font-black text-white">{streak}</div>
           <div className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
-            Day Streak
+            Promises Kept Streak
           </div>
         </div>
         <div className="bg-card border border-primary/30 rounded-2xl p-3 text-center shadow-[0_0_15px_rgba(0,255,0,0.05)]">
@@ -132,11 +132,11 @@ export function EvidencePage() {
       <section>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground">
-            Today's Evidence
+            Today's Promises Kept
           </h2>
           {today.length > 0 && (
             <span className="text-[10px] font-bold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">
-              {today.length} {today.length === 1 ? "action" : "actions"}
+              {today.length} {today.length === 1 ? "promise" : "promises"}
             </span>
           )}
         </div>
@@ -145,7 +145,7 @@ export function EvidencePage() {
           <div className="bg-card border border-dashed border-border rounded-2xl p-8 text-center">
             <Shield className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
             <p className="text-muted-foreground text-sm font-bold uppercase tracking-wider">
-              No evidence logged yet today
+              No promises kept yet today
             </p>
             <p className="text-muted-foreground/50 text-xs mt-1">
               Log a meal, workout, or complete your recovery mission
@@ -176,7 +176,7 @@ export function EvidencePage() {
       {lifetime && (
         <section>
           <h2 className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-3">
-            Lifetime Record
+            Lifetime Promises Kept
           </h2>
           <div className="bg-card border border-border rounded-2xl overflow-hidden">
             {[
