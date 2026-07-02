@@ -2,8 +2,13 @@ import { Router } from "express";
 import OpenAI from "openai";
 import { db } from "@workspace/db";
 import { missionsTable } from "@workspace/db";
-import { desc, eq } from "drizzle-orm";
-import { getOrCreateProfile, getLevelInfo, calcDisciplineScore } from "./profile";
+import { desc } from "drizzle-orm";
+import { getOrCreateProfile, getLevelInfo, getIdentityInfo, calcDisciplineScore } from "./profile";
+
+// Mirrors the identity XP thresholds in profile.ts / dashboard.tsx
+const IDENTITY_XP_MIN: Record<string, number> = {
+  Cadet: 5000, Operative: 30000, Warrior: 50000, Champion: 100000,
+};
 
 const router = Router();
 
@@ -48,11 +53,16 @@ router.post("/coach/message", async (req, res) => {
   const completedRecently = recentMissions.filter(m => m.completed).length;
   const todayMission = recentMissions[0];
 
+  const identityInfo = getIdentityInfo(levelInfo.level);
+  const xpToNextIdentity = identityInfo.nextIdentityName
+    ? Math.max(0, (IDENTITY_XP_MIN[identityInfo.nextIdentityName] ?? 0) - profile.xp)
+    : 0;
+
   const contextBlock = `
 OPERATIVE DOSSIER:
-- Level: ${levelInfo.level} (${levelInfo.levelName})
-- Total XP: ${profile.xp} | XP to next level: ${levelInfo.xpToNextLevel}
-- Current streak: ${profile.streak} days | Best streak: ${profile.longestStreak} days
+- Level: ${levelInfo.level} (${levelInfo.levelName}) | Total XP: ${profile.xp} | XP to next level: ${levelInfo.xpToNextLevel}
+- Identity rank: ${identityInfo.identityName}${identityInfo.nextIdentityName ? ` → ${identityInfo.nextIdentityName} (${xpToNextIdentity.toLocaleString()} XP away)` : " — MAX RANK"}
+- Current streak: ${profile.streak} days | Personal best: ${profile.longestStreak} days
 - Missions completed (all time): ${profile.completedMissions}
 - Missions completed (last 7 days): ${completedRecently}/7
 - Discipline score: ${disciplineScore}
@@ -77,6 +87,54 @@ OPERATIVE DOSSIER:
 
   const reply = completion.choices[0]?.message?.content ?? "Signal lost. Retry.";
   res.json({ reply });
+});
+
+router.get("/coach/brief", async (req, res) => {
+  const profile = await getOrCreateProfile();
+  const levelInfo = getLevelInfo(profile.xp);
+  const identityInfo = getIdentityInfo(levelInfo.level);
+  const xpToNextIdentity = identityInfo.nextIdentityName
+    ? Math.max(0, (IDENTITY_XP_MIN[identityInfo.nextIdentityName] ?? 0) - profile.xp)
+    : 0;
+
+  const todayRow = await db
+    .select({ title: missionsTable.title, completed: missionsTable.completed })
+    .from(missionsTable)
+    .orderBy(desc(missionsTable.createdAt))
+    .limit(1);
+
+  const mission = todayRow[0];
+  const missionDone = mission?.completed ?? false;
+  const streak = profile.streak;
+  const pb = profile.longestStreak;
+  const daysFromPB = pb - streak;
+
+  let brief: string;
+
+  if (!missionDone) {
+    if (streak === 0) {
+      brief = "OPERATIVE STATUS: UNPROVEN. Your first directive is loaded. Every day you execute builds the evidence. Begin.";
+    } else if (streak >= 30) {
+      brief = `${streak} DAYS of consecutive operations. Do not let it end here. Mission "${mission?.title ?? "today's directive"}" is unsecured. Execute.`;
+    } else if (streak >= 7) {
+      brief = `${streak}-DAY STREAK ACTIVE. Mission "${mission?.title ?? "today's directive"}" is unsecured. You have until midnight. Report in.`;
+    } else {
+      brief = `Day ${streak + 1} window is OPEN. Mission: "${mission?.title ?? "today's directive"}". ${streak} day${streak !== 1 ? "s" : ""} of momentum on the line. Execute.`;
+    }
+  } else {
+    const nextId = identityInfo.nextIdentityName;
+    if (streak >= pb && streak > 1) {
+      brief = `NEW PERSONAL BEST: ${streak} DAYS.${nextId ? ` ${xpToNextIdentity.toLocaleString()} XP from ${nextId} rank.` : " Elite operative."} Return tomorrow.`;
+    } else if (daysFromPB <= 2 && daysFromPB > 0 && pb > 1) {
+      brief = `Day ${streak} secured. ${daysFromPB} day${daysFromPB !== 1 ? "s" : ""} from your personal best of ${pb}. Return tomorrow — don't stop here.`;
+    } else if (nextId && xpToNextIdentity > 0) {
+      brief = `Day ${streak} secured. ${xpToNextIdentity.toLocaleString()} XP remaining to reach ${nextId} rank. Return tomorrow to close the gap.`;
+    } else {
+      brief = `Day ${streak} secured. ${identityInfo.identityName} operative — maintain your standard.${levelInfo.xpToNextLevel > 0 ? ` ${levelInfo.xpToNextLevel} XP to next level.` : ""}`;
+    }
+  }
+
+  res.json({ brief });
 });
 
 export default router;

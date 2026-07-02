@@ -38,6 +38,13 @@ function CoachChat() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    fetch("/api/coach/brief")
+      .then(r => r.json())
+      .then(data => { if (data.brief) setMessages([{ role: "coach", content: data.brief }]); })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
