@@ -18,6 +18,18 @@ export async function requestNotificationPermission(): Promise<boolean> {
   return result.granted;
 }
 
+export type NotificationPermissionStatus = "granted" | "undetermined" | "denied" | "unsupported";
+
+export async function getNotificationPermissionStatus(): Promise<NotificationPermissionStatus> {
+  if (Platform.OS === "web") return "unsupported";
+  const result = (await Notifications.getPermissionsAsync()) as unknown as {
+    granted: boolean;
+    canAskAgain: boolean;
+  };
+  if (result.granted) return "granted";
+  return result.canAskAgain ? "undetermined" : "denied";
+}
+
 async function cancelExisting(): Promise<void> {
   const existingId = await AsyncStorage.getItem(NOTIF_ID_KEY);
   if (existingId) {

@@ -17,7 +17,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { scheduleStreakNotification } from "@/hooks/useStreakNotifications";
+import { scheduleStreakNotification, getNotificationPermissionStatus } from "@/hooks/useStreakNotifications";
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
@@ -59,7 +59,12 @@ export default function RootLayout() {
   }, [fontsLoaded, fontError]);
 
   useEffect(() => {
-    scheduleStreakNotification();
+    // Only auto-(re)schedule if the user already granted permission in a
+    // previous session — never silently prompt. First-time permission is
+    // requested explicitly via the opt-in reminder banner on the home screen.
+    getNotificationPermissionStatus().then((status) => {
+      if (status === "granted") scheduleStreakNotification();
+    });
   }, []);
 
   if (!fontsLoaded && !fontError) return null;

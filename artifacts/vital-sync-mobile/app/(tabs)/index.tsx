@@ -7,7 +7,12 @@ import {
 } from "@workspace/api-client-react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
-import { cancelStreakNotification } from "@/hooks/useStreakNotifications";
+import {
+  cancelStreakNotification,
+  scheduleStreakNotification,
+  getNotificationPermissionStatus,
+  type NotificationPermissionStatus,
+} from "@/hooks/useStreakNotifications";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
@@ -29,6 +34,8 @@ function getTodayKey() {
   const d = new Date();
   return `completed_mission_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+const REMINDER_BANNER_DISMISSED_KEY = "reminder_banner_dismissed";
 
 const CATEGORY_COLORS: Record<string, { color: string; border: string; bg: string }> = {
   MOVEMENT:   { color: "#fb923c", border: "rgba(249,115,22,0.4)",  bg: "rgba(249,115,22,0.1)"  },
@@ -104,6 +111,38 @@ export default function MissionScreen() {
   const glowAnim = useState(new Animated.Value(0))[0];
   const countdownScaleAnim = useRef(new Animated.Value(1)).current;
   const restoredRef = useRef(false);
+
+  const [reminderStatus, setReminderStatus] = useState<NotificationPermissionStatus | null>(null);
+  const [reminderDismissed, setReminderDismissed] = useState(true);
+  const [reminderEnabling, setReminderEnabling] = useState(false);
+
+  useEffect(() => {
+    Promise.all([
+      getNotificationPermissionStatus(),
+      AsyncStorage.getItem(REMINDER_BANNER_DISMISSED_KEY),
+    ]).then(([status, dismissed]) => {
+      setReminderStatus(status);
+      setReminderDismissed(!!dismissed);
+    });
+  }, []);
+
+  const handleEnableReminders = () => {
+    setReminderEnabling(true);
+    scheduleStreakNotification()
+      .then(() => getNotificationPermissionStatus())
+      .then((status) => {
+        setReminderStatus(status);
+        setReminderEnabling(false);
+      });
+  };
+
+  const handleDismissReminderBanner = () => {
+    setReminderDismissed(true);
+    AsyncStorage.setItem(REMINDER_BANNER_DISMISSED_KEY, "1");
+  };
+
+  const showReminderBanner =
+    reminderStatus === "undetermined" && !reminderDismissed;
 
   const completed = mission?.completed || justCompleted;
   const tomorrowSeed = Math.floor(Date.now() / 86400000) + 1;
@@ -234,6 +273,42 @@ export default function MissionScreen() {
           <Text style={styles.riskText}>
             STREAK ENDANGERED · {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
           </Text>
+        </View>
+      )}
+
+      {showReminderBanner && (
+        <View style={styles.reminderBanner}>
+          <View style={styles.reminderBannerHeader}>
+            <Feather name="bell" size={14} color={colors.primary} />
+            <Text style={styles.reminderBannerTitle}>ENABLE DIRECTIVE REMINDERS</Text>
+            <Pressable
+              testID="dismiss-reminder-banner-btn"
+              onPress={handleDismissReminderBanner}
+              hitSlop={8}
+              style={styles.reminderDismissBtn}
+            >
+              <Feather name="x" size={14} color={colors.mutedForeground} />
+            </Pressable>
+          </View>
+          <Text style={styles.reminderBannerBody}>
+            Get a nightly nudge if your streak is about to reset — never lose progress to a missed directive.
+          </Text>
+          <Pressable
+            testID="enable-reminders-btn"
+            style={({ pressed }) => [
+              styles.reminderEnableBtn,
+              pressed && styles.reminderEnableBtnPressed,
+              reminderEnabling && styles.reminderEnableBtnDisabled,
+            ]}
+            onPress={handleEnableReminders}
+            disabled={reminderEnabling}
+          >
+            {reminderEnabling ? (
+              <ActivityIndicator color="#000000" size="small" />
+            ) : (
+              <Text style={styles.reminderEnableBtnText}>ENABLE REMINDERS</Text>
+            )}
+          </Pressable>
         </View>
       )}
 
@@ -447,6 +522,57 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: "#f87171",
       letterSpacing: 2,
       flex: 1,
+    },
+    reminderBanner: {
+      marginHorizontal: 16,
+      marginBottom: 16,
+      backgroundColor: "rgba(0,230,71,0.06)",
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.3)",
+      borderRadius: colors.radius,
+      padding: 16,
+      gap: 10,
+    },
+    reminderBannerHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    reminderBannerTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 10,
+      color: colors.foreground,
+      letterSpacing: 2,
+      flex: 1,
+    },
+    reminderDismissBtn: {
+      padding: 2,
+    },
+    reminderBannerBody: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 12,
+      color: colors.mutedForeground,
+      lineHeight: 18,
+    },
+    reminderEnableBtn: {
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primary,
+      borderRadius: colors.radius,
+      paddingVertical: 12,
+    },
+    reminderEnableBtnPressed: {
+      opacity: 0.85,
+      transform: [{ scale: 0.98 }],
+    },
+    reminderEnableBtnDisabled: {
+      opacity: 0.6,
+    },
+    reminderEnableBtnText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      color: "#000000",
+      letterSpacing: 2,
     },
     missionCard: {
       marginHorizontal: 16,
