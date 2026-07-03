@@ -18,6 +18,8 @@ import { StreakChain } from "@/components/streak-chain";
 import { ProGate } from "@/components/pro-gate";
 import { useProStatus } from "@/hooks/use-pro-status";
 import { CATEGORY_COLORS } from "@/lib/category-colors";
+import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { BellRing } from "lucide-react";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -216,6 +218,17 @@ export function DashboardPage() {
 
   const todayCompleted = stats?.todayCompleted ?? mission?.completed ?? false;
 
+  const { supported: pushSupported, permission: pushPermission, isSubscribed: pushSubscribed, isLoading: pushLoading, subscribe: subscribeToPush } = usePushNotifications();
+  const [reminderBannerDismissed, setReminderBannerDismissed] = useState<boolean>(() => {
+    try { return localStorage.getItem("vs_reminderBannerDismissed") === "1"; } catch { return false; }
+  });
+  const dismissReminderBanner = () => {
+    try { localStorage.setItem("vs_reminderBannerDismissed", "1"); } catch { /* ignore */ }
+    setReminderBannerDismissed(true);
+  };
+  const showReminderPrompt =
+    pushSupported && pushPermission === "default" && !pushSubscribed && !reminderBannerDismissed;
+
   const showStreakWarning =
     !statsLoading &&
     !missionLoading &&
@@ -404,6 +417,39 @@ export function DashboardPage() {
           </div>
           <div className="text-[10px] text-orange-400/60 uppercase tracking-[0.12em] font-black border-t border-orange-500/10 pt-3">
             Complete today's mission → Day 1 of your next streak → rebuild from here
+          </div>
+        </div>
+      )}
+
+      {/* ENABLE REMINDERS PROMPT — closes the "Return Tomorrow" gap for web users */}
+      {showReminderPrompt && (
+        <div className="bg-primary/5 border border-primary/30 rounded-2xl p-4 flex items-center gap-3 animate-in slide-in-from-top-4 duration-500">
+          <div className="w-9 h-9 rounded-xl bg-primary/10 border border-primary/30 flex items-center justify-center shrink-0">
+            <BellRing className="w-4 h-4 text-primary" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-black uppercase tracking-wider text-primary">
+              Never lose a streak to a missed reminder
+            </div>
+            <div className="text-xs text-muted-foreground mt-0.5">
+              Get a one-time nightly alert if today's mission isn't done yet.
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              size="sm"
+              onClick={subscribeToPush}
+              disabled={pushLoading}
+              className="h-8 font-bold uppercase tracking-wider text-xs bg-primary text-black hover:bg-primary/90"
+            >
+              {pushLoading ? "…" : "Enable"}
+            </Button>
+            <button
+              onClick={dismissReminderBanner}
+              className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-white transition-colors px-1"
+            >
+              Not now
+            </button>
           </div>
         </div>
       )}

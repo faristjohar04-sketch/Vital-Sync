@@ -18,6 +18,7 @@ import squadsRouter from "./squads";
 import streakFreezeRouter from "./streak-freeze";
 import evidenceRouter from "./evidence";
 import stripeRouter from "./stripe";
+import pushRouter from "./push";
 
 const router: IRouter = Router();
 
@@ -40,5 +41,6 @@ router.use(squadsRouter);
 router.use(streakFreezeRouter);
 router.use(evidenceRouter);
 router.use(stripeRouter);
+router.use(pushRouter);
 
 export default router;

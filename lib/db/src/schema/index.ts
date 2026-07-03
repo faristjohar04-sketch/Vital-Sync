@@ -13,3 +13,4 @@ export * from "./meal-checkins";
 export * from "./recovery-logs";
 export * from "./squads";
 export * from "./user-squad";
+export * from "./push-subscriptions";
