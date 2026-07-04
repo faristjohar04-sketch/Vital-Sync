@@ -36,6 +36,7 @@ function getTodayKey() {
 }
 
 const REMINDER_BANNER_DISMISSED_KEY = "reminder_banner_dismissed";
+const LAST_STREAK_KEY = "vs_lastStreak";
 
 const CATEGORY_COLORS: Record<string, { color: string; border: string; bg: string }> = {
   MOVEMENT:   { color: "#fb923c", border: "rgba(249,115,22,0.4)",  bg: "rgba(249,115,22,0.1)"  },
@@ -144,7 +145,30 @@ export default function MissionScreen() {
   const showReminderBanner =
     reminderStatus === "undetermined" && !reminderDismissed;
 
+  const [previousStreak, setPreviousStreak] = useState(0);
+
+  useEffect(() => {
+    AsyncStorage.getItem(LAST_STREAK_KEY).then((stored) => {
+      const parsed = parseInt(stored ?? "0", 10);
+      setPreviousStreak(Number.isFinite(parsed) ? parsed : 0);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (stats?.streak && stats.streak > 0) {
+      AsyncStorage.setItem(LAST_STREAK_KEY, String(stats.streak));
+      setPreviousStreak(stats.streak);
+    }
+  }, [stats?.streak]);
+
   const completed = mission?.completed || justCompleted;
+
+  const showComebackCard =
+    !missionLoading &&
+    stats?.streak === 0 &&
+    !completed &&
+    previousStreak > 0;
+
   const tomorrowSeed = Math.floor(Date.now() / 86400000) + 1;
   const tomorrowDirective = getTomorrowDirective(tomorrowSeed);
   const dirCat = CATEGORY_COLORS[tomorrowDirective.category] ?? DEFAULT_CAT;
@@ -272,6 +296,29 @@ export default function MissionScreen() {
           <MaterialCommunityIcons name="alert" size={14} color="#f87171" />
           <Text style={styles.riskText}>
             STREAK ENDANGERED · {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
+          </Text>
+        </View>
+      )}
+
+      {showComebackCard && (
+        <View style={styles.comebackCard}>
+          <View style={styles.comebackHeaderRow}>
+            <View style={styles.comebackIconWrap}>
+              <MaterialCommunityIcons name="fire" size={18} color="#fb923c" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.comebackTitle}>{previousStreak}-DAY STREAK ENDED</Text>
+              <Text style={styles.comebackBody}>
+                You built {previousStreak} consecutive days. Personal best:{" "}
+                <Text style={styles.comebackBest}>
+                  {Math.max(previousStreak, stats?.longestStreak ?? 0)} days
+                </Text>{" "}
+                — can you beat it?
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.comebackFooter}>
+            COMPLETE TODAY'S MISSION → DAY 1 OF YOUR NEXT STREAK → REBUILD FROM HERE
           </Text>
         </View>
       )}
@@ -522,6 +569,57 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: "#f87171",
       letterSpacing: 2,
       flex: 1,
+    },
+    comebackCard: {
+      marginHorizontal: 16,
+      marginBottom: 16,
+      backgroundColor: "rgba(251,146,60,0.05)",
+      borderWidth: 1,
+      borderColor: "rgba(249,115,22,0.3)",
+      borderRadius: colors.radius,
+      padding: 16,
+      gap: 12,
+    },
+    comebackHeaderRow: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 12,
+    },
+    comebackIconWrap: {
+      width: 36,
+      height: 36,
+      borderRadius: 12,
+      backgroundColor: "rgba(251,146,60,0.1)",
+      borderWidth: 1,
+      borderColor: "rgba(249,115,22,0.3)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    comebackTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 12,
+      color: "#fb923c",
+      letterSpacing: 2,
+      marginBottom: 4,
+    },
+    comebackBody: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 12,
+      color: colors.mutedForeground,
+      lineHeight: 18,
+    },
+    comebackBest: {
+      fontFamily: "Inter_700Bold",
+      color: "#fb923c",
+    },
+    comebackFooter: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: "rgba(251,146,60,0.6)",
+      letterSpacing: 1,
+      borderTopWidth: 1,
+      borderTopColor: "rgba(249,115,22,0.1)",
+      paddingTop: 12,
     },
     reminderBanner: {
       marginHorizontal: 16,
