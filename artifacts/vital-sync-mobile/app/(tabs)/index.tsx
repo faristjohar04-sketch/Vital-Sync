@@ -38,6 +38,13 @@ function getTodayKey() {
 const REMINDER_BANNER_DISMISSED_KEY = "reminder_banner_dismissed";
 const LAST_STREAK_KEY = "vs_lastStreak";
 
+const LEVEL_NAMES: Record<number, string> = {
+  1: "Rookie", 2: "Rookie II", 3: "Rookie III",
+  4: "Disciplined", 5: "Disciplined II", 6: "Disciplined III",
+  7: "Warrior", 8: "Warrior II", 9: "Warrior III",
+  10: "Elite", 20: "Elite II", 50: "Champion",
+};
+
 const CATEGORY_COLORS: Record<string, { color: string; border: string; bg: string }> = {
   MOVEMENT:   { color: "#fb923c", border: "rgba(249,115,22,0.4)",  bg: "rgba(249,115,22,0.1)"  },
   STRENGTH:   { color: "#60a5fa", border: "rgba(59,130,246,0.4)",  bg: "rgba(59,130,246,0.1)"  },
@@ -107,6 +114,9 @@ export default function MissionScreen() {
   const [justCompleted, setJustCompleted] = useState(false);
   const [xpEarned, setXpEarned] = useState(0);
   const [isPending, setIsPending] = useState(false);
+  const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
+  const levelUpFadeAnim = useRef(new Animated.Value(0)).current;
+  const levelUpScaleAnim = useRef(new Animated.Value(0.9)).current;
   const fadeAnim = useState(new Animated.Value(0))[0];
   const scaleAnim = useState(new Animated.Value(0.9))[0];
   const glowAnim = useState(new Animated.Value(0))[0];
@@ -254,6 +264,26 @@ export default function MissionScreen() {
         cancelStreakNotification();
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+
+        if (result.leveledUp) {
+          const levelName = LEVEL_NAMES[result.newLevel] ?? `Level ${result.newLevel}`;
+          setTimeout(() => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            setLevelUpData({ level: result.newLevel, levelName });
+            levelUpFadeAnim.setValue(0);
+            levelUpScaleAnim.setValue(0.9);
+            Animated.parallel([
+              Animated.timing(levelUpFadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }),
+              Animated.spring(levelUpScaleAnim, { toValue: 1, friction: 7, tension: 60, useNativeDriver: true }),
+            ]).start(() => {
+              setTimeout(() => {
+                Animated.timing(levelUpFadeAnim, { toValue: 0, duration: 400, useNativeDriver: true }).start(() => {
+                  setLevelUpData(null);
+                });
+              }, 2200);
+            });
+          }, 600);
+        }
       },
       onError: () => {
         setIsPending(false);
@@ -274,11 +304,28 @@ export default function MissionScreen() {
   }
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={{ paddingTop: topPad + 16, paddingBottom: botPad + 100 }}
-      showsVerticalScrollIndicator={false}
-    >
+    <>
+      {levelUpData && (
+        <View style={styles.levelUpOverlay} pointerEvents="none">
+          <Animated.View
+            style={[
+              styles.levelUpCard,
+              { opacity: levelUpFadeAnim, transform: [{ scale: levelUpScaleAnim }] },
+            ]}
+          >
+            <Text style={styles.levelUpEyebrow}>VITAL SYNC COMMAND</Text>
+            <Text style={styles.levelUpTitle}>LEVEL UP</Text>
+            <View style={styles.levelUpDivider} />
+            <Text style={[styles.levelUpName, { color: colors.primary }]}>{levelUpData.levelName}</Text>
+            <Text style={styles.levelUpSubtext}>RANK {levelUpData.level} ACHIEVED</Text>
+          </Animated.View>
+        </View>
+      )}
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={{ paddingTop: topPad + 16, paddingBottom: botPad + 100 }}
+        showsVerticalScrollIndicator={false}
+      >
       <View style={styles.headerRow}>
         <View>
           <Text style={styles.headerLabel}>VITAL SYNC</Text>
@@ -485,7 +532,8 @@ export default function MissionScreen() {
           </Text>
         </View>
       )}
-    </ScrollView>
+      </ScrollView>
+    </>
   );
 }
 
@@ -878,6 +926,63 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.foreground,
       letterSpacing: 4,
       opacity: 0.35,
+    },
+    levelUpOverlay: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      zIndex: 50,
+      alignItems: "center",
+      paddingTop: 70,
+      paddingHorizontal: 24,
+    },
+    levelUpCard: {
+      backgroundColor: "#080808",
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.6)",
+      borderRadius: 20,
+      paddingHorizontal: 28,
+      paddingVertical: 22,
+      alignItems: "center",
+      width: "100%",
+      maxWidth: 320,
+      shadowColor: "#00e647",
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.35,
+      shadowRadius: 30,
+      elevation: 10,
+    },
+    levelUpEyebrow: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: "rgba(0,230,71,0.7)",
+      letterSpacing: 4,
+      marginBottom: 8,
+    },
+    levelUpTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 26,
+      color: "#ffffff",
+      letterSpacing: 1,
+    },
+    levelUpDivider: {
+      width: 48,
+      height: 2,
+      backgroundColor: "#00e647",
+      marginVertical: 10,
+    },
+    levelUpName: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 15,
+      letterSpacing: 2,
+    },
+    levelUpSubtext: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.mutedForeground,
+      letterSpacing: 2,
+      marginTop: 6,
     },
   });
 }
