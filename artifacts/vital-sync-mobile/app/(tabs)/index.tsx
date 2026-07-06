@@ -139,7 +139,11 @@ export default function MissionScreen() {
 
   const handleEnableReminders = () => {
     setReminderEnabling(true);
-    scheduleStreakNotification()
+    scheduleStreakNotification({
+      streak: stats?.streak ?? 0,
+      missionTitle: mission?.title,
+      missionCategory: mission?.category,
+    })
       .then(() => getNotificationPermissionStatus())
       .then((status) => {
         setReminderStatus(status);

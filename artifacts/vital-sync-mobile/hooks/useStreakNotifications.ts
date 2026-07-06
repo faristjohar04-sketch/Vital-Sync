@@ -4,11 +4,20 @@ import { Platform } from "react-native";
 
 const NOTIF_ID_KEY = "streak_daily_notif_id";
 
-const NOTIF_CONTENT = {
-  title: "STREAK ENDANGERED",
-  body: "Your streak resets at midnight — complete today's directive",
-  sound: true,
+export type StreakNotifContext = {
+  streak?: number;
+  missionTitle?: string;
+  missionCategory?: string;
 };
+
+function buildNotifContent(ctx?: StreakNotifContext) {
+  const streak = ctx?.streak ?? 0;
+  const title = streak > 0 ? `${streak}-DAY STREAK ENDANGERED` : "STREAK ENDANGERED";
+  const body = ctx?.missionTitle
+    ? `Complete "${ctx.missionTitle}" before midnight or lose your ${streak > 0 ? `${streak}-day ` : ""}streak.`
+    : "Your streak resets at midnight — complete today's directive";
+  return { title, body, sound: true };
+}
 
 export async function requestNotificationPermission(): Promise<boolean> {
   if (Platform.OS === "web") return false;
@@ -40,7 +49,7 @@ async function cancelExisting(): Promise<void> {
   }
 }
 
-export async function scheduleStreakNotification(): Promise<void> {
+export async function scheduleStreakNotification(ctx?: StreakNotifContext): Promise<void> {
   if (Platform.OS === "web") return;
 
   const granted = await requestNotificationPermission();
@@ -49,7 +58,7 @@ export async function scheduleStreakNotification(): Promise<void> {
   await cancelExisting();
 
   const id = await Notifications.scheduleNotificationAsync({
-    content: NOTIF_CONTENT,
+    content: buildNotifContent(ctx),
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DAILY,
       hour: 21,
@@ -60,7 +69,7 @@ export async function scheduleStreakNotification(): Promise<void> {
   await AsyncStorage.setItem(NOTIF_ID_KEY, id);
 }
 
-export async function cancelStreakNotification(): Promise<void> {
+export async function cancelStreakNotification(ctx?: StreakNotifContext): Promise<void> {
   if (Platform.OS === "web") return;
 
   await cancelExisting();
@@ -73,7 +82,7 @@ export async function cancelStreakNotification(): Promise<void> {
   tomorrow.setHours(21, 0, 0, 0);
 
   const id = await Notifications.scheduleNotificationAsync({
-    content: NOTIF_CONTENT,
+    content: buildNotifContent(ctx),
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: tomorrow,

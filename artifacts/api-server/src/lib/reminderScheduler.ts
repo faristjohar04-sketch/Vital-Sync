@@ -1,6 +1,7 @@
 import { db, missionsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { pushEnabled, sendPushToAll } from "../routes/push";
+import { getOrCreateProfile } from "../routes/profile";
 import { logger } from "./logger";
 
 const REMINDER_HOUR = 20; // 8 PM server time — evening nudge before the midnight streak cutoff
@@ -22,12 +23,20 @@ async function checkAndSendReminder() {
   }
 
   lastSentDate = today;
+
+  const profile = await getOrCreateProfile();
+  const streak = profile.streak ?? 0;
+  const title = streak > 0 ? `${streak}-Day Streak Endangered` : "Streak Endangered";
+  const body = todayMission?.title
+    ? `Complete "${todayMission.title}" before midnight or lose your ${streak > 0 ? `${streak}-day ` : ""}streak.`
+    : "Your streak resets at midnight — complete today's directive now.";
+
   await sendPushToAll({
-    title: "Streak Endangered",
-    body: "Your streak resets at midnight — complete today's directive now.",
+    title,
+    body,
     tag: "streak-reminder",
   });
-  logger.info({ date: today }, "Sent streak reminder push notification");
+  logger.info({ date: today, streak }, "Sent streak reminder push notification");
 }
 
 export function startReminderScheduler() {
