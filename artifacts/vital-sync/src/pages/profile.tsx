@@ -1,9 +1,22 @@
+import { useState } from "react";
 import { useGetProfile, useGetBadges, useGetAlignment } from "@workspace/api-client-react";
+import { useClerk } from "@clerk/react";
 import { ProGate } from "@/components/pro-gate";
 import { useProStatus } from "@/hooks/use-pro-status";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Zap, Flame, Target, Dumbbell, Utensils, Award, Lock, Trophy, Star } from "lucide-react";
+import { Shield, Zap, Flame, Target, Dumbbell, Utensils, Award, Lock, Trophy, Star, LogOut } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Link } from "wouter";
 
 const LEVEL_NAMES: Record<number, string> = {
@@ -260,8 +273,64 @@ export function ProfilePage() {
 
           {/* Pro-locked: Transformation Report */}
           <TransformationReportCard />
+
+          {/* SESSION — sign out */}
+          <SignOutSection />
         </>
       ) : null}
+    </div>
+  );
+}
+
+function SignOutSection() {
+  const { signOut } = useClerk();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    await signOut({ redirectUrl: "/" });
+  };
+
+  return (
+    <div className="bg-card border border-card-border p-5 rounded-2xl flex items-center justify-between gap-4">
+      <div>
+        <div className="text-xs font-black uppercase tracking-widest text-white">Session</div>
+        <div className="text-[11px] text-muted-foreground uppercase tracking-wider mt-1">
+          Active operative session
+        </div>
+      </div>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <button
+            type="button"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-500/30 bg-red-500/5 text-red-400 text-xs font-bold uppercase tracking-widest hover:bg-red-500/10 hover:border-red-500/50 transition-colors shrink-0"
+          >
+            <LogOut className="w-4 h-4" /> Sign Out
+          </button>
+        </AlertDialogTrigger>
+        <AlertDialogContent className="bg-card border border-primary/20 rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-white uppercase font-black tracking-tight flex items-center gap-2">
+              <Shield className="w-5 h-5 text-primary" /> End Mission Session?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground">
+              You'll be signed out of Vital Sync. Your streak, XP, and progress are saved — just log back in to resume training.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-secondary border-card-border text-white hover:bg-secondary/80 uppercase text-xs font-bold tracking-widest">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+              className="bg-red-500/90 hover:bg-red-500 text-white uppercase text-xs font-bold tracking-widest"
+            >
+              {isSigningOut ? "Signing Out..." : "Sign Out"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
