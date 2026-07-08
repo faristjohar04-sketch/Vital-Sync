@@ -2,6 +2,7 @@ import {
   useGetTodayMission,
   useCompleteMission,
   useGetStats,
+  useActivateStreakFreeze,
   getGetTodayMissionQueryKey,
   getGetStatsQueryKey,
 } from "@workspace/api-client-react";
@@ -110,6 +111,7 @@ export default function MissionScreen() {
   const { data: mission, isLoading: missionLoading } = useGetTodayMission();
   const { data: stats } = useGetStats();
   const completeMission = useCompleteMission();
+  const activateFreeze = useActivateStreakFreeze();
 
   const [justCompleted, setJustCompleted] = useState(false);
   const [xpEarned, setXpEarned] = useState(0);
@@ -251,6 +253,18 @@ export default function MissionScreen() {
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
   const isStreakAtRisk = stats && stats.streak > 0 && !completed && countdown.hours < 6;
 
+  const handleStreakFreeze = () => {
+    activateFreeze.mutate(undefined, {
+      onSuccess: () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+      },
+      onError: () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      },
+    });
+  };
+
   const handleComplete = () => {
     if (!mission || completed || isPending) return;
     setIsPending(true);
@@ -345,8 +359,29 @@ export default function MissionScreen() {
         <View style={styles.riskBanner}>
           <View style={styles.riskPulse} />
           <MaterialCommunityIcons name="alert" size={14} color="#f87171" />
-          <Text style={styles.riskText}>
+          <Text style={styles.riskText} numberOfLines={1}>
             STREAK ENDANGERED · {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
+          </Text>
+          {stats?.streakFreezeAvailable && (
+            <Pressable
+              testID="streak-freeze-btn"
+              style={({ pressed }) => [styles.shieldBtn, pressed && styles.shieldBtnPressed]}
+              onPress={handleStreakFreeze}
+              disabled={activateFreeze.isPending}
+              hitSlop={6}
+            >
+              <Feather name="shield" size={11} color={colors.primary} />
+              <Text style={styles.shieldBtnText}>{activateFreeze.isPending ? "…" : "SHIELD"}</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+
+      {stats?.streakFrozenToday && !completed && (
+        <View style={styles.frozenBanner}>
+          <Feather name="shield" size={14} color={colors.primary} />
+          <Text style={styles.frozenText}>
+            STREAK SHIELD ACTIVE · {stats.streak}-DAY STREAK PROTECTED TODAY
           </Text>
         </View>
       )}
@@ -620,6 +655,47 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontSize: 10,
       color: "#f87171",
       letterSpacing: 2,
+      flex: 1,
+    },
+    shieldBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      backgroundColor: "rgba(0,230,71,0.12)",
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.4)",
+      borderRadius: 8,
+      paddingVertical: 5,
+      paddingHorizontal: 8,
+      flexShrink: 0,
+    },
+    shieldBtnPressed: {
+      backgroundColor: "rgba(0,230,71,0.22)",
+    },
+    shieldBtnText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.primary,
+      letterSpacing: 1,
+    },
+    frozenBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginHorizontal: 16,
+      marginBottom: 12,
+      backgroundColor: "rgba(0,230,71,0.06)",
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.3)",
+      borderRadius: colors.radius,
+      paddingVertical: 10,
+      paddingHorizontal: 14,
+    },
+    frozenText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 10,
+      color: colors.primary,
+      letterSpacing: 1.5,
       flex: 1,
     },
     comebackCard: {
