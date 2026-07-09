@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   useGetMissions, useCompleteMission, useGetStats,
   getGetMissionsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey,
@@ -6,9 +6,120 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Target, CheckCircle2, Circle, Zap, Flame } from "lucide-react";
+import { Target, CheckCircle2, Circle, Zap, Flame, Shield, Utensils, Dumbbell, ChevronRight } from "lucide-react";
 import { useActionReward } from "@/hooks/use-action-reward";
 import { CATEGORY_COLORS } from "@/lib/category-colors";
+import { Link } from "wouter";
+
+function getTimeUntilMidnight() {
+  const now = new Date();
+  const midnight = new Date();
+  midnight.setHours(24, 0, 0, 0);
+  const diff = midnight.getTime() - now.getTime();
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+  return { hours, minutes, seconds };
+}
+
+function useTimeUntilMidnight() {
+  const [time, setTime] = useState(getTimeUntilMidnight);
+  useEffect(() => {
+    const id = setInterval(() => setTime(getTimeUntilMidnight()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return time;
+}
+
+function AllMissionsVictoryBanner({ xpEarned, streak }: { xpEarned: number; streak: number }) {
+  const countdown = useTimeUntilMidnight();
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  return (
+    <div className="animate-in slide-in-from-bottom-4 fade-in duration-500 space-y-3">
+      {/* Victory header card */}
+      <div className="relative overflow-hidden bg-card border border-primary/40 rounded-3xl p-6 md:p-8 shadow-[0_0_40px_rgba(0,255,0,0.08)]">
+        {/* Background glow */}
+        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[80px] rounded-full pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-48 h-48 bg-primary/5 blur-[60px] rounded-full pointer-events-none" />
+
+        <div className="relative z-10 space-y-5">
+          {/* Status label */}
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/50 bg-primary/15 text-primary text-[10px] font-black uppercase tracking-widest">
+            <Shield className="w-3 h-3" /> All Directives Secured
+          </div>
+
+          {/* Main headline */}
+          <div>
+            <h2 className="text-4xl md:text-5xl font-black uppercase tracking-tight text-white leading-none">
+              Mission<br />
+              <span className="text-primary drop-shadow-[0_0_20px_rgba(0,255,0,0.5)]">Complete</span>
+            </h2>
+            <p className="text-muted-foreground text-sm uppercase tracking-widest font-bold mt-2">
+              Operative. You've done your part today.
+            </p>
+          </div>
+
+          {/* Stats row */}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="bg-black/40 border border-primary/20 rounded-2xl p-4 flex flex-col items-center gap-1 text-center">
+              <Zap className="w-5 h-5 text-primary" />
+              <span className="text-2xl font-black text-primary leading-none">+{xpEarned}</span>
+              <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">XP Earned</span>
+            </div>
+            <div className="bg-black/40 border border-orange-500/20 rounded-2xl p-4 flex flex-col items-center gap-1 text-center">
+              <Flame className="w-5 h-5 text-orange-400" />
+              <span className="text-2xl font-black text-white leading-none">{streak}</span>
+              <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Day Streak</span>
+            </div>
+            <div className="bg-black/40 border border-white/10 rounded-2xl p-4 flex flex-col items-center gap-1 text-center">
+              <CheckCircle2 className="w-5 h-5 text-primary/60" />
+              <span className="text-[11px] font-black text-white leading-none font-mono tabular-nums">
+                {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
+              </span>
+              <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Next Drop</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bonus XP quick-actions */}
+      <div className="bg-card border border-card-border rounded-2xl overflow-hidden">
+        <div className="px-4 pt-4 pb-2">
+          <span className="text-[9px] font-black uppercase tracking-[0.25em] text-muted-foreground/60">
+            Stack Bonus XP While You're Here
+          </span>
+        </div>
+        <div className="divide-y divide-border">
+          <Link href="/meals">
+            <div className="flex items-center gap-3 px-4 py-3.5 hover:bg-white/[0.03] transition-colors cursor-pointer group">
+              <div className="w-9 h-9 rounded-xl bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center shrink-0">
+                <Utensils className="w-4 h-4 text-yellow-400" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-black uppercase tracking-wider text-white">Log Fuel Intake</div>
+                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Nutrition · Boosts Alignment Score</div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+            </div>
+          </Link>
+          <Link href="/workouts">
+            <div className="flex items-center gap-3 px-4 py-3.5 hover:bg-white/[0.03] transition-colors cursor-pointer group">
+              <div className="w-9 h-9 rounded-xl bg-green-500/10 border border-green-500/20 flex items-center justify-center shrink-0">
+                <Dumbbell className="w-4 h-4 text-green-400" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-black uppercase tracking-wider text-white">Log Training Session</div>
+                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Strength · Earn Workout XP</div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+            </div>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -179,6 +290,14 @@ export function MissionsPage() {
         </div>
       ) : missions && missions.length > 0 ? (
         <div className="space-y-3">
+          {/* ALL MISSIONS COMPLETE — victory banner */}
+          {pending.length === 0 && done.length > 0 && (
+            <AllMissionsVictoryBanner
+              xpEarned={done.reduce((sum, m) => sum + m.xpReward, 0)}
+              streak={stats?.streak ?? 0}
+            />
+          )}
+
           {/* PENDING MISSIONS — full emphasis */}
           {pending.map((mission, index) => {
             const isExecuting = completingId === mission.id;
