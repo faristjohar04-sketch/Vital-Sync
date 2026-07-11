@@ -23,6 +23,17 @@ function cn(...classes: (string | undefined | null | false)[]) {
 
 const WATER_QUICK_AMOUNTS = [8, 12, 16, 20];
 
+const QUICK_LOG_PRESETS = [
+  { emoji: "🥤", name: "Protein Shake",    calories: 200, protein: 30, carbs:  8, fat:  4 },
+  { emoji: "🍗", name: "Chicken & Rice",   calories: 520, protein: 45, carbs: 60, fat:  8 },
+  { emoji: "🥚", name: "Eggs & Toast",     calories: 380, protein: 22, carbs: 30, fat: 14 },
+  { emoji: "🥣", name: "Oatmeal",          calories: 300, protein: 10, carbs: 54, fat:  5 },
+  { emoji: "🥩", name: "Steak & Veg",      calories: 480, protein: 40, carbs: 20, fat: 18 },
+  { emoji: "🫙", name: "Greek Yogurt",     calories: 170, protein: 17, carbs: 20, fat:  0 },
+  { emoji: "🌯", name: "Tuna Wrap",        calories: 440, protein: 35, carbs: 45, fat: 10 },
+  { emoji: "🥦", name: "Beef & Broccoli",  calories: 450, protein: 38, carbs: 30, fat: 16 },
+] as const;
+
 export function MealsPage() {
   const { data: meals, isLoading } = useGetMeals();
   const { data: goals, isLoading: goalsLoading } = useGetGoals();
@@ -41,6 +52,7 @@ export function MealsPage() {
   const [pendingCheckinMealId, setPendingCheckinMealId] = useState<number | null>(null);
   const [formData, setFormData] = useState({ name: "", calories: "", protein: "", carbs: "", fat: "", notes: "" });
   const [goalsForm, setGoalsForm] = useState({ proteinTarget: "", waterTarget: "" });
+  const [quickLoggingName, setQuickLoggingName] = useState<string | null>(null);
 
   const todayMeals = meals?.filter(m => isToday(new Date(m.loggedAt))) ?? [];
   const totalProtein = todayMeals.reduce((sum, m) => sum + (m.protein || 0), 0);
@@ -52,6 +64,29 @@ export function MealsPage() {
     queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
     queryClient.invalidateQueries({ queryKey: getGetAlignmentQueryKey() });
+  };
+
+  const handleQuickLog = (preset: typeof QUICK_LOG_PRESETS[number]) => {
+    if (quickLoggingName) return;
+    setQuickLoggingName(preset.name);
+    createMeal.mutate({
+      data: {
+        name: preset.name,
+        calories: preset.calories,
+        protein: preset.protein,
+        carbs: preset.carbs,
+        fat: preset.fat,
+        notes: "",
+      }
+    }, {
+      onSuccess: (meal) => {
+        setQuickLoggingName(null);
+        captureAndShow({ action: "Meal Logged", actionType: "meal", xp: 10, evidenceLabel: "Nutrition Evidence Added to Vault", alignmentType: "nutrition" });
+        invalidateAll();
+        setPendingCheckinMealId(meal.id);
+      },
+      onError: () => setQuickLoggingName(null),
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -287,6 +322,55 @@ export function MealsPage() {
           </div>
         </div>
       </div>
+
+      {/* QUICK LOG PRESETS — one tap to log a common meal */}
+      {!isFormOpen && !showGoalsEdit && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] font-black uppercase tracking-[0.25em] text-muted-foreground/60">
+              Quick Log — 1 tap
+            </span>
+            <button
+              type="button"
+              onClick={() => { setIsFormOpen(true); setShowGoalsEdit(false); }}
+              className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 hover:text-primary transition-colors flex items-center gap-1"
+            >
+              <Plus className="w-3 h-3" /> Custom
+            </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {QUICK_LOG_PRESETS.map((preset) => {
+              const isLogging = quickLoggingName === preset.name;
+              return (
+                <button
+                  key={preset.name}
+                  type="button"
+                  onClick={() => handleQuickLog(preset)}
+                  disabled={!!quickLoggingName}
+                  className={cn(
+                    "flex flex-col items-start gap-1.5 p-3 rounded-xl border text-left transition-all duration-200",
+                    isLogging
+                      ? "border-primary/60 bg-primary/10 scale-[0.98]"
+                      : "border-card-border bg-card hover:border-primary/40 hover:bg-primary/5 active:scale-[0.97]"
+                  )}
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <span className="text-xl leading-none">{preset.emoji}</span>
+                    {isLogging
+                      ? <Zap className="w-3 h-3 text-primary animate-pulse" />
+                      : <span className="text-[9px] font-black text-primary/60 uppercase tracking-widest">+10 XP</span>
+                    }
+                  </div>
+                  <div className="text-xs font-black uppercase tracking-tight text-white leading-tight">{preset.name}</div>
+                  <div className="text-[9px] text-muted-foreground uppercase tracking-wider font-bold">
+                    {preset.protein}g pro · {preset.calories} cal
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* FUTURE SELF CHECKIN PROMPT — shows after logging a new meal */}
       {pendingCheckinMealId && (
