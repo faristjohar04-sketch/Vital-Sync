@@ -30,6 +30,17 @@ const TYPE_COLORS: Record<string, string> = {
   Sport: "text-violet-400",
 };
 
+const QUICK_WORKOUT_PRESETS = [
+  { emoji: "💪", name: "Push Day",   type: "Strength", duration: 45 },
+  { emoji: "🏋️", name: "Pull Day",   type: "Strength", duration: 45 },
+  { emoji: "🦵", name: "Leg Day",    type: "Strength", duration: 60 },
+  { emoji: "🏃", name: "Run",        type: "Cardio",   duration: 30 },
+  { emoji: "⚡", name: "HIIT",       type: "HIIT",     duration: 25 },
+  { emoji: "🧘", name: "Mobility",   type: "Mobility", duration: 30 },
+  { emoji: "🚴", name: "Bike",       type: "Cardio",   duration: 45 },
+  { emoji: "🏅", name: "Full Body",  type: "Strength", duration: 50 },
+] as const;
+
 export function WorkoutsPage() {
   const { data: workouts, isLoading } = useGetWorkouts();
   const { data: stats } = useGetStats();
@@ -41,6 +52,7 @@ export function WorkoutsPage() {
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [formData, setFormData] = useState({ name: "", duration: "", type: "", notes: "" });
+  const [quickLoggingName, setQuickLoggingName] = useState<string | null>(null);
 
   const allWorkouts = workouts ?? [];
   const todayWorkouts = allWorkouts.filter((w) => isToday(new Date(w.loggedAt)));
@@ -53,6 +65,36 @@ export function WorkoutsPage() {
   const streak = stats?.streak ?? 0;
   const futureAlignment = alignment?.futureAlignmentScore ?? 0;
   const lifetimeWorkouts = evidence?.lifetime?.workoutsLogged ?? 0;
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: getGetWorkoutsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetAlignmentQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getGetEvidenceQueryKey() });
+  };
+
+  const handleQuickLog = (preset: typeof QUICK_WORKOUT_PRESETS[number]) => {
+    if (quickLoggingName) return;
+    setQuickLoggingName(preset.name);
+    createWorkout.mutate(
+      { data: { name: preset.name, duration: preset.duration, type: preset.type, notes: "" } },
+      {
+        onSuccess: () => {
+          setQuickLoggingName(null);
+          captureAndShow({
+            action: "Workout Logged",
+            actionType: "workout",
+            xp: XP_PER_WORKOUT,
+            evidenceLabel: "Training Evidence Added to Vault",
+            alignmentType: "general",
+          });
+          invalidateAll();
+        },
+        onError: () => setQuickLoggingName(null),
+      },
+    );
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,11 +118,7 @@ export function WorkoutsPage() {
             evidenceLabel: "Training Evidence Added to Vault",
             alignmentType: "general",
           });
-          queryClient.invalidateQueries({ queryKey: getGetWorkoutsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetAlignmentQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetEvidenceQueryKey() });
+          invalidateAll();
         },
       },
     );
@@ -129,6 +167,53 @@ export function WorkoutsPage() {
           </div>
         </div>
       </header>
+
+      {/* ── Quick Log Presets ──────────────────────────────────────── */}
+      {!isFormOpen && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[9px] font-black uppercase tracking-[0.25em] text-muted-foreground/60">
+              Quick Log — 1 tap
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsFormOpen(true)}
+              className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 hover:text-primary transition-colors flex items-center gap-1"
+            >
+              <Plus className="w-3 h-3" /> Custom
+            </button>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {QUICK_WORKOUT_PRESETS.map((preset) => {
+              const isLogging = quickLoggingName === preset.name;
+              const typeColor = TYPE_COLORS[preset.type] ?? "text-muted-foreground";
+              return (
+                <button
+                  key={preset.name}
+                  type="button"
+                  onClick={() => handleQuickLog(preset)}
+                  disabled={!!quickLoggingName}
+                  className={cn(
+                    "flex flex-col items-start gap-1 p-2.5 rounded-xl border text-left transition-all duration-200",
+                    isLogging
+                      ? "border-primary/60 bg-primary/10 scale-[0.97]"
+                      : "border-card-border bg-card hover:border-primary/40 hover:bg-primary/5 active:scale-[0.96]",
+                  )}
+                >
+                  <div className="flex items-center justify-between w-full">
+                    <span className="text-lg leading-none">{preset.emoji}</span>
+                    {isLogging && <Zap className="w-2.5 h-2.5 text-primary animate-pulse" />}
+                  </div>
+                  <div className="text-[10px] font-black uppercase tracking-tight text-white leading-tight">{preset.name}</div>
+                  <div className={cn("text-[8px] font-bold uppercase tracking-wider", typeColor)}>
+                    {preset.duration}m
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* ── Log form ───────────────────────────────────────────────── */}
       {isFormOpen && (
