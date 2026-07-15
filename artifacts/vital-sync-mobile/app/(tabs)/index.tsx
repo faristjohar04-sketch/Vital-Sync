@@ -46,6 +46,14 @@ const LEVEL_NAMES: Record<number, string> = {
   10: "Elite", 20: "Elite II", 50: "Champion",
 };
 
+function getLevelName(level: number): string {
+  const sorted = Object.keys(LEVEL_NAMES).map(Number).sort((a, b) => b - a);
+  for (const threshold of sorted) {
+    if (level >= threshold) return LEVEL_NAMES[threshold];
+  }
+  return "Rookie";
+}
+
 const CATEGORY_COLORS: Record<string, { color: string; border: string; bg: string }> = {
   MOVEMENT:   { color: "#fb923c", border: "rgba(249,115,22,0.4)",  bg: "rgba(249,115,22,0.1)"  },
   STRENGTH:   { color: "#60a5fa", border: "rgba(59,130,246,0.4)",  bg: "rgba(59,130,246,0.1)"  },
@@ -123,6 +131,7 @@ export default function MissionScreen() {
   const scaleAnim = useState(new Animated.Value(0.9))[0];
   const glowAnim = useState(new Animated.Value(0))[0];
   const countdownScaleAnim = useRef(new Animated.Value(1)).current;
+  const levelProgressAnim = useRef(new Animated.Value(0)).current;
   const restoredRef = useRef(false);
 
   const [reminderStatus, setReminderStatus] = useState<NotificationPermissionStatus | null>(null);
@@ -203,6 +212,17 @@ export default function MissionScreen() {
       useNativeDriver: true,
     }).start();
   }, [countdownTotalSeconds]);
+
+  useEffect(() => {
+    const xpProgress = stats?.xpProgress ?? 0;
+    const xpToNext = stats?.xpToNextLevel ?? 100;
+    const pct = xpToNext > 0 ? Math.min(1, xpProgress / xpToNext) : 0;
+    Animated.timing(levelProgressAnim, {
+      toValue: pct,
+      duration: 900,
+      useNativeDriver: false,
+    }).start();
+  }, [stats?.xpProgress, stats?.xpToNextLevel]);
 
   useEffect(() => {
     if (!mission || justCompleted) return;
@@ -354,6 +374,32 @@ export default function MissionScreen() {
           <Text style={styles.streakNum}>{stats?.streak ?? 0}</Text>
         </View>
       </View>
+
+      {stats && (
+        <View style={styles.lvlProgressWrap}>
+          <View style={styles.lvlProgressTopRow}>
+            <Text style={styles.lvlProgressRank}>
+              LVL {stats.level} · {getLevelName(stats.level).toUpperCase()}
+            </Text>
+            <Text style={styles.lvlProgressXp}>
+              {stats.xpProgress ?? 0} / {stats.xpToNextLevel ?? 100} XP
+            </Text>
+          </View>
+          <View style={styles.lvlProgressTrack}>
+            <Animated.View
+              style={[
+                styles.lvlProgressFill,
+                {
+                  width: levelProgressAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ["0%", "100%"],
+                  }),
+                },
+              ]}
+            />
+          </View>
+        </View>
+      )}
 
       {isStreakAtRisk && !completed && (
         <View style={styles.riskBanner}>
@@ -1006,6 +1052,45 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.foreground,
       letterSpacing: 4,
       opacity: 0.35,
+    },
+    lvlProgressWrap: {
+      marginHorizontal: 16,
+      marginBottom: 16,
+      marginTop: -4,
+    },
+    lvlProgressTopRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 7,
+    },
+    lvlProgressRank: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 10,
+      color: colors.primary,
+      letterSpacing: 2,
+      opacity: 0.85,
+    },
+    lvlProgressXp: {
+      fontFamily: "Inter_500Medium",
+      fontSize: 10,
+      color: colors.mutedForeground,
+      letterSpacing: 1,
+    },
+    lvlProgressTrack: {
+      height: 4,
+      backgroundColor: "rgba(255,255,255,0.06)",
+      borderRadius: 2,
+      overflow: "hidden",
+    },
+    lvlProgressFill: {
+      height: "100%",
+      backgroundColor: colors.primary,
+      borderRadius: 2,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.6,
+      shadowRadius: 4,
     },
     levelUpOverlay: {
       position: "absolute",
