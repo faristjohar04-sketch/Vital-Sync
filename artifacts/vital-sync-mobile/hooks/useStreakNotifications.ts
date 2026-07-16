@@ -69,6 +69,17 @@ export async function scheduleStreakNotification(ctx?: StreakNotifContext): Prom
   await AsyncStorage.setItem(NOTIF_ID_KEY, id);
 }
 
+export async function disableStreakNotifications(): Promise<void> {
+  if (Platform.OS === "web") return;
+  const existingId = await AsyncStorage.getItem(NOTIF_ID_KEY);
+  if (existingId) {
+    try {
+      await Notifications.cancelScheduledNotificationAsync(existingId);
+    } catch {}
+    await AsyncStorage.removeItem(NOTIF_ID_KEY);
+  }
+}
+
 export async function cancelStreakNotification(ctx?: StreakNotifContext): Promise<void> {
   if (Platform.OS === "web") return;
 

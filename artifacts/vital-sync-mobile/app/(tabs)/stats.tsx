@@ -1,9 +1,12 @@
 import { useGetStats } from "@workspace/api-client-react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Linking,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,6 +15,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
+import {
+  scheduleStreakNotification,
+  disableStreakNotifications,
+  getNotificationPermissionStatus,
+  type NotificationPermissionStatus,
+} from "@/hooks/useStreakNotifications";
+
+const REMINDER_DISMISSED_KEY = "reminder_banner_dismissed";
 
 const LEVEL_NAMES: Record<number, string> = {
   1: "Rookie", 2: "Rookie II", 3: "Rookie III",
@@ -39,6 +50,35 @@ export default function StatsScreen() {
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
 
   const styles = makeStyles(colors);
+
+  const [notifStatus, setNotifStatus] = useState<NotificationPermissionStatus>("unsupported");
+  const [notifLoading, setNotifLoading] = useState(false);
+
+  useEffect(() => {
+    getNotificationPermissionStatus().then(setNotifStatus);
+  }, []);
+
+  const handleNotifToggle = async () => {
+    if (notifStatus === "denied") {
+      Linking.openSettings();
+      return;
+    }
+    setNotifLoading(true);
+    try {
+      if (notifStatus === "granted") {
+        await disableStreakNotifications();
+        await AsyncStorage.setItem(REMINDER_DISMISSED_KEY, "1");
+        setNotifStatus("undetermined");
+      } else {
+        await scheduleStreakNotification();
+        await AsyncStorage.removeItem(REMINDER_DISMISSED_KEY);
+        const updated = await getNotificationPermissionStatus();
+        setNotifStatus(updated);
+      }
+    } finally {
+      setNotifLoading(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -151,6 +191,56 @@ export default function StatsScreen() {
           </View>
         </View>
       </View>
+
+      {notifStatus !== "unsupported" && (
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>SYSTEM</Text>
+          <Pressable
+            style={({ pressed }) => [styles.notifCard, pressed && styles.notifCardPressed]}
+            onPress={handleNotifToggle}
+            disabled={notifLoading}
+          >
+            <View style={styles.notifRow}>
+              <View style={styles.notifLeft}>
+                <Feather
+                  name="bell"
+                  size={16}
+                  color={notifStatus === "granted" ? colors.primary : colors.mutedForeground}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.notifTitle}>DIRECTIVE REMINDERS</Text>
+                  <Text style={styles.notifSubtitle}>
+                    {notifStatus === "denied"
+                      ? "Blocked by OS — tap to open Settings"
+                      : "Nightly alert at 9 PM if today's mission is still incomplete"}
+                  </Text>
+                </View>
+              </View>
+              {notifLoading ? (
+                <ActivityIndicator color={colors.primary} size="small" />
+              ) : (
+                <View
+                  style={[
+                    styles.notifBadge,
+                    notifStatus === "granted" && styles.notifBadgeActive,
+                    notifStatus === "denied" && styles.notifBadgeDenied,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.notifBadgeText,
+                      notifStatus === "granted" && styles.notifBadgeTextActive,
+                      notifStatus === "denied" && styles.notifBadgeTextDenied,
+                    ]}
+                  >
+                    {notifStatus === "granted" ? "ON" : notifStatus === "denied" ? "BLOCKED" : "OFF"}
+                  </Text>
+                </View>
+              )}
+            </View>
+          </Pressable>
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -351,6 +441,69 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontSize: 8,
       color: colors.mutedForeground,
       letterSpacing: 2,
+    },
+    notifCard: {
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: colors.radius,
+      padding: 16,
+    },
+    notifCardPressed: {
+      opacity: 0.65,
+    },
+    notifRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+    },
+    notifLeft: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 12,
+      flex: 1,
+    },
+    notifTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      color: colors.foreground,
+      letterSpacing: 2,
+      marginBottom: 4,
+    },
+    notifSubtitle: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 11,
+      color: colors.mutedForeground,
+      lineHeight: 16,
+    },
+    notifBadge: {
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 4,
+      backgroundColor: "rgba(255,255,255,0.04)",
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    notifBadgeActive: {
+      backgroundColor: "rgba(0,230,71,0.1)",
+      borderColor: "rgba(0,230,71,0.35)",
+    },
+    notifBadgeDenied: {
+      backgroundColor: "rgba(248,113,113,0.1)",
+      borderColor: "rgba(248,113,113,0.35)",
+    },
+    notifBadgeText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 10,
+      color: colors.mutedForeground,
+      letterSpacing: 2,
+    },
+    notifBadgeTextActive: {
+      color: colors.primary,
+    },
+    notifBadgeTextDenied: {
+      color: "#f87171",
     },
   });
 }
