@@ -47,6 +47,12 @@ function RootLayoutNav() {
     <Stack screenOptions={{ headerBackTitle: "Back" }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      <Stack.Screen name="profile" options={{ headerShown: false }} />
+      <Stack.Screen name="badges" options={{ headerShown: false }} />
+      <Stack.Screen name="squad" options={{ headerShown: false }} />
+      <Stack.Screen name="evidence" options={{ headerShown: false }} />
+      <Stack.Screen name="recovery" options={{ headerShown: false }} />
+      <Stack.Screen name="challenges" options={{ headerShown: false }} />
     </Stack>
   );
 }

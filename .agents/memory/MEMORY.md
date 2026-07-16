@@ -4,3 +4,4 @@
 - [Web push notifications](web-push-notifications.md) — retention feature closing the "Return Tomorrow" gap; also: new `@workspace/db` schema exports need `npx tsc -b` in lib/db, not just api-server restart
 - [Metro stale syntax errors](metro-stale-syntax-errors.md) — phantom "Unexpected token" after multi-step edits; verify with tsc, then restart the Expo workflow instead of reverting code
 - [Clerk Expo mobile auth](clerk-expo-mobile-auth.md) — auth added to vital-sync-mobile; also fixed Metro crash from stale Solana tmp path via metro.config.js blockList
+- [Mobile full feature parity](mobile-feature-parity.md) — 5 tabs + 6 stack screens; coach uses fetch with EXPO_PUBLIC_DOMAIN + Bearer token; no date-fns (native Date ops only)

@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { router } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
 import {
@@ -241,6 +242,34 @@ export default function StatsScreen() {
           </Pressable>
         </View>
       )}
+
+      {/* Quick Links */}
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>INTEL DOSSIERS</Text>
+        <View style={styles.quickLinksGrid}>
+          {[
+            { icon: "shield" as const,      label: "Profile",      sub: "Identity & Stats",    route: "/profile"    },
+            { icon: "users" as const,       label: "Squad",        sub: "Accountability Team", route: "/squad"      },
+            { icon: "shield" as const,      label: "Promises Kept",sub: "Evidence Vault",      route: "/evidence"   },
+            { icon: "award" as const,       label: "Badges",       sub: "Earned Ribbons",      route: "/badges"     },
+            { icon: "heart" as const,       label: "Recovery",     sub: "Sleep & Mobility",    route: "/recovery"   },
+            { icon: "crosshair" as const,   label: "Challenges",   sub: "Boss Battles",        route: "/challenges" },
+          ].map(link => (
+            <Pressable
+              key={link.route}
+              style={({ pressed }) => [styles.quickLinkCard, pressed && { opacity: 0.7 }]}
+              onPress={() => router.push(link.route as any)}
+            >
+              <View style={styles.quickLinkIcon}>
+                <Feather name={link.icon} size={18} color={colors.primary} />
+              </View>
+              <Text style={styles.quickLinkLabel}>{link.label.toUpperCase()}</Text>
+              <Text style={styles.quickLinkSub}>{link.sub}</Text>
+              <Feather name="chevron-right" size={12} color={colors.mutedForeground} style={styles.quickLinkChevron} />
+            </Pressable>
+          ))}
+        </View>
+      </View>
     </ScrollView>
   );
 }
@@ -504,6 +533,50 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     },
     notifBadgeTextDenied: {
       color: "#f87171",
+    },
+    quickLinksGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    quickLinkCard: {
+      width: "47%",
+      flexGrow: 1,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: colors.radius,
+      padding: 14,
+      gap: 4,
+    },
+    quickLinkIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: `${colors.primary}1a`,
+      borderWidth: 1,
+      borderColor: `${colors.primary}33`,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 4,
+    },
+    quickLinkLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      color: colors.foreground,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+    },
+    quickLinkSub: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 9,
+      color: colors.mutedForeground,
+      letterSpacing: 1,
+    },
+    quickLinkChevron: {
+      position: "absolute",
+      top: 14,
+      right: 14,
     },
   });
 }

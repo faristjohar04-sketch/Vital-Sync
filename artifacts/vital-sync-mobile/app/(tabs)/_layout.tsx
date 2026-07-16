@@ -18,6 +18,18 @@ function NativeTabLayout() {
         <Icon sf={{ default: "target", selected: "target" }} />
         <Label>Mission</Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="train">
+        <Icon sf={{ default: "dumbbell", selected: "dumbbell.fill" }} />
+        <Label>Train</Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="nutrition">
+        <Icon sf={{ default: "fork.knife", selected: "fork.knife.circle.fill" }} />
+        <Label>Fuel</Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="coach">
+        <Icon sf={{ default: "bolt", selected: "bolt.fill" }} />
+        <Label>Viper</Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="stats">
         <Icon sf={{ default: "chart.bar", selected: "chart.bar.fill" }} />
         <Label>Record</Label>
@@ -73,6 +85,42 @@ function ClassicTabLayout() {
               <SymbolView name="scope" tintColor={color} size={22} />
             ) : (
               <Feather name="target" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="train"
+        options={{
+          title: "Train",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="dumbbell.fill" tintColor={color} size={22} />
+            ) : (
+              <MaterialCommunityIcons name="dumbbell" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="nutrition"
+        options={{
+          title: "Fuel",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="fork.knife" tintColor={color} size={22} />
+            ) : (
+              <Feather name="coffee" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="coach"
+        options={{
+          title: "Viper",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="bolt.fill" tintColor={color} size={22} />
+            ) : (
+              <Feather name="zap" size={22} color={color} />
             ),
         }}
       />
