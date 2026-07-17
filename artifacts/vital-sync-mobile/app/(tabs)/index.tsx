@@ -2,6 +2,7 @@ import {
   useGetTodayMission,
   useCompleteMission,
   useGetStats,
+  useGetProfile,
   useActivateStreakFreeze,
   getGetTodayMissionQueryKey,
   getGetStatsQueryKey,
@@ -54,16 +55,27 @@ function getLevelName(level: number): string {
   return "Rookie";
 }
 
-const CATEGORY_COLORS: Record<string, { color: string; border: string; bg: string }> = {
-  MOVEMENT:   { color: "#fb923c", border: "rgba(249,115,22,0.4)",  bg: "rgba(249,115,22,0.1)"  },
-  STRENGTH:   { color: "#60a5fa", border: "rgba(59,130,246,0.4)",  bg: "rgba(59,130,246,0.1)"  },
-  NUTRITION:  { color: "#4ade80", border: "rgba(34,197,94,0.4)",   bg: "rgba(34,197,94,0.1)"   },
-  FITNESS:    { color: "#facc15", border: "rgba(234,179,8,0.4)",   bg: "rgba(234,179,8,0.1)"   },
-  RECOVERY:   { color: "#c084fc", border: "rgba(168,85,247,0.4)",  bg: "rgba(168,85,247,0.1)"  },
-  DISCIPLINE: { color: "#f87171", border: "rgba(239,68,68,0.4)",   bg: "rgba(239,68,68,0.1)"   },
-};
+function getFirstName(fullName: string | undefined): string {
+  if (!fullName) return "OPERATIVE";
+  return fullName.split(" ")[0].toUpperCase();
+}
 
-const DEFAULT_CAT = { color: "#00e647", border: "rgba(0,230,71,0.4)", bg: "rgba(0,230,71,0.1)" };
+function getGreeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return "GOOD MORNING";
+  if (h < 17) return "GOOD AFTERNOON";
+  return "GOOD EVENING";
+}
+
+const CATEGORY_COLORS: Record<string, { color: string; border: string; bg: string }> = {
+  MOVEMENT:   { color: "#fb923c", border: "rgba(249,115,22,0.4)",  bg: "rgba(249,115,22,0.07)" },
+  STRENGTH:   { color: "#60a5fa", border: "rgba(59,130,246,0.4)",  bg: "rgba(59,130,246,0.07)" },
+  NUTRITION:  { color: "#4ade80", border: "rgba(34,197,94,0.4)",   bg: "rgba(34,197,94,0.07)"  },
+  FITNESS:    { color: "#facc15", border: "rgba(234,179,8,0.4)",   bg: "rgba(234,179,8,0.07)"  },
+  RECOVERY:   { color: "#c084fc", border: "rgba(168,85,247,0.4)",  bg: "rgba(168,85,247,0.07)" },
+  DISCIPLINE: { color: "#f87171", border: "rgba(239,68,68,0.4)",   bg: "rgba(239,68,68,0.07)"  },
+};
+const DEFAULT_CAT = { color: "#00e647", border: "rgba(0,230,71,0.4)", bg: "rgba(0,230,71,0.07)" };
 
 const TOMORROW_DIRECTIVE_POOL = [
   { category: "MOVEMENT",   title: "████ PROTOCOL",    xp: 60 },
@@ -118,6 +130,7 @@ export default function MissionScreen() {
 
   const { data: mission, isLoading: missionLoading } = useGetTodayMission();
   const { data: stats } = useGetStats();
+  const { data: profile } = useGetProfile();
   const completeMission = useCompleteMission();
   const activateFreeze = useActivateStreakFreeze();
 
@@ -125,12 +138,13 @@ export default function MissionScreen() {
   const [xpEarned, setXpEarned] = useState(0);
   const [isPending, setIsPending] = useState(false);
   const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
+
   const levelUpFadeAnim = useRef(new Animated.Value(0)).current;
   const levelUpScaleAnim = useRef(new Animated.Value(0.9)).current;
-  const fadeAnim = useState(new Animated.Value(0))[0];
-  const scaleAnim = useState(new Animated.Value(0.9))[0];
-  const glowAnim = useState(new Animated.Value(0))[0];
-  const countdownScaleAnim = useRef(new Animated.Value(1)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.95)).current;
+  const glowAnim = useRef(new Animated.Value(0)).current;
+  const progressAnim = useRef(new Animated.Value(0)).current;
   const levelProgressAnim = useRef(new Animated.Value(0)).current;
   const restoredRef = useRef(false);
 
@@ -167,8 +181,7 @@ export default function MissionScreen() {
     AsyncStorage.setItem(REMINDER_BANNER_DISMISSED_KEY, "1");
   };
 
-  const showReminderBanner =
-    reminderStatus === "undetermined" && !reminderDismissed;
+  const showReminderBanner = reminderStatus === "undetermined" && !reminderDismissed;
 
   const [previousStreak, setPreviousStreak] = useState(0);
 
@@ -189,10 +202,7 @@ export default function MissionScreen() {
   const completed = mission?.completed || justCompleted;
 
   const showComebackCard =
-    !missionLoading &&
-    stats?.streak === 0 &&
-    !completed &&
-    previousStreak > 0;
+    !missionLoading && stats?.streak === 0 && !completed && previousStreak > 0;
 
   const tomorrowSeed = Math.floor(Date.now() / 86400000) + 1;
   const tomorrowDirective = getTomorrowDirective(tomorrowSeed);
@@ -203,15 +213,6 @@ export default function MissionScreen() {
 
   const countdownTotalSeconds = countdown.hours * 3600 + countdown.minutes * 60 + countdown.seconds;
   const countdownIsFinal = countdownTotalSeconds <= 10 && countdownTotalSeconds > 0;
-  const countdownIntensity = countdownIsFinal ? Math.max(0, (10 - countdownTotalSeconds) / 10) : 0;
-
-  useEffect(() => {
-    Animated.timing(countdownScaleAnim, {
-      toValue: 1 + countdownIntensity * 0.22,
-      duration: 900,
-      useNativeDriver: true,
-    }).start();
-  }, [countdownTotalSeconds]);
 
   useEffect(() => {
     const xpProgress = stats?.xpProgress ?? 0;
@@ -241,6 +242,12 @@ export default function MissionScreen() {
 
   useEffect(() => {
     if (completed) {
+      Animated.timing(progressAnim, {
+        toValue: 1,
+        duration: 800,
+        useNativeDriver: false,
+      }).start();
+
       if (restoredRef.current) {
         fadeAnim.setValue(1);
         scaleAnim.setValue(1);
@@ -248,17 +255,8 @@ export default function MissionScreen() {
       } else {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
         Animated.parallel([
-          Animated.timing(fadeAnim, {
-            toValue: 1,
-            duration: 600,
-            useNativeDriver: true,
-          }),
-          Animated.spring(scaleAnim, {
-            toValue: 1,
-            friction: 7,
-            tension: 60,
-            useNativeDriver: true,
-          }),
+          Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
+          Animated.spring(scaleAnim, { toValue: 1, friction: 7, tension: 60, useNativeDriver: true }),
         ]).start(() => {
           Animated.sequence([
             Animated.timing(glowAnim, { toValue: 1, duration: 280, useNativeDriver: false }),
@@ -269,9 +267,9 @@ export default function MissionScreen() {
     }
   }, [completed]);
 
+  const isStreakAtRisk = stats && stats.streak > 0 && !completed && countdown.hours < 6;
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : insets.bottom;
-  const isStreakAtRisk = stats && stats.streak > 0 && !completed && countdown.hours < 6;
 
   const handleStreakFreeze = () => {
     activateFreeze.mutate(undefined, {
@@ -295,10 +293,7 @@ export default function MissionScreen() {
         setXpEarned(earned);
         setJustCompleted(true);
         setIsPending(false);
-        AsyncStorage.setItem(
-          getTodayKey(),
-          JSON.stringify({ missionId: mission.id, xp: earned })
-        );
+        AsyncStorage.setItem(getTodayKey(), JSON.stringify({ missionId: mission.id, xp: earned }));
         cancelStreakNotification();
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
@@ -331,6 +326,8 @@ export default function MissionScreen() {
   };
 
   const styles = makeStyles(colors);
+  const firstName = getFirstName(profile?.name);
+  const greeting = getGreeting();
 
   if (missionLoading) {
     return (
@@ -343,6 +340,7 @@ export default function MissionScreen() {
 
   return (
     <>
+      {/* Level-up overlay */}
       {levelUpData && (
         <View style={styles.levelUpOverlay} pointerEvents="none">
           <Animated.View
@@ -359,38 +357,237 @@ export default function MissionScreen() {
           </Animated.View>
         </View>
       )}
+
       <ScrollView
         style={styles.container}
-        contentContainerStyle={{ paddingTop: topPad + 16, paddingBottom: botPad + 100 }}
+        contentContainerStyle={{ paddingTop: topPad + 20, paddingBottom: botPad + 110 }}
         showsVerticalScrollIndicator={false}
       >
-      <View style={styles.headerRow}>
-        <View>
-          <Text style={styles.headerLabel}>VITAL SYNC</Text>
-          <Text style={styles.headerTitle}>COMMAND CENTER</Text>
-        </View>
-        <View style={styles.streakBadge}>
-          <MaterialCommunityIcons name="fire" size={14} color="#fb923c" />
-          <Text style={styles.streakNum}>{stats?.streak ?? 0}</Text>
-        </View>
-      </View>
-
-      {stats && (
-        <View style={styles.lvlProgressWrap}>
-          <View style={styles.lvlProgressTopRow}>
-            <Text style={styles.lvlProgressRank}>
-              LVL {stats.level} · {getLevelName(stats.level).toUpperCase()}
-            </Text>
-            <Text style={styles.lvlProgressXp}>
-              {stats.xpProgress ?? 0} / {stats.xpToNextLevel ?? 100} XP
-            </Text>
+        {/* ── GREETING SECTION ── */}
+        <View style={styles.greetingSection}>
+          <Text style={styles.greetingEyebrow}>{greeting}</Text>
+          <Text style={styles.greetingName}>{firstName}</Text>
+          <View style={styles.greetingDayRow}>
+            <MaterialCommunityIcons name="fire" size={15} color="#fb923c" />
+            <Text style={styles.greetingDay}>DAY {stats?.streak ?? 0}</Text>
+            {stats && (
+              <View style={styles.greetingXpChip}>
+                <Feather name="zap" size={10} color={colors.primary} />
+                <Text style={styles.greetingXpText}>{(stats.xp ?? 0).toLocaleString()} XP</Text>
+              </View>
+            )}
           </View>
-          <View style={styles.lvlProgressTrack}>
+          <Text style={styles.greetingTagline}>KEEP THE PROMISE.</Text>
+        </View>
+
+        {/* ── XP LEVEL BAR ── */}
+        {stats && (
+          <View style={styles.levelBarWrap}>
+            <View style={styles.levelBarRow}>
+              <Text style={styles.levelBarLabel}>LVL {stats.level} · {getLevelName(stats.level).toUpperCase()}</Text>
+              <Text style={styles.levelBarXp}>{stats.xpProgress ?? 0} / {stats.xpToNextLevel ?? 100} XP</Text>
+            </View>
+            <View style={styles.levelBarTrack}>
+              <Animated.View
+                style={[
+                  styles.levelBarFill,
+                  {
+                    width: levelProgressAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: ["0%", "100%"],
+                    }),
+                  },
+                ]}
+              />
+            </View>
+          </View>
+        )}
+
+        {/* ── STATUS BANNERS ── */}
+        {isStreakAtRisk && (
+          <View style={styles.riskBanner}>
+            <View style={styles.riskPulse} />
+            <MaterialCommunityIcons name="alert" size={13} color="#f87171" />
+            <Text style={styles.riskText} numberOfLines={1}>
+              STREAK AT RISK · {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
+            </Text>
+            {stats?.streakFreezeAvailable && (
+              <Pressable
+                testID="streak-freeze-btn"
+                style={({ pressed }) => [styles.shieldBtn, pressed && styles.shieldBtnPressed]}
+                onPress={handleStreakFreeze}
+                disabled={activateFreeze.isPending}
+                hitSlop={6}
+              >
+                <Feather name="shield" size={11} color={colors.primary} />
+                <Text style={styles.shieldBtnText}>{activateFreeze.isPending ? "…" : "SHIELD"}</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        {stats?.streakFrozenToday && !completed && (
+          <View style={styles.frozenBanner}>
+            <Feather name="shield" size={13} color={colors.primary} />
+            <Text style={styles.frozenText}>STREAK SHIELD ACTIVE · {stats.streak}-DAY STREAK PROTECTED</Text>
+          </View>
+        )}
+
+        {showComebackCard && (
+          <View style={styles.comebackCard}>
+            <View style={styles.comebackRow}>
+              <MaterialCommunityIcons name="fire" size={16} color="#fb923c" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.comebackTitle}>{previousStreak}-DAY STREAK ENDED</Text>
+                <Text style={styles.comebackBody}>
+                  Complete today → start your next streak. Personal best:{" "}
+                  <Text style={styles.comebackBest}>{Math.max(previousStreak, stats?.longestStreak ?? 0)} days</Text>
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {showReminderBanner && (
+          <View style={styles.reminderBanner}>
+            <View style={styles.reminderRow}>
+              <Feather name="bell" size={13} color={colors.primary} />
+              <Text style={styles.reminderTitle}>ENABLE DIRECTIVE REMINDERS</Text>
+              <Pressable testID="dismiss-reminder-banner-btn" onPress={handleDismissReminderBanner} hitSlop={8}>
+                <Feather name="x" size={14} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+            <Text style={styles.reminderBody}>Nightly nudge if your streak is about to reset.</Text>
+            <Pressable
+              testID="enable-reminders-btn"
+              style={({ pressed }) => [styles.reminderBtn, pressed && { opacity: 0.8 }, reminderEnabling && { opacity: 0.6 }]}
+              onPress={handleEnableReminders}
+              disabled={reminderEnabling}
+            >
+              {reminderEnabling
+                ? <ActivityIndicator color="#000000" size="small" />
+                : <Text style={styles.reminderBtnText}>ENABLE REMINDERS</Text>}
+            </Pressable>
+          </View>
+        )}
+
+        {/* ── HERO MISSION CARD ── */}
+        {mission && !completed && (
+          <View style={[styles.heroCard, { borderColor: missionCat.border }]}>
+            {/* Glow accent top-right */}
+            <View style={[styles.heroGlowAccent, { backgroundColor: missionCat.color }]} />
+
+            <View style={styles.heroCardTopRow}>
+              <Text style={styles.heroCardEyebrow}>TODAY'S DIRECTIVE</Text>
+              <View style={[styles.catBadge, { borderColor: missionCat.border }]}>
+                <Text style={[styles.catBadgeText, { color: missionCat.color }]}>{mission.category}</Text>
+              </View>
+            </View>
+
+            <Text style={styles.heroMissionTitle}>{mission.title}</Text>
+
+            <Text style={styles.heroMissionDesc}>
+              {mission.briefing ?? mission.description}
+            </Text>
+
+            <View style={styles.heroXpRow}>
+              <View style={[styles.heroXpChip, { backgroundColor: missionCat.bg, borderColor: missionCat.border }]}>
+                <Feather name="zap" size={11} color={missionCat.color} />
+                <Text style={[styles.heroXpText, { color: missionCat.color }]}>+{mission.xpReward} XP</Text>
+              </View>
+            </View>
+
+            <Pressable
+              testID="accept-mission-btn"
+              style={({ pressed }) => [
+                styles.beginBtn,
+                pressed && styles.beginBtnPressed,
+                isPending && styles.beginBtnDisabled,
+              ]}
+              onPress={handleComplete}
+              disabled={isPending}
+            >
+              {isPending ? (
+                <ActivityIndicator color="#000000" size="small" />
+              ) : (
+                <>
+                  <Feather name="check" size={16} color="#000000" />
+                  <Text style={styles.beginBtnText}>BEGIN MISSION</Text>
+                </>
+              )}
+            </Pressable>
+          </View>
+        )}
+
+        {/* ── MISSION COMPLETE CARD ── */}
+        {completed && mission && (
+          <Animated.View
+            style={[
+              styles.completeCard,
+              { opacity: fadeAnim, transform: [{ scale: scaleAnim }] },
+            ]}
+          >
             <Animated.View
               style={[
-                styles.lvlProgressFill,
+                styles.completeGlowBorder,
                 {
-                  width: levelProgressAnim.interpolate({
+                  borderColor: glowAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ["rgba(0,230,71,0.35)", "rgba(0,230,71,0.9)"],
+                  }),
+                },
+              ]}
+            >
+              <View style={styles.completeCheckCircle}>
+                <Feather name="check" size={28} color="#000000" />
+              </View>
+
+              <Text style={styles.completeHeadline}>MISSION COMPLETE</Text>
+              <Text style={styles.completeObjectives}>1 OF 1 OBJECTIVES COMPLETED</Text>
+
+              <View style={styles.completeRewardsRow}>
+                <View style={styles.completeReward}>
+                  <Feather name="zap" size={14} color={colors.primary} />
+                  <Text style={styles.completeRewardText}>+{xpEarned || mission.xpReward || 0} XP</Text>
+                </View>
+                {(stats?.streak ?? 0) > 0 && (
+                  <View style={styles.completeReward}>
+                    <MaterialCommunityIcons name="fire" size={14} color="#fb923c" />
+                    <Text style={[styles.completeRewardText, { color: "#fb923c" }]}>
+                      STREAK +1
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              <View style={styles.completeTaglineWrap}>
+                <View style={styles.completeTaglineLine} />
+                <Text style={styles.completeTagline}>PROMISE KEPT.</Text>
+                <View style={styles.completeTaglineLine} />
+              </View>
+            </Animated.View>
+          </Animated.View>
+        )}
+
+        {/* ── MISSION PROGRESS ── */}
+        <View style={styles.progressSection}>
+          <View style={styles.progressLabelRow}>
+            <Text style={styles.progressLabel}>MISSION PROGRESS</Text>
+            <Animated.Text
+              style={[
+                styles.progressPct,
+                { color: completed ? colors.primary : colors.mutedForeground },
+              ]}
+            >
+              {completed ? "100%" : "0%"}
+            </Animated.Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <Animated.View
+              style={[
+                styles.progressFill,
+                {
+                  width: progressAnim.interpolate({
                     inputRange: [0, 1],
                     outputRange: ["0%", "100%"],
                   }),
@@ -399,224 +596,104 @@ export default function MissionScreen() {
             />
           </View>
         </View>
-      )}
 
-      {isStreakAtRisk && !completed && (
-        <View style={styles.riskBanner}>
-          <View style={styles.riskPulse} />
-          <MaterialCommunityIcons name="alert" size={14} color="#f87171" />
-          <Text style={styles.riskText} numberOfLines={1}>
-            STREAK ENDANGERED · {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
-          </Text>
-          {stats?.streakFreezeAvailable && (
-            <Pressable
-              testID="streak-freeze-btn"
-              style={({ pressed }) => [styles.shieldBtn, pressed && styles.shieldBtnPressed]}
-              onPress={handleStreakFreeze}
-              disabled={activateFreeze.isPending}
-              hitSlop={6}
-            >
-              <Feather name="shield" size={11} color={colors.primary} />
-              <Text style={styles.shieldBtnText}>{activateFreeze.isPending ? "…" : "SHIELD"}</Text>
-            </Pressable>
-          )}
-        </View>
-      )}
-
-      {stats?.streakFrozenToday && !completed && (
-        <View style={styles.frozenBanner}>
-          <Feather name="shield" size={14} color={colors.primary} />
-          <Text style={styles.frozenText}>
-            STREAK SHIELD ACTIVE · {stats.streak}-DAY STREAK PROTECTED TODAY
-          </Text>
-        </View>
-      )}
-
-      {showComebackCard && (
-        <View style={styles.comebackCard}>
-          <View style={styles.comebackHeaderRow}>
-            <View style={styles.comebackIconWrap}>
-              <MaterialCommunityIcons name="fire" size={18} color="#fb923c" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.comebackTitle}>{previousStreak}-DAY STREAK ENDED</Text>
-              <Text style={styles.comebackBody}>
-                You built {previousStreak} consecutive days. Personal best:{" "}
-                <Text style={styles.comebackBest}>
-                  {Math.max(previousStreak, stats?.longestStreak ?? 0)} days
-                </Text>{" "}
-                — can you beat it?
-              </Text>
-            </View>
-          </View>
-          <Text style={styles.comebackFooter}>
-            COMPLETE TODAY'S MISSION → DAY 1 OF YOUR NEXT STREAK → REBUILD FROM HERE
-          </Text>
-        </View>
-      )}
-
-      {showReminderBanner && (
-        <View style={styles.reminderBanner}>
-          <View style={styles.reminderBannerHeader}>
-            <Feather name="bell" size={14} color={colors.primary} />
-            <Text style={styles.reminderBannerTitle}>ENABLE DIRECTIVE REMINDERS</Text>
-            <Pressable
-              testID="dismiss-reminder-banner-btn"
-              onPress={handleDismissReminderBanner}
-              hitSlop={8}
-              style={styles.reminderDismissBtn}
-            >
-              <Feather name="x" size={14} color={colors.mutedForeground} />
-            </Pressable>
-          </View>
-          <Text style={styles.reminderBannerBody}>
-            Get a nightly nudge if your streak is about to reset — never lose progress to a missed directive.
-          </Text>
-          <Pressable
-            testID="enable-reminders-btn"
-            style={({ pressed }) => [
-              styles.reminderEnableBtn,
-              pressed && styles.reminderEnableBtnPressed,
-              reminderEnabling && styles.reminderEnableBtnDisabled,
-            ]}
-            onPress={handleEnableReminders}
-            disabled={reminderEnabling}
-          >
-            {reminderEnabling ? (
-              <ActivityIndicator color="#000000" size="small" />
-            ) : (
-              <Text style={styles.reminderEnableBtnText}>ENABLE REMINDERS</Text>
-            )}
-          </Pressable>
-        </View>
-      )}
-
-      {mission && (
-        <View style={[styles.missionCard, { borderColor: missionCat.border, backgroundColor: missionCat.bg }]}>
-          <View style={styles.missionCardHeader}>
-            <View style={[styles.categoryBadge, { borderColor: missionCat.border }]}>
-              <Text style={[styles.categoryText, { color: missionCat.color }]}>
-                {mission.category}
-              </Text>
-            </View>
-            <View style={styles.xpBadge}>
-              <Feather name="zap" size={10} color={colors.primary} />
-              <Text style={[styles.xpText, { color: colors.primary }]}>+{mission.xpReward} XP</Text>
-            </View>
-          </View>
-
-          <Text style={styles.missionTitle}>{mission.title}</Text>
-
-          {mission.briefing ? (
-            <Text style={styles.missionBriefing}>{mission.briefing}</Text>
-          ) : (
-            <Text style={styles.missionDescription}>{mission.description}</Text>
-          )}
-
-          {completed && (
-            <View style={styles.completedBadge}>
-              <Feather name="check-circle" size={14} color={colors.primary} />
-              <Text style={[styles.completedText, { color: colors.primary }]}>DIRECTIVE SECURED</Text>
-            </View>
-          )}
-        </View>
-      )}
-
-      {!completed && mission ? (
-        <Pressable
-          testID="accept-mission-btn"
-          style={({ pressed }) => [styles.acceptBtn, pressed && styles.acceptBtnPressed, isPending && styles.acceptBtnDisabled]}
-          onPress={handleComplete}
-          disabled={isPending}
-        >
-          {isPending ? (
-            <ActivityIndicator color="#000000" size="small" />
-          ) : (
-            <>
-              <Feather name="check" size={16} color="#000000" />
-              <Text style={styles.acceptBtnText}>ACCEPT DIRECTIVE</Text>
-            </>
-          )}
-        </Pressable>
-      ) : completed ? (
-        <Animated.View style={[styles.xpEarnedBanner, { opacity: fadeAnim }]}>
-          <Feather name="zap" size={16} color={colors.primary} />
-          <Text style={[styles.xpEarnedText, { color: colors.primary }]}>+{xpEarned || mission?.xpReward || 0} XP EARNED</Text>
-        </Animated.View>
-      ) : null}
-
-      {completed && (
-        <Animated.View style={[styles.tomorrowSection, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-          <View style={styles.tomorrowHeader}>
-            <Text style={styles.tomorrowLabel}>INTEL RECEIVED</Text>
-            <Text style={styles.tomorrowTitle}>TOMORROW'S DIRECTIVE</Text>
-          </View>
-
-          <Animated.View style={[styles.directiveCard, { backgroundColor: dirCat.bg, borderColor: glowAnim.interpolate({ inputRange: [0, 1], outputRange: [dirCat.border, dirCat.color] }) }]}>
-            <View style={styles.directiveCardInner}>
-              <View style={styles.directiveTopRow}>
-                <View style={[styles.categoryBadge, { borderColor: dirCat.border }]}>
-                  <Text style={[styles.categoryText, { color: dirCat.color }]}>
-                    {tomorrowDirective.category}
-                  </Text>
-                </View>
-                <View style={styles.xpBadge}>
-                  <Feather name="lock" size={9} color={dirCat.color} />
-                  <Text style={[styles.xpText, { color: dirCat.color }]}>
-                    {tomorrowDirective.xp} XP
-                  </Text>
-                </View>
+        {/* ── IDENTITY SECTION ── */}
+        {stats && (
+          <View style={styles.identitySection}>
+            <Text style={styles.identityEyebrow}>WHO YOU'RE BECOMING</Text>
+            <View style={styles.identityCard}>
+              <View style={styles.identityItem}>
+                <Text style={styles.identityLabel}>IDENTITY</Text>
+                <Text style={styles.identityValue}>{getLevelName(stats.level).toUpperCase()}</Text>
               </View>
-
-              <Text style={[styles.directiveTitle, { color: dirCat.color }]}>
-                {tomorrowDirective.title}
-              </Text>
-
-              <View style={styles.directiveClassified}>
-                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
-                <Text style={[styles.classifiedText, { color: dirCat.color }]}>
-                  DETAILS UNLOCK AT MIDNIGHT
+              <View style={styles.identityDivider} />
+              <View style={styles.identityItem}>
+                <Text style={styles.identityLabel}>LEVEL</Text>
+                <Text style={[styles.identityValue, { color: colors.primary }]}>{stats.level}</Text>
+              </View>
+              <View style={styles.identityDivider} />
+              <View style={styles.identityItem}>
+                <Text style={styles.identityLabel}>STREAK</Text>
+                <Text style={[styles.identityValue, { color: "#fb923c" }]}>{stats.streak}D</Text>
+              </View>
+              <View style={styles.identityDivider} />
+              <View style={styles.identityItem}>
+                <Text style={styles.identityLabel}>XP</Text>
+                <Text style={[styles.identityValue, { color: colors.primary }]}>
+                  {(stats.xp ?? 0).toLocaleString()}
                 </Text>
-                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
               </View>
             </View>
+          </View>
+        )}
 
-            <View style={[styles.directiveGlow, { shadowColor: dirCat.color }]} />
-          </Animated.View>
+        {/* ── TOMORROW'S DIRECTIVE (after completion) ── */}
+        {completed && (
+          <Animated.View style={{ opacity: fadeAnim }}>
+            <View style={styles.tomorrowSection}>
+              <Text style={styles.tomorrowEyebrow}>INTEL RECEIVED</Text>
+              <Text style={styles.tomorrowTitle}>TOMORROW'S DIRECTIVE</Text>
+            </View>
 
-          <Animated.View style={[styles.midnightRow, { transform: [{ scale: countdownScaleAnim }] }]}>
-            <Feather
-              name="clock"
-              size={11}
-              color={countdownIsFinal
-                ? `rgba(74,222,128,${(0.55 + countdownIntensity * 0.45).toFixed(2)})`
-                : colors.mutedForeground}
-            />
-            <Text
+            <Animated.View
               style={[
-                styles.midnightText,
-                countdownIsFinal && {
-                  color: `rgba(74,222,128,${(0.55 + countdownIntensity * 0.45).toFixed(2)})`,
-                  textShadowColor: `rgba(74,222,128,${(0.25 + countdownIntensity * 0.75).toFixed(2)})`,
-                  textShadowOffset: { width: 0, height: 0 },
-                  textShadowRadius: 6 + countdownIntensity * 18,
+                styles.directiveCard,
+                {
+                  backgroundColor: dirCat.bg,
+                  borderColor: glowAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [dirCat.border, dirCat.color],
+                  }),
                 },
               ]}
             >
-              UNLOCKS IN {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
-            </Text>
-          </Animated.View>
-        </Animated.View>
-      )}
+              <View style={styles.directiveTopRow}>
+                <View style={[styles.catBadge, { borderColor: dirCat.border }]}>
+                  <Text style={[styles.catBadgeText, { color: dirCat.color }]}>{tomorrowDirective.category}</Text>
+                </View>
+                <View style={styles.heroXpRow}>
+                  <Feather name="lock" size={10} color={dirCat.color} />
+                  <Text style={[styles.heroXpText, { color: dirCat.color }]}>{tomorrowDirective.xp} XP</Text>
+                </View>
+              </View>
 
-      {!completed && (
-        <View style={styles.countdownSection}>
-          <Text style={styles.countdownLabel}>TODAY'S WINDOW CLOSES</Text>
-          <Text style={styles.countdownTimer}>
-            {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
-          </Text>
-        </View>
-      )}
+              <Text style={[styles.directiveTitle, { color: dirCat.color }]}>{tomorrowDirective.title}</Text>
+
+              <View style={styles.classifiedRow}>
+                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
+                <Text style={[styles.classifiedText, { color: dirCat.color }]}>DETAILS UNLOCK AT MIDNIGHT</Text>
+                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
+              </View>
+            </Animated.View>
+
+            {/* Countdown */}
+            <View style={styles.countdownRow}>
+              <Feather
+                name="clock"
+                size={11}
+                color={countdownIsFinal ? colors.primary : colors.mutedForeground}
+              />
+              <Text
+                style={[
+                  styles.countdownText,
+                  countdownIsFinal && { color: colors.primary },
+                ]}
+              >
+                UNLOCKS IN {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
+              </Text>
+            </View>
+          </Animated.View>
+        )}
+
+        {/* Countdown (not completed) */}
+        {!completed && (
+          <View style={styles.windowRow}>
+            <Text style={styles.windowLabel}>TODAY'S WINDOW CLOSES IN</Text>
+            <Text style={styles.windowTimer}>
+              {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </>
   );
@@ -641,47 +718,107 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.mutedForeground,
       letterSpacing: 3,
     },
-    headerRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "flex-start",
+
+    // ── Greeting ──
+    greetingSection: {
       paddingHorizontal: 20,
-      marginBottom: 20,
+      marginBottom: 24,
     },
-    headerLabel: {
+    greetingEyebrow: {
       fontFamily: "Inter_700Bold",
-      fontSize: 9,
-      color: colors.primary,
+      fontSize: 10,
+      color: colors.mutedForeground,
       letterSpacing: 4,
       marginBottom: 4,
     },
-    headerTitle: {
+    greetingName: {
       fontFamily: "Inter_700Bold",
-      fontSize: 22,
+      fontSize: 34,
       color: colors.foreground,
-      letterSpacing: 3,
+      letterSpacing: 2,
+      marginBottom: 8,
     },
-    streakBadge: {
+    greetingDayRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginBottom: 14,
+    },
+    greetingDay: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 13,
+      color: "#fb923c",
+      letterSpacing: 2,
+    },
+    greetingXpChip: {
       flexDirection: "row",
       alignItems: "center",
       gap: 4,
-      backgroundColor: "rgba(251,146,60,0.1)",
+      backgroundColor: "rgba(0,230,71,0.1)",
       borderWidth: 1,
-      borderColor: "rgba(249,115,22,0.4)",
-      borderRadius: colors.radius,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
+      borderColor: "rgba(0,230,71,0.25)",
+      borderRadius: 20,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
     },
-    streakNum: {
+    greetingXpText: {
       fontFamily: "Inter_700Bold",
-      fontSize: 16,
-      color: "#fb923c",
+      fontSize: 10,
+      color: colors.primary,
+      letterSpacing: 1,
     },
+    greetingTagline: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 13,
+      color: colors.primary,
+      letterSpacing: 4,
+    },
+
+    // ── Level bar ──
+    levelBarWrap: {
+      marginHorizontal: 20,
+      marginBottom: 20,
+    },
+    levelBarRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginBottom: 6,
+    },
+    levelBarLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 10,
+      color: colors.primary,
+      letterSpacing: 2,
+      opacity: 0.85,
+    },
+    levelBarXp: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 10,
+      color: colors.mutedForeground,
+      letterSpacing: 1,
+    },
+    levelBarTrack: {
+      height: 4,
+      backgroundColor: "rgba(255,255,255,0.06)",
+      borderRadius: 2,
+      overflow: "hidden",
+    },
+    levelBarFill: {
+      height: "100%",
+      backgroundColor: colors.primary,
+      borderRadius: 2,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.7,
+      shadowRadius: 6,
+    },
+
+    // ── Status banners ──
     riskBanner: {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      marginHorizontal: 16,
+      marginHorizontal: 20,
       marginBottom: 12,
       backgroundColor: "rgba(239,68,68,0.08)",
       borderWidth: 1,
@@ -713,11 +850,8 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       borderRadius: 8,
       paddingVertical: 5,
       paddingHorizontal: 8,
-      flexShrink: 0,
     },
-    shieldBtnPressed: {
-      backgroundColor: "rgba(0,230,71,0.22)",
-    },
+    shieldBtnPressed: { backgroundColor: "rgba(0,230,71,0.22)" },
     shieldBtnText: {
       fontFamily: "Inter_700Bold",
       fontSize: 9,
@@ -728,7 +862,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      marginHorizontal: 16,
+      marginHorizontal: 20,
       marginBottom: 12,
       backgroundColor: "rgba(0,230,71,0.06)",
       borderWidth: 1,
@@ -745,224 +879,345 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       flex: 1,
     },
     comebackCard: {
-      marginHorizontal: 16,
-      marginBottom: 16,
+      marginHorizontal: 20,
+      marginBottom: 12,
       backgroundColor: "rgba(251,146,60,0.05)",
       borderWidth: 1,
       borderColor: "rgba(249,115,22,0.3)",
       borderRadius: colors.radius,
-      padding: 16,
-      gap: 12,
+      padding: 14,
     },
-    comebackHeaderRow: {
+    comebackRow: {
       flexDirection: "row",
       alignItems: "flex-start",
-      gap: 12,
-    },
-    comebackIconWrap: {
-      width: 36,
-      height: 36,
-      borderRadius: 12,
-      backgroundColor: "rgba(251,146,60,0.1)",
-      borderWidth: 1,
-      borderColor: "rgba(249,115,22,0.3)",
-      alignItems: "center",
-      justifyContent: "center",
+      gap: 10,
     },
     comebackTitle: {
       fontFamily: "Inter_700Bold",
-      fontSize: 12,
+      fontSize: 11,
       color: "#fb923c",
       letterSpacing: 2,
-      marginBottom: 4,
+      marginBottom: 3,
     },
     comebackBody: {
       fontFamily: "Inter_400Regular",
       fontSize: 12,
       color: colors.mutedForeground,
-      lineHeight: 18,
+      lineHeight: 17,
     },
     comebackBest: {
       fontFamily: "Inter_700Bold",
       color: "#fb923c",
     },
-    comebackFooter: {
-      fontFamily: "Inter_700Bold",
-      fontSize: 9,
-      color: "rgba(251,146,60,0.6)",
-      letterSpacing: 1,
-      borderTopWidth: 1,
-      borderTopColor: "rgba(249,115,22,0.1)",
-      paddingTop: 12,
-    },
     reminderBanner: {
-      marginHorizontal: 16,
+      marginHorizontal: 20,
       marginBottom: 16,
       backgroundColor: "rgba(0,230,71,0.06)",
       borderWidth: 1,
       borderColor: "rgba(0,230,71,0.3)",
       borderRadius: colors.radius,
-      padding: 16,
-      gap: 10,
+      padding: 14,
+      gap: 8,
     },
-    reminderBannerHeader: {
+    reminderRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
     },
-    reminderBannerTitle: {
+    reminderTitle: {
       fontFamily: "Inter_700Bold",
       fontSize: 10,
       color: colors.foreground,
       letterSpacing: 2,
       flex: 1,
     },
-    reminderDismissBtn: {
-      padding: 2,
-    },
-    reminderBannerBody: {
+    reminderBody: {
       fontFamily: "Inter_400Regular",
       fontSize: 12,
       color: colors.mutedForeground,
-      lineHeight: 18,
+      lineHeight: 17,
     },
-    reminderEnableBtn: {
+    reminderBtn: {
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.primary,
       borderRadius: colors.radius,
-      paddingVertical: 12,
+      paddingVertical: 11,
     },
-    reminderEnableBtnPressed: {
-      opacity: 0.85,
-      transform: [{ scale: 0.98 }],
-    },
-    reminderEnableBtnDisabled: {
-      opacity: 0.6,
-    },
-    reminderEnableBtnText: {
+    reminderBtnText: {
       fontFamily: "Inter_700Bold",
       fontSize: 11,
       color: "#000000",
       letterSpacing: 2,
     },
-    missionCard: {
-      marginHorizontal: 16,
-      marginBottom: 16,
+
+    // ── Hero mission card ──
+    heroCard: {
+      marginHorizontal: 20,
+      marginBottom: 20,
+      backgroundColor: colors.card,
       borderWidth: 1,
-      borderRadius: colors.radius,
-      padding: 20,
+      borderRadius: 20,
+      padding: 22,
+      overflow: "hidden",
+      position: "relative",
     },
-    missionCardHeader: {
+    heroGlowAccent: {
+      position: "absolute",
+      top: -30,
+      right: -30,
+      width: 100,
+      height: 100,
+      borderRadius: 50,
+      opacity: 0.07,
+    },
+    heroCardTopRow: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
-      marginBottom: 14,
+      marginBottom: 16,
     },
-    categoryBadge: {
+    heroCardEyebrow: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.mutedForeground,
+      letterSpacing: 4,
+    },
+    catBadge: {
       borderWidth: 1,
       borderRadius: 4,
       paddingHorizontal: 8,
       paddingVertical: 3,
     },
-    categoryText: {
+    catBadgeText: {
       fontFamily: "Inter_700Bold",
       fontSize: 9,
       letterSpacing: 2,
     },
-    xpBadge: {
+    heroMissionTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 26,
+      color: colors.foreground,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+      marginBottom: 12,
+      lineHeight: 32,
+    },
+    heroMissionDesc: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 14,
+      color: colors.mutedForeground,
+      lineHeight: 21,
+      marginBottom: 18,
+    },
+    heroXpRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 3,
+      gap: 6,
+      marginBottom: 20,
     },
-    xpText: {
+    heroXpChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      borderWidth: 1,
+      borderRadius: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+    },
+    heroXpText: {
       fontFamily: "Inter_700Bold",
       fontSize: 11,
       letterSpacing: 1,
     },
-    missionTitle: {
-      fontFamily: "Inter_700Bold",
-      fontSize: 20,
-      color: colors.foreground,
-      letterSpacing: 1,
-      marginBottom: 10,
-      textTransform: "uppercase",
-    },
-    missionBriefing: {
-      fontFamily: "Inter_400Regular",
-      fontSize: 13,
-      color: colors.mutedForeground,
-      lineHeight: 20,
-    },
-    missionDescription: {
-      fontFamily: "Inter_400Regular",
-      fontSize: 13,
-      color: colors.mutedForeground,
-      lineHeight: 20,
-    },
-    completedBadge: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      marginTop: 14,
-      paddingTop: 14,
-      borderTopWidth: 1,
-      borderTopColor: "rgba(0,230,71,0.2)",
-    },
-    completedText: {
-      fontFamily: "Inter_700Bold",
-      fontSize: 10,
-      letterSpacing: 3,
-    },
-    acceptBtn: {
+    beginBtn: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       gap: 10,
-      marginHorizontal: 16,
-      marginBottom: 24,
       backgroundColor: colors.primary,
-      borderRadius: colors.radius,
-      paddingVertical: 16,
+      borderRadius: 14,
+      paddingVertical: 18,
     },
-    acceptBtnPressed: {
+    beginBtnPressed: {
       opacity: 0.85,
       transform: [{ scale: 0.98 }],
     },
-    acceptBtnDisabled: {
+    beginBtnDisabled: {
       opacity: 0.6,
     },
-    acceptBtnText: {
+    beginBtnText: {
       fontFamily: "Inter_700Bold",
-      fontSize: 13,
+      fontSize: 14,
       color: "#000000",
       letterSpacing: 3,
     },
-    xpEarnedBanner: {
-      flexDirection: "row",
+
+    // ── Mission complete card ──
+    completeCard: {
+      marginHorizontal: 20,
+      marginBottom: 20,
+    },
+    completeGlowBorder: {
+      borderWidth: 1,
+      borderRadius: 20,
+      backgroundColor: "rgba(0,230,71,0.05)",
+      padding: 28,
+      alignItems: "center",
+      gap: 10,
+    },
+    completeCheckCircle: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      backgroundColor: colors.primary,
       alignItems: "center",
       justifyContent: "center",
-      gap: 8,
-      marginHorizontal: 16,
-      marginBottom: 28,
-      backgroundColor: "rgba(0,230,71,0.08)",
-      borderWidth: 1,
-      borderColor: "rgba(0,230,71,0.3)",
-      borderRadius: colors.radius,
-      paddingVertical: 12,
+      marginBottom: 4,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.5,
+      shadowRadius: 20,
     },
-    xpEarnedText: {
+    completeHeadline: {
       fontFamily: "Inter_700Bold",
-      fontSize: 13,
+      fontSize: 22,
+      color: colors.foreground,
+      letterSpacing: 3,
+      textAlign: "center",
+    },
+    completeObjectives: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 12,
+      color: colors.mutedForeground,
+      letterSpacing: 2,
+      textAlign: "center",
+    },
+    completeRewardsRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 20,
+      marginTop: 4,
+    },
+    completeReward: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
+    completeRewardText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 14,
+      color: colors.primary,
+      letterSpacing: 2,
+    },
+    completeTaglineWrap: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      marginTop: 4,
+      width: "100%",
+    },
+    completeTaglineLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: "rgba(0,230,71,0.2)",
+    },
+    completeTagline: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      color: colors.primary,
+      letterSpacing: 4,
+    },
+
+    // ── Progress bar ──
+    progressSection: {
+      marginHorizontal: 20,
+      marginBottom: 24,
+    },
+    progressLabelRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 8,
+    },
+    progressLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.mutedForeground,
       letterSpacing: 3,
     },
-    tomorrowSection: {
-      marginHorizontal: 16,
+    progressPct: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      letterSpacing: 1,
     },
-    tomorrowHeader: {
+    progressTrack: {
+      height: 6,
+      backgroundColor: "rgba(255,255,255,0.06)",
+      borderRadius: 3,
+      overflow: "hidden",
+    },
+    progressFill: {
+      height: "100%",
+      backgroundColor: colors.primary,
+      borderRadius: 3,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.8,
+      shadowRadius: 6,
+    },
+
+    // ── Identity section ──
+    identitySection: {
+      marginHorizontal: 20,
+      marginBottom: 28,
+    },
+    identityEyebrow: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.mutedForeground,
+      letterSpacing: 4,
+      marginBottom: 12,
+    },
+    identityCard: {
+      flexDirection: "row",
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 14,
+      paddingVertical: 16,
+      paddingHorizontal: 8,
+    },
+    identityItem: {
+      flex: 1,
+      alignItems: "center",
+      gap: 4,
+    },
+    identityDivider: {
+      width: 1,
+      backgroundColor: colors.border,
+      marginVertical: 4,
+    },
+    identityLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 8,
+      color: colors.mutedForeground,
+      letterSpacing: 2,
+    },
+    identityValue: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 13,
+      color: colors.foreground,
+      letterSpacing: 1,
+      textAlign: "center",
+    },
+
+    // ── Tomorrow directive ──
+    tomorrowSection: {
+      paddingHorizontal: 20,
       marginBottom: 14,
     },
-    tomorrowLabel: {
+    tomorrowEyebrow: {
       fontFamily: "Inter_700Bold",
       fontSize: 9,
       color: colors.mutedForeground,
@@ -976,14 +1231,11 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       letterSpacing: 3,
     },
     directiveCard: {
+      marginHorizontal: 20,
       borderWidth: 1,
-      borderRadius: colors.radius,
+      borderRadius: 16,
       padding: 20,
       marginBottom: 10,
-      position: "relative",
-      overflow: "hidden",
-    },
-    directiveCardInner: {
       gap: 12,
     },
     directiveTopRow: {
@@ -997,7 +1249,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       letterSpacing: 2,
       textTransform: "uppercase",
     },
-    directiveClassified: {
+    classifiedRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 10,
@@ -1011,87 +1263,42 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontSize: 8,
       letterSpacing: 2,
     },
-    directiveGlow: {
-      position: "absolute",
-      top: -20,
-      right: -20,
-      width: 80,
-      height: 80,
-      borderRadius: 40,
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0.2,
-      shadowRadius: 30,
-    },
-    midnightRow: {
+    countdownRow: {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      marginBottom: 20,
+      paddingHorizontal: 20,
+      marginBottom: 10,
     },
-    midnightText: {
+    countdownText: {
       fontFamily: "Inter_700Bold",
       fontSize: 9,
       color: colors.mutedForeground,
       letterSpacing: 2,
     },
-    countdownSection: {
-      paddingHorizontal: 20,
-      paddingTop: 8,
+
+    // ── Window countdown (pre-completion) ──
+    windowRow: {
       alignItems: "center",
+      paddingHorizontal: 20,
+      paddingTop: 4,
+      gap: 6,
     },
-    countdownLabel: {
+    windowLabel: {
       fontFamily: "Inter_700Bold",
       fontSize: 9,
       color: colors.mutedForeground,
       letterSpacing: 3,
-      marginBottom: 8,
     },
-    countdownTimer: {
+    windowTimer: {
       fontFamily: "Inter_700Bold",
-      fontSize: 36,
+      fontSize: 32,
       color: colors.foreground,
       letterSpacing: 4,
-      opacity: 0.35,
+      opacity: 0.2,
     },
-    lvlProgressWrap: {
-      marginHorizontal: 16,
-      marginBottom: 16,
-      marginTop: -4,
-    },
-    lvlProgressTopRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 7,
-    },
-    lvlProgressRank: {
-      fontFamily: "Inter_700Bold",
-      fontSize: 10,
-      color: colors.primary,
-      letterSpacing: 2,
-      opacity: 0.85,
-    },
-    lvlProgressXp: {
-      fontFamily: "Inter_500Medium",
-      fontSize: 10,
-      color: colors.mutedForeground,
-      letterSpacing: 1,
-    },
-    lvlProgressTrack: {
-      height: 4,
-      backgroundColor: "rgba(255,255,255,0.06)",
-      borderRadius: 2,
-      overflow: "hidden",
-    },
-    lvlProgressFill: {
-      height: "100%",
-      backgroundColor: colors.primary,
-      borderRadius: 2,
-      shadowColor: colors.primary,
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0.6,
-      shadowRadius: 4,
-    },
+
+    // ── Level-up overlay ──
     levelUpOverlay: {
       position: "absolute",
       top: 0,

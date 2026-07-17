@@ -186,7 +186,7 @@ export default function ProfileScreen() {
                 { icon: "shield", value: profile.completedChallenges, label: "Challenges Won", color: "#60a5fa" },
                 { icon: "activity", value: profile.totalWorkoutsLogged, label: "Workouts", color: "#34d399" },
                 { icon: "coffee", value: profile.totalMealsLogged, label: "Meals", color: "#facc15" },
-                { icon: "flame" as any, value: profile.longestStreak, label: "Longest Streak", color: "#fb923c" },
+                { icon: "trending-up", value: profile.longestStreak, label: "Longest Streak", color: "#fb923c" },
                 { icon: "trending-up", value: profile.streak, label: "Current Streak", color: "#fb923c" },
                 { icon: "award", value: profile.disciplineScore, label: "Discipline Score", color: "#facc15" },
               ].map((stat, i) => (

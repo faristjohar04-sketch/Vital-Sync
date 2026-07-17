@@ -1,0 +1,218 @@
+Redesign the Vital Sync mobile app home screen so it does not feel like a generic fitness dashboard.
+
+The experience should feel like the user is starting a new mission every time they open the app.
+
+Main goal:
+Make the home screen feel focused, motivating, immersive, and identity-driven. The user should instantly know what to do next without seeing too many cards, charts, or statistics.
+
+Design direction:
+
+* Mobile-first
+* Premium dark interface
+* Clean, modern, minimal layout
+* Strong visual hierarchy
+* Gamified without looking childish
+* Smooth animations
+* Subtle gradients and glow effects
+* Rounded cards
+* Bold typography
+* High contrast
+* Spacious layout
+* Avoid clutter
+* Avoid a traditional dashboard appearance
+
+Home screen structure:
+
+1. Top greeting section
+
+Display:
+
+Good Morning, Faris
+
+DAY 48
+
+KEEP THE PROMISE.
+
+Use the user’s real name dynamically.
+
+Show the current day or streak underneath the greeting.
+
+Make “KEEP THE PROMISE.” the main identity statement.
+
+2. Main mission card
+
+Create one large hero card called:
+
+TODAY’S MISSION
+
+Inside the card, show:
+
+* Workout
+* Nutrition
+* Hydration
+* Recovery
+
+Include the user’s progress, such as:
+
+0 of 4 objectives completed
+
+Add one large primary button:
+
+START MISSION
+
+When the user has already started, change it to:
+
+CONTINUE MISSION
+
+This must be the main action on the screen.
+
+3. Mission progress
+
+Add a clean progress bar showing the percentage of today’s mission completed.
+
+Example:
+
+MISSION PROGRESS
+
+50%
+
+The progress bar should animate when objectives are completed.
+
+4. Identity section
+
+Add a compact section called:
+
+WHO YOU’RE BECOMING
+
+Show:
+
+Identity: Athlete
+
+Level: 12
+
+Current Streak: 48 Days
+
+XP: 2,450
+
+This section should reinforce personal transformation instead of only showing fitness data.
+
+5. Daily objectives
+
+After the user presses Start Mission, expand the mission card and reveal:
+
+* Complete workout
+* Hit nutrition target
+* Reach hydration goal
+* Complete recovery habit
+
+Each objective should have:
+
+* Icon
+* Objective title
+* Short description
+* Completion checkbox
+* XP reward
+
+Example:
+
+Complete Workout
+Finish today’s training session
++80 XP
+
+6. Mission completion screen
+
+When all objectives are completed, show a full-screen completion state:
+
+MISSION COMPLETE
+
+4 OF 4 OBJECTIVES COMPLETED
+
++240 XP
+
+STREAK +1
+
+PROMISE KEPT.
+
+Add a subtle celebration animation, but keep it premium and not childish.
+
+Include one button:
+
+VIEW PROGRESS
+
+7. Bottom navigation
+
+Use four navigation items only:
+
+* Today
+* Progress
+* Coaches
+* Profile
+
+Keep the navigation minimal.
+
+8. Remove unnecessary clutter
+
+Do not place calories, charts, steps, macros, sleep scores, and multiple widgets directly on the first screen.
+
+Those details should exist inside separate sections.
+
+The home screen should focus only on:
+
+* Today’s mission
+* Progress
+* Streak
+* Identity
+* Next action
+
+9. Visual styling
+
+Use the existing Vital Sync brand colors.
+
+The design should feel:
+
+* Futuristic
+* Disciplined
+* Premium
+* Motivating
+* Athletic
+* Focused
+
+Use subtle purple gradients if they match the existing brand identity.
+
+Do not redesign the entire app into black and white if the current Vital Sync interface uses purple.
+
+10. Responsive behavior
+
+Make sure the design works properly on:
+
+* iPhone
+* Android phones
+* Small mobile screens
+* Larger mobile screens
+
+Avoid horizontal scrolling.
+
+Keep buttons easy to tap.
+
+11. Functional requirements
+
+* Pull the user’s name dynamically
+* Display current streak
+* Display XP and level
+* Allow users to start or continue a mission
+* Allow objectives to be marked complete
+* Update mission progress automatically
+* Trigger the mission complete state at 100%
+* Save progress so it remains after refreshing or reopening the app
+
+The final result should make Vital Sync feel less like a fitness tracker and more like a daily personal mission system.
+
+The user should open the app and immediately feel:
+
+Today is a new opportunity.
+
+There is one clear mission.
+
+Complete it.
+
+Keep the promise.
