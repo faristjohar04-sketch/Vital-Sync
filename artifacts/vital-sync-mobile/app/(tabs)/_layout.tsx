@@ -4,12 +4,15 @@ import { Redirect, Tabs } from "expo-router";
 import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Platform, StyleSheet, View, useColorScheme } from "react-native";
 import { useAuth } from "@clerk/expo";
 import { setAuthTokenGetter } from "@workspace/api-client-react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { useColors } from "@/hooks/useColors";
+
+const ONBOARDING_KEY = "vs_onboarding_v1";
 
 function NativeTabLayout() {
   return (
@@ -142,13 +145,25 @@ function ClassicTabLayout() {
 
 export default function TabLayout() {
   const { isSignedIn, isLoaded, getToken } = useAuth();
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
   useEffect(() => {
     setAuthTokenGetter(() => getToken());
   }, [getToken]);
 
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
+    AsyncStorage.getItem(ONBOARDING_KEY).then((val) => {
+      setNeedsOnboarding(!val);
+      setOnboardingChecked(true);
+    });
+  }, [isLoaded, isSignedIn]);
+
   if (!isLoaded) return null;
   if (!isSignedIn) return <Redirect href="/(auth)/sign-in" />;
+  if (!onboardingChecked) return null;
+  if (needsOnboarding) return <Redirect href="/onboarding" />;
 
   if (isLiquidGlassAvailable()) {
     return <NativeTabLayout />;

@@ -1,0 +1,626 @@
+Redesign and build the Vital Sync mobile onboarding experience as a fitness-specific assessment called:
+
+VITAL SYNC PERFORMANCE ASSESSMENT
+
+The onboarding must not feel like a generic signup form, calorie calculator, or copy of Astra.
+
+Astra is identity-driven.
+
+Vital Sync must be performance-driven.
+
+The purpose is to understand how the user currently trains, eats, moves, sleeps, and recovers, then generate a personalized fitness system based on the one area that will create the biggest improvement.
+
+Main experience
+
+The onboarding should feel like the user is completing a professional body and lifestyle assessment.
+
+It should feel:
+
+* Fast
+* Premium
+* Personal
+* Fitness-focused
+* Data-informed
+* Motivating
+* Different from standard fitness onboarding
+* Gamified without feeling childish
+
+Target completion time:
+
+60–90 seconds.
+
+Use one question per screen.
+
+Show a smooth progress indicator throughout.
+
+Use large selection cards, clear icons, short text, and minimal typing.
+
+Opening screen
+
+Display:
+
+LET’S BUILD YOUR BODY PROFILE.
+
+Your training, nutrition, movement, and recovery all work together.
+
+Answer honestly so Vital Sync can build the right system for you.
+
+Button:
+
+BEGIN ASSESSMENT
+
+Under the button, display:
+
+Takes about 60 seconds.
+
+Section 1 — Primary objective
+
+Question:
+
+WHAT ARE YOU TRAINING FOR?
+
+Allow one answer:
+
+* Lose body fat
+* Build muscle
+* Increase strength
+* Improve athletic performance
+* Improve general health
+* Increase daily energy
+* Build fitness consistency
+
+Save the answer as:
+
+primaryGoal
+
+Section 2 — Experience level
+
+Question:
+
+WHERE ARE YOU STARTING FROM?
+
+Options:
+
+* Complete beginner
+* Beginner
+* Intermediate
+* Advanced
+* Competitive athlete
+
+Save as:
+
+experienceLevel
+
+Section 3 — Realistic training capacity
+
+Question:
+
+HOW MANY DAYS CAN YOU REALISTICALLY TRAIN EACH WEEK?
+
+Options:
+
+* 2 days
+* 3 days
+* 4 days
+* 5 days
+* 6 days
+* Every day
+
+Use the word “realistically” prominently.
+
+Save as:
+
+trainingDays
+
+Section 4 — Available training time
+
+Question:
+
+HOW MUCH TIME CAN YOU GIVE EACH SESSION?
+
+Options:
+
+* 15 minutes
+* 30 minutes
+* 45 minutes
+* 60 minutes
+* More than 60 minutes
+
+Save as:
+
+sessionDuration
+
+Section 5 — Preferred training style
+
+Question:
+
+WHICH TYPE OF TRAINING WOULD YOU ACTUALLY ENJOY?
+
+Allow up to two choices:
+
+* Strength training
+* Bodybuilding
+* Boxing
+* Running
+* HIIT
+* Calisthenics
+* Cycling
+* Swimming
+* Walking
+* Team sports
+* Home workouts
+
+Save as:
+
+preferredTrainingStyles
+
+Do not ask only what is “best.”
+
+The purpose is to identify what the user is most likely to continue doing.
+
+Section 6 — Training obstacles
+
+Question:
+
+WHAT USUALLY STOPS YOUR TRAINING PROGRESS?
+
+Allow up to three choices:
+
+* I lose motivation
+* I change programs too often
+* I do not know what to do
+* I lack time
+* I skip difficult sessions
+* I train inconsistently
+* I get bored
+* I feel too tired
+* I struggle with pain or soreness
+* I have limited equipment
+
+Save as:
+
+trainingBarriers
+
+Section 7 — Daily movement
+
+Question:
+
+HOW ACTIVE IS YOUR NORMAL DAY?
+
+Options:
+
+* Mostly sitting
+* Some walking
+* Moderately active
+* Very active
+* Physically demanding work
+
+Save as:
+
+dailyActivityLevel
+
+Then ask:
+
+HOW MANY STEPS DO YOU USUALLY GET?
+
+Options:
+
+* Under 3,000
+* 3,000–5,000
+* 5,000–8,000
+* 8,000–10,000
+* More than 10,000
+* I do not know
+
+Save as:
+
+dailySteps
+
+Section 8 — Nutrition pattern
+
+Question:
+
+WHICH NUTRITION PROBLEMS SOUND MOST LIKE YOU?
+
+Allow up to three choices:
+
+* I skip meals
+* I snack too often
+* I eat out regularly
+* I struggle with portion control
+* I overeat at night
+* I drink too many calories
+* I do not eat enough protein
+* I follow plans for only a few days
+* I do not know what to eat
+* My eating changes on weekends
+
+Save as:
+
+nutritionBarriers
+
+Then ask:
+
+HOW CONSISTENT IS YOUR NUTRITION RIGHT NOW?
+
+Use a slider from 1 to 10.
+
+Labels:
+
+1 = No structure
+
+10 = Very consistent
+
+Save as:
+
+nutritionConsistency
+
+Section 9 — Recovery scan
+
+Question:
+
+WHAT IS HOLDING BACK YOUR RECOVERY?
+
+Allow up to three choices:
+
+* Poor sleep
+* High stress
+* Inconsistent bedtime
+* Too much screen time at night
+* Poor hydration
+* Frequent soreness
+* No rest days
+* Training too hard
+* Low energy
+* Busy schedule
+
+Save as:
+
+recoveryBarriers
+
+Then ask:
+
+HOW MANY HOURS DO YOU USUALLY SLEEP?
+
+Options:
+
+* Under 5
+* 5–6
+* 6–7
+* 7–8
+* More than 8
+
+Save as:
+
+sleepHours
+
+Then ask:
+
+HOW WOULD YOU RATE YOUR DAILY ENERGY?
+
+Use a slider from 1 to 10.
+
+Save as:
+
+energyLevel
+
+Section 10 — The core focus decision
+
+This is the defining feature of the onboarding.
+
+Question:
+
+WHICH AREA WOULD CREATE THE BIGGEST CHANGE FOR YOU RIGHT NOW?
+
+The user must select only one:
+
+* Training
+* Nutrition
+* Recovery
+* Hydration
+* Daily movement
+* Consistency
+
+Display this explanation:
+
+You can improve everything over time.
+
+For now, Vital Sync will focus your system around the one area most likely to move you forward.
+
+Save as:
+
+coreFocus
+
+Section 11 — Intelligent recommendation
+
+Before confirming the user’s choice, compare it with the earlier answers.
+
+If the system detects a bigger bottleneck, show:
+
+YOUR ANSWERS POINT TO A DIFFERENT BOTTLENECK.
+
+Example:
+
+You selected Training.
+
+However, your low sleep, energy, and recovery scores suggest that Recovery may be limiting your progress more.
+
+Display two options:
+
+KEEP MY CHOICE
+
+USE VITAL SYNC’S RECOMMENDATION
+
+The recommendation logic should evaluate:
+
+* Low sleep plus low energy → Recovery
+* Low activity and low steps → Daily movement
+* High nutrition barriers and low nutrition consistency → Nutrition
+* Low training days or major training barriers → Training
+* Repeated motivation and inconsistency barriers → Consistency
+* Low water-related responses → Hydration
+
+Save:
+
+selectedCoreFocus
+
+recommendedCoreFocus
+
+recommendationAccepted
+
+This feature should make the onboarding feel intelligent rather than cosmetic.
+
+Section 12 — Fitness profile result
+
+Generate a personalized fitness profile.
+
+Possible profile names:
+
+* Strength Builder
+* Fat Loss Builder
+* Performance Athlete
+* Consistency Builder
+* Recovery Optimizer
+* Movement Starter
+* Nutrition Rebuilder
+* Balanced Athlete
+* Fitness Beginner
+* High-Performance Builder
+
+The result should be based on:
+
+* Primary goal
+* Experience
+* Preferred training style
+* Training capacity
+* Main barriers
+* Recovery
+* Nutrition
+* Core focus
+
+Display:
+
+YOUR VITAL SYNC PROFILE
+
+Example:
+
+PERFORMANCE ATHLETE
+
+Primary Goal:
+Improve athletic performance
+
+Core Focus:
+Recovery
+
+Training Capacity:
+4 days per week
+
+Main Bottleneck:
+Poor sleep consistency
+
+Recommended Starting Point:
+Build a repeatable recovery routine before increasing training volume.
+
+Section 13 — Generate the starting system
+
+Create a personalized starting plan with four sections:
+
+TODAY’S TRAINING
+
+TODAY’S NUTRITION TARGET
+
+TODAY’S RECOVERY ACTION
+
+TODAY’S MOVEMENT GOAL
+
+Example:
+
+Training:
+30-minute full-body strength session
+
+Nutrition:
+Include a quality protein source in three meals
+
+Recovery:
+Stop screen use 30 minutes before bed
+
+Movement:
+Reach 7,000 steps
+
+The plan must adapt to the answers.
+
+Do not generate unrealistic or extreme targets.
+
+Section 14 — The first-week protocol
+
+Instead of sending the user directly to a dashboard, generate:
+
+YOUR 7-DAY SYNC PROTOCOL
+
+The first week should be intentionally simple.
+
+Display:
+
+Week 1 is not about doing everything.
+
+It is about proving what you can repeat.
+
+Create one main daily action tied to the core focus, plus three supporting actions.
+
+Example for Recovery:
+
+Main Action:
+Follow the same bedtime window for seven days
+
+Supporting Actions:
+
+* Complete planned training
+* Reach hydration target
+* Walk after one meal
+
+Section 15 — Final activation screen
+
+Display:
+
+YOUR SYSTEM IS READY.
+
+Profile:
+Recovery Optimizer
+
+Core Focus:
+Recovery
+
+First Protocol:
+7 days
+
+Then show:
+
+The goal is not to do everything at once.
+
+The goal is to improve the right thing first.
+
+Button:
+
+START DAY 1
+
+Home-screen connection
+
+After onboarding, take the user directly to the redesigned Vital Sync home screen.
+
+The home screen must display:
+
+* Current fitness profile
+* Core focus
+* Today’s main action
+* Supporting actions
+* Mission progress
+* Streak
+* Weekly protocol progress
+* Continue Mission button
+
+Do not show a cluttered dashboard immediately.
+
+Personalization logic
+
+Create a rules-based personalization engine.
+
+Examples:
+
+If goal is fat loss and daily movement is low:
+
+* Prioritize steps and sustainable nutrition
+* Do not prescribe excessive cardio
+
+If goal is muscle gain and training frequency is low:
+
+* Recommend simple full-body training
+* Focus on consistency before volume
+
+If recovery is poor:
+
+* Reduce training intensity
+* Prioritize sleep, hydration, and rest habits
+
+If user is a beginner:
+
+* Use fewer objectives
+* Avoid advanced terminology
+* Keep workouts simple
+
+If user is advanced:
+
+* Allow more detailed programming and performance metrics
+
+If consistency is the core problem:
+
+* Reduce the plan to the smallest repeatable actions
+* Focus on completion and streaks
+
+Design direction
+
+Use the existing Vital Sync visual identity.
+
+The interface should feel:
+
+* Athletic
+* Premium
+* Futuristic
+* Focused
+* Personal
+* Clean
+* Mobile-first
+
+Use:
+
+* Deep dark or purple backgrounds
+* Subtle gradients
+* Rounded cards
+* Strong typography
+* Smooth transitions
+* Progress animations
+* Minimal text per screen
+* Clear touch targets
+* High contrast
+* Premium icons
+
+Avoid:
+
+* Generic survey layouts
+* Long paragraphs
+* Too many inputs on one screen
+* Medical-looking forms
+* Childish gamification
+* Overcrowded dashboards
+* Copying Astra’s identity language
+
+Technical requirements
+
+* Build for mobile first
+* Support iPhone and Android screen sizes
+* Prevent horizontal scrolling
+* Save every answer
+* Allow users to go back without losing progress
+* Persist onboarding progress after refresh
+* Allow users to resume incomplete onboarding
+* Store the generated fitness profile
+* Store the first-week protocol
+* Store the selected core focus
+* Connect onboarding data to the home screen
+* Use reusable components
+* Add loading states while generating recommendations
+* Add a final review screen before activation
+* Include editable profile settings later
+
+Final product distinction
+
+Astra should feel like:
+
+Who are you becoming?
+
+Vital Sync should feel like:
+
+What is limiting your fitness right now, and what should you improve first?
+
+The onboarding should not simply collect user information.
+
+It should diagnose the user’s current fitness system, identify the main bottleneck, and turn the answers into a realistic starting protocol.

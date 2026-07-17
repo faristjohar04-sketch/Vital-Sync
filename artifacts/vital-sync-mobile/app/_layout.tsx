@@ -42,21 +42,6 @@ SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
-function RootLayoutNav() {
-  return (
-    <Stack screenOptions={{ headerBackTitle: "Back" }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-      <Stack.Screen name="profile" options={{ headerShown: false }} />
-      <Stack.Screen name="badges" options={{ headerShown: false }} />
-      <Stack.Screen name="squad" options={{ headerShown: false }} />
-      <Stack.Screen name="evidence" options={{ headerShown: false }} />
-      <Stack.Screen name="recovery" options={{ headerShown: false }} />
-      <Stack.Screen name="challenges" options={{ headerShown: false }} />
-    </Stack>
-  );
-}
-
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -91,7 +76,17 @@ export default function RootLayout() {
             <QueryClientProvider client={queryClient}>
               <GestureHandlerRootView>
                 <KeyboardProvider>
-                  <RootLayoutNav />
+                  <Stack screenOptions={{ headerBackTitle: "Back" }}>
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                    <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+                    <Stack.Screen name="profile" options={{ headerShown: false }} />
+                    <Stack.Screen name="badges" options={{ headerShown: false }} />
+                    <Stack.Screen name="squad" options={{ headerShown: false }} />
+                    <Stack.Screen name="evidence" options={{ headerShown: false }} />
+                    <Stack.Screen name="recovery" options={{ headerShown: false }} />
+                    <Stack.Screen name="challenges" options={{ headerShown: false }} />
+                  </Stack>
                 </KeyboardProvider>
               </GestureHandlerRootView>
             </QueryClientProvider>
