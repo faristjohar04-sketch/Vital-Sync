@@ -94,9 +94,11 @@ export function ProfilePage() {
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500 pb-24">
       <header className="mb-4 pt-4">
-        <h1 className="text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-          <Shield className="w-8 h-8 text-primary" /> Operative Profile
+        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.4em] mb-3">INTEL DOSSIER</p>
+        <h1 className="text-4xl md:text-5xl font-black uppercase tracking-tight text-white leading-none">
+          Operative Profile
         </h1>
+        <p className="text-[10px] text-primary uppercase tracking-[0.3em] font-black mt-3">IDENTITY · RANK · DISCIPLINE RECORD</p>
       </header>
 
       {profileLoading ? (
@@ -120,12 +122,12 @@ export function ProfilePage() {
                     <Award className="w-4 h-4" /> {profile.rank}{profile.rank !== identityName ? ` · ${identityName}` : ""}
                   </div>
                 </div>
-                <div className="bg-background/50 border border-border p-4 rounded-xl space-y-2 max-w-md mx-auto md:mx-0">
+                <div className="bg-background/50 border border-border p-4 rounded-2xl space-y-2 max-w-md mx-auto md:mx-0">
                   <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider">
                     <span className="text-muted-foreground">Level {profile.level}</span>
                     <span className="text-primary">{profile.xp} XP</span>
                   </div>
-                  <Progress value={profile.xpProgress} className="h-2 bg-secondary" indicatorClassName="bg-primary shadow-[0_0_10px_rgba(0,255,0,0.5)]" />
+                  <Progress value={profile.xpProgress} className="h-2 bg-white/[0.06]" indicatorClassName="bg-primary shadow-[0_0_12px_rgba(0,255,0,0.6)]" />
                   <div className="text-right text-[10px] text-muted-foreground uppercase tracking-widest">
                     {profile.xpToNextLevel > 0
                       ? `${profile.xpToNextLevel} XP → ${(() => { const keys=[1,2,3,4,5,6,7,8,9,10,20,50]; const next=keys.find(k=>k>profile.level); return next?(LEVEL_NAMES[next]??`Lv.${next}`):"Max"; })()}`
@@ -133,12 +135,12 @@ export function ProfilePage() {
                   </div>
                 </div>
                 {/* Identity progress */}
-                <div className="bg-background/50 border border-border p-4 rounded-xl space-y-2 max-w-md mx-auto md:mx-0">
+                <div className="bg-background/50 border border-border p-4 rounded-2xl space-y-2 max-w-md mx-auto md:mx-0">
                   <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider">
                     <span className="text-muted-foreground">Identity Progress</span>
                     <span className="text-primary">{profile.identityProgress}%</span>
                   </div>
-                  <Progress value={profile.identityProgress} className="h-2 bg-secondary" indicatorClassName="bg-primary/80 shadow-[0_0_8px_rgba(0,255,0,0.4)]" />
+                  <Progress value={profile.identityProgress} className="h-2 bg-white/[0.06]" indicatorClassName="bg-primary/80 shadow-[0_0_10px_rgba(0,255,0,0.45)]" />
                   {profile.nextIdentityName && (
                     <div className="text-right text-[10px] text-muted-foreground uppercase tracking-widest">
                       → {profile.nextIdentityName}
@@ -203,7 +205,7 @@ export function ProfilePage() {
 
           {/* LIFETIME STATS */}
           <div>
-            <h2 className="text-lg font-black uppercase tracking-tight mb-4 flex items-center gap-2">
+            <h2 className="text-xl font-black uppercase tracking-tight mb-4 flex items-center gap-2 text-white">
               <Trophy className="w-5 h-5 text-primary" /> Lifetime Statistics
             </h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -230,7 +232,7 @@ export function ProfilePage() {
           {/* BADGE CABINET */}
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-black uppercase tracking-tight flex items-center gap-2">
+              <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2 text-white">
                 <Star className="w-5 h-5 text-primary" /> Badge Cabinet
               </h2>
               <Link href="/badges" className="text-xs uppercase font-bold text-muted-foreground hover:text-primary transition-colors">

@@ -168,14 +168,15 @@ export function MealsPage() {
 
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6 animate-in fade-in duration-500 pb-24">
-      <header className="flex justify-between items-end mb-2 pt-4">
+      <header className="flex justify-between items-start mb-2 pt-4">
         <div>
-          <h1 className="text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-            <Utensils className="w-8 h-8 text-primary" /> Fuel Log
+          <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.4em] mb-2">NUTRITION TERMINAL</p>
+          <h1 className="text-4xl md:text-5xl font-black uppercase tracking-tight text-white leading-none">
+            Fuel Log
           </h1>
-          <p className="text-muted-foreground uppercase text-sm font-bold tracking-wider mt-2">Protein · Hydration · Alignment</p>
+          <p className="text-[10px] text-primary uppercase tracking-[0.3em] font-black mt-3">PROTEIN · HYDRATION · ALIGNMENT</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 mt-1">
           <Button
             variant="outline"
             size="sm"
@@ -265,13 +266,13 @@ export function MealsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Protein */}
         <div className="bg-card border border-card-border p-5 rounded-2xl">
-          <div className="flex justify-between items-center mb-3">
+          <div className="flex justify-between items-center mb-4">
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-primary" />
               <span className="text-sm font-black uppercase tracking-wider text-white">Protein</span>
             </div>
             <div className="text-right">
-              <span className={cn("font-black tabular-nums text-lg", proteinPct >= 100 ? "text-primary" : "text-white")}>
+              <span className={cn("font-black tabular-nums text-xl", proteinPct >= 100 ? "text-primary" : "text-white")}>
                 {Math.round(totalProtein)}g
               </span>
               <span className="text-muted-foreground text-xs"> / {proteinTarget}g</span>
@@ -279,8 +280,8 @@ export function MealsPage() {
           </div>
           <Progress
             value={proteinPct}
-            className="h-2.5 bg-secondary"
-            indicatorClassName={cn("transition-all", proteinPct >= 100 ? "bg-primary shadow-[0_0_10px_rgba(0,255,0,0.5)]" : "bg-primary/70")}
+            className="h-2 bg-white/[0.06]"
+            indicatorClassName={cn("transition-all", proteinPct >= 100 ? "bg-primary shadow-[0_0_14px_rgba(0,255,0,0.6)]" : "bg-primary/80 shadow-[0_0_8px_rgba(0,255,0,0.3)]")}
           />
           <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground mt-1.5">
             <span>{proteinPct}% complete</span>
@@ -291,13 +292,13 @@ export function MealsPage() {
 
         {/* Water */}
         <div className="bg-card border border-card-border p-5 rounded-2xl">
-          <div className="flex justify-between items-center mb-3">
+          <div className="flex justify-between items-center mb-4">
             <div className="flex items-center gap-2">
               <Droplets className="w-4 h-4 text-blue-400" />
               <span className="text-sm font-black uppercase tracking-wider text-white">Hydration</span>
             </div>
             <div className="text-right">
-              <span className={cn("font-black tabular-nums text-lg", (water?.percentage ?? 0) >= 100 ? "text-blue-400" : "text-white")}>
+              <span className={cn("font-black tabular-nums text-xl", (water?.percentage ?? 0) >= 100 ? "text-blue-400" : "text-white")}>
                 {water?.totalOz ?? 0}oz
               </span>
               <span className="text-muted-foreground text-xs"> / {water?.goalOz ?? 64}oz</span>
@@ -305,8 +306,8 @@ export function MealsPage() {
           </div>
           <Progress
             value={water?.percentage ?? 0}
-            className="h-2.5 bg-secondary"
-            indicatorClassName={cn("transition-all", (water?.percentage ?? 0) >= 100 ? "bg-blue-400 shadow-[0_0_10px_rgba(96,165,250,0.4)]" : "bg-blue-400/70")}
+            className="h-2 bg-white/[0.06]"
+            indicatorClassName={cn("transition-all", (water?.percentage ?? 0) >= 100 ? "bg-blue-400 shadow-[0_0_14px_rgba(96,165,250,0.5)]" : "bg-blue-400/70 shadow-[0_0_8px_rgba(96,165,250,0.2)]")}
           />
           <div className="flex gap-1.5 mt-3 flex-wrap">
             {WATER_QUICK_AMOUNTS.map(oz => (
@@ -314,7 +315,7 @@ export function MealsPage() {
                 key={oz}
                 onClick={() => handleWaterLog(oz)}
                 disabled={logWater.isPending}
-                className="text-[10px] font-bold uppercase tracking-wider border border-blue-400/30 text-blue-400 hover:bg-blue-400/10 rounded-lg px-2.5 py-1.5 transition-all"
+                className="text-[10px] font-bold uppercase tracking-wider border border-blue-400/30 text-blue-400 hover:bg-blue-400/10 rounded-xl px-3 py-2 transition-all"
               >
                 +{oz}oz
               </button>
@@ -348,7 +349,7 @@ export function MealsPage() {
                   onClick={() => handleQuickLog(preset)}
                   disabled={!!quickLoggingName}
                   className={cn(
-                    "flex flex-col items-start gap-1.5 p-3 rounded-xl border text-left transition-all duration-200",
+                    "flex flex-col items-start gap-2 p-3.5 rounded-2xl border text-left transition-all duration-200",
                     isLogging
                       ? "border-primary/60 bg-primary/10 scale-[0.98]"
                       : "border-card-border bg-card hover:border-primary/40 hover:bg-primary/5 active:scale-[0.97]"
@@ -382,7 +383,7 @@ export function MealsPage() {
             <Button
               onClick={() => handleCheckin(pendingCheckinMealId, true)}
               disabled={checkInMeal.isPending}
-              className="flex-1 h-11 bg-primary text-black font-bold uppercase tracking-wider hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,255,0,0.3)] transition-all"
+              className="flex-1 h-13 bg-primary text-black font-bold uppercase tracking-wider hover:bg-primary/90 hover:shadow-[0_0_20px_rgba(0,255,0,0.35)] transition-all"
             >
               Yes — Aligned
             </Button>
@@ -390,7 +391,7 @@ export function MealsPage() {
               onClick={() => handleCheckin(pendingCheckinMealId, false)}
               disabled={checkInMeal.isPending}
               variant="outline"
-              className="flex-1 h-11 border-amber-500/40 text-amber-400 font-bold uppercase tracking-wider hover:bg-amber-500/10 transition-all"
+              className="flex-1 h-13 border-amber-500/40 text-amber-400 font-bold uppercase tracking-wider hover:bg-amber-500/10 transition-all"
             >
               Not This Time
             </Button>

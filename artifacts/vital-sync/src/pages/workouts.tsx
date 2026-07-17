@@ -125,24 +125,24 @@ export function WorkoutsPage() {
   };
 
   return (
-    <div className="p-4 max-w-lg mx-auto space-y-4 animate-in fade-in duration-500 pb-28 pt-4">
+    <div className="p-5 max-w-lg mx-auto space-y-5 animate-in fade-in duration-500 pb-28 pt-5">
 
       {/* ── Header ─────────────────────────────────────────────────── */}
       <header>
-        <div className="flex items-end justify-between">
+        <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-              <Dumbbell className="w-7 h-7 text-primary" /> Training Log
+            <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.4em] mb-2">TRAINING PROTOCOL</p>
+            <h1 className="text-4xl md:text-5xl font-black uppercase tracking-tight text-white leading-none">
+              Training Log
             </h1>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-[0.15em] font-bold mt-1">
-              Future You Is Watching
+            <p className="text-[10px] text-primary uppercase tracking-[0.3em] font-black mt-3">
+              FUTURE YOU IS WATCHING
             </p>
           </div>
           {!isFormOpen && (
             <Button
               onClick={() => setIsFormOpen(true)}
-              className="bg-primary text-black font-bold uppercase tracking-wider hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,255,0,0.3)] transition-all shrink-0"
-              size="sm"
+              className="bg-primary text-black font-bold uppercase tracking-wider hover:bg-primary/90 hover:shadow-[0_0_20px_rgba(0,255,0,0.35)] transition-all shrink-0 h-11 px-5"
             >
               <Plus className="w-4 h-4 mr-1.5" /> Log Session
             </Button>
@@ -150,18 +150,18 @@ export function WorkoutsPage() {
         </div>
 
         {/* Stats strip */}
-        <div className="flex items-center gap-3 mt-3">
-          <div className="flex items-center gap-1.5 bg-white/[0.04] border border-white/8 rounded-xl px-3 py-1.5">
+        <div className="flex items-center gap-2.5 mt-4">
+          <div className="flex items-center gap-1.5 bg-white/[0.04] border border-white/[0.08] rounded-2xl px-3 py-2">
             <Flame className="w-3.5 h-3.5 text-primary" />
-            <span className="text-xs font-black text-white">{streak}</span>
+            <span className="text-sm font-black text-white">{streak}</span>
             <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Day Streak</span>
           </div>
-          <div className="flex items-center gap-1.5 bg-white/[0.04] border border-white/8 rounded-xl px-3 py-1.5">
+          <div className="flex items-center gap-1.5 bg-white/[0.04] border border-white/[0.08] rounded-2xl px-3 py-2">
             <Shield className="w-3.5 h-3.5 text-primary" />
-            <span className="text-xs font-black text-white">{futureAlignment}%</span>
+            <span className="text-sm font-black text-white">{futureAlignment}%</span>
             <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Future Align</span>
           </div>
-          <div className="flex items-center gap-1.5 bg-white/[0.04] border border-white/8 rounded-xl px-3 py-1.5 ml-auto">
+          <div className="flex items-center gap-1.5 bg-white/[0.04] border border-white/[0.08] rounded-2xl px-3 py-2 ml-auto">
             <TrendingUp className="w-3.5 h-3.5 text-primary" />
             <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">+3% per session</span>
           </div>
@@ -194,7 +194,7 @@ export function WorkoutsPage() {
                   onClick={() => handleQuickLog(preset)}
                   disabled={!!quickLoggingName}
                   className={cn(
-                    "flex flex-col items-start gap-1 p-2.5 rounded-xl border text-left transition-all duration-200",
+                    "flex flex-col items-start gap-1.5 p-3 rounded-2xl border text-left transition-all duration-200",
                     isLogging
                       ? "border-primary/60 bg-primary/10 scale-[0.97]"
                       : "border-card-border bg-card hover:border-primary/40 hover:bg-primary/5 active:scale-[0.96]",
@@ -259,8 +259,8 @@ export function WorkoutsPage() {
             </div>
           </div>
           <div className="flex gap-3 pt-2">
-            <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)} className="flex-1 uppercase font-bold tracking-wider text-xs">Cancel</Button>
-            <Button type="submit" disabled={createWorkout.isPending} className="flex-2 bg-primary text-black uppercase font-bold tracking-wider text-xs hover:bg-primary/90 flex-1">
+            <Button type="button" variant="outline" onClick={() => setIsFormOpen(false)} className="flex-1 uppercase font-bold tracking-wider text-xs h-12">Cancel</Button>
+            <Button type="submit" disabled={createWorkout.isPending} className="flex-1 bg-primary text-black uppercase font-bold tracking-wider text-xs hover:bg-primary/90 hover:shadow-[0_0_20px_rgba(0,255,0,0.3)] h-12">
               {createWorkout.isPending ? "Logging..." : `Complete +${XP_PER_WORKOUT} XP`}
             </Button>
           </div>
@@ -268,7 +268,7 @@ export function WorkoutsPage() {
       )}
 
       {/* ── Weekly Progress ────────────────────────────────────────── */}
-      <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
+      <div className="bg-card border border-border rounded-2xl p-5 space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Weekly Training Progress</span>
           <span className={cn("text-xs font-black", weeklyCount >= WEEKLY_GOAL ? "text-primary" : "text-white")}>
@@ -276,13 +276,13 @@ export function WorkoutsPage() {
           </span>
         </div>
         <div className="space-y-1.5">
-          <div className="h-2.5 bg-white/5 rounded-full overflow-hidden">
+          <div className="h-2 bg-white/[0.06] rounded-full overflow-hidden">
             <div
               className={cn(
                 "h-full rounded-full transition-all duration-700",
                 weeklyCount >= WEEKLY_GOAL
-                  ? "bg-primary shadow-[0_0_10px_rgba(0,255,0,0.5)]"
-                  : "bg-primary/70",
+                  ? "bg-primary shadow-[0_0_12px_rgba(0,255,0,0.6)]"
+                  : "bg-primary/80 shadow-[0_0_8px_rgba(0,255,0,0.3)]",
               )}
               style={{ width: `${weeklyPct}%` }}
             />
@@ -385,17 +385,17 @@ export function WorkoutsPage() {
 
       {/* ── Evidence strip ─────────────────────────────────────────── */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="bg-card border border-border rounded-xl p-3.5">
-          <div className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Today's Evidence</div>
-          <div className="text-2xl font-black text-white">{todayWorkouts.length}</div>
-          <div className="text-[9px] text-muted-foreground mt-0.5">
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <div className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-2">Today's Evidence</div>
+          <div className="text-3xl font-black text-white">{todayWorkouts.length}</div>
+          <div className="text-[9px] text-muted-foreground mt-1 uppercase tracking-wider font-bold">
             {todayWorkouts.length === 0 ? "One more session" : todayWorkouts.length === 1 ? "Mission done ✓" : "Extra reps count"}
           </div>
         </div>
-        <div className="bg-card border border-border rounded-xl p-3.5">
-          <div className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Lifetime Evidence</div>
-          <div className="text-2xl font-black text-white">{lifetimeWorkouts}</div>
-          <div className="text-[9px] text-muted-foreground mt-0.5">Build Evidence</div>
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <div className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-2">Lifetime Evidence</div>
+          <div className="text-3xl font-black text-white">{lifetimeWorkouts}</div>
+          <div className="text-[9px] text-muted-foreground mt-1 uppercase tracking-wider font-bold">Build Evidence</div>
         </div>
       </div>
 

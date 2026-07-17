@@ -228,28 +228,29 @@ export function MissionsPage() {
 
       {/* HEADER */}
       <header className="pt-4">
-        <h1 className="text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-          <Target className="w-8 h-8 text-primary" /> Active Missions
+        <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.4em] mb-3">DAILY DIRECTIVES</p>
+        <h1 className="text-4xl md:text-5xl font-black uppercase tracking-tight text-white leading-none">
+          Active Missions
         </h1>
-        <p className="text-muted-foreground uppercase text-sm font-bold tracking-wider mt-1">
-          Execute directives to earn XP
+        <p className="text-[10px] text-primary uppercase tracking-[0.3em] font-black mt-3">
+          EXECUTE DIRECTIVES · EARN XP · PROTECT THE STREAK
         </p>
 
         {/* Summary strip */}
         {!isLoading && missions && missions.length > 0 && (
-          <div className="flex items-center gap-3 mt-3">
-            <div className="flex items-center gap-1.5 bg-white/[0.04] border border-white/8 rounded-xl px-3 py-1.5">
+          <div className="flex items-center gap-2.5 mt-4">
+            <div className="flex items-center gap-1.5 bg-white/[0.04] border border-white/[0.08] rounded-2xl px-3 py-2">
               <Circle className="w-3.5 h-3.5 text-muted-foreground" />
-              <span className="text-xs font-black text-white">{pending.length}</span>
+              <span className="text-sm font-black text-white">{pending.length}</span>
               <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Active</span>
             </div>
-            <div className="flex items-center gap-1.5 bg-white/[0.04] border border-white/8 rounded-xl px-3 py-1.5">
+            <div className="flex items-center gap-1.5 bg-white/[0.04] border border-white/[0.08] rounded-2xl px-3 py-2">
               <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
-              <span className="text-xs font-black text-primary">{done.length}</span>
+              <span className="text-sm font-black text-primary">{done.length}</span>
               <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Secured</span>
             </div>
             {pending.length > 0 && (
-              <div className="flex items-center gap-1.5 bg-primary/8 border border-primary/15 rounded-xl px-3 py-1.5 ml-auto">
+              <div className="flex items-center gap-1.5 bg-primary/[0.08] border border-primary/[0.15] rounded-2xl px-3 py-2 ml-auto">
                 <Zap className="w-3.5 h-3.5 text-primary" />
                 <span className="text-[9px] font-bold text-primary uppercase tracking-wider">
                   +{pending.reduce((s, m) => s + m.xpReward, 0)} XP available
@@ -262,23 +263,23 @@ export function MissionsPage() {
 
       {/* IDENTITY STATS BAR — scoreboard effect before the work */}
       {stats && (
-        <div className="grid grid-cols-3 gap-2">
-          <div className="bg-black/40 border border-white/8 rounded-xl px-3 py-3 flex flex-col items-center gap-1">
-            <Flame className="w-4 h-4 text-orange-400" />
-            <span className="text-lg font-black text-white leading-none">{stats.streak}</span>
-            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Day Streak</span>
+        <div className="grid grid-cols-3 gap-2.5">
+          <div className="bg-card border border-white/[0.08] rounded-2xl px-3 py-4 flex flex-col items-center gap-2">
+            <Flame className="w-5 h-5 text-orange-400" />
+            <span className="text-2xl font-black text-white leading-none">{stats.streak}</span>
+            <span className="text-[8px] font-bold uppercase tracking-widest text-muted-foreground">Day Streak</span>
           </div>
-          <div className="bg-black/40 border border-white/8 rounded-xl px-3 py-3 flex flex-col items-center gap-1">
-            <Zap className="w-4 h-4 text-primary" />
-            <span className="text-lg font-black text-primary leading-none">{stats.xp.toLocaleString()}</span>
-            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Total XP</span>
+          <div className="bg-card border border-white/[0.08] rounded-2xl px-3 py-4 flex flex-col items-center gap-2">
+            <Zap className="w-5 h-5 text-primary" />
+            <span className="text-2xl font-black text-primary leading-none">{stats.xp.toLocaleString()}</span>
+            <span className="text-[8px] font-bold uppercase tracking-widest text-muted-foreground">Total XP</span>
           </div>
-          <div className="bg-black/40 border border-white/8 rounded-xl px-3 py-3 flex flex-col items-center gap-1">
-            <Target className="w-4 h-4 text-primary" />
-            <span className="text-[13px] font-black text-white leading-none text-center">
+          <div className="bg-card border border-white/[0.08] rounded-2xl px-3 py-4 flex flex-col items-center gap-2">
+            <Target className="w-5 h-5 text-primary" />
+            <span className="text-[12px] font-black text-white leading-none text-center">
               {LEVEL_NAMES[stats.level] ?? `Lv.${stats.level}`}
             </span>
-            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Rank</span>
+            <span className="text-[8px] font-bold uppercase tracking-widest text-muted-foreground">Rank</span>
           </div>
         </div>
       )}

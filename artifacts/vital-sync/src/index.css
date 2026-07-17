@@ -141,7 +141,7 @@
   --app-font-serif: Georgia, serif;
   --app-font-mono: 'JetBrains Mono', monospace;
   
-  --radius: 0.35rem; /* Sharp, aggressive corners */
+  --radius: 1rem;
   
   --shadow-2xs: 0px 2px 0px 0px hsl(135 100% 45% / 0.1);
   --shadow-xs: 0px 2px 0px 0px hsl(135 100% 45% / 0.1);
