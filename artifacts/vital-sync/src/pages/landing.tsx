@@ -40,7 +40,7 @@ export function LandingPage() {
       <div className="max-w-3xl z-10 relative space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 pt-16">
         <div className="inline-flex items-center justify-center px-4 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-sm font-semibold tracking-widest uppercase mb-4 shadow-[0_0_20px_rgba(0,255,0,0.2)]">
           <Zap className="w-4 h-4 mr-2" />
-          Identity Driven Fitness
+          Performance Driven Fitness
         </div>
 
         <h1 className="text-5xl md:text-7xl font-black tracking-tight leading-tight uppercase">
