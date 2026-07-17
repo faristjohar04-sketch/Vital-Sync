@@ -122,6 +122,183 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
+// ── Streak chain + milestones ──────────────────────────────────────────────────
+
+const MILESTONES: { days: number; label: string }[] = [
+  { days: 3,   label: "3-Day Strike" },
+  { days: 7,   label: "Week Warrior" },
+  { days: 14,  label: "Fortnight Force" },
+  { days: 21,  label: "21-Day Protocol" },
+  { days: 30,  label: "30-Day Operator" },
+  { days: 50,  label: "50-Day Elite" },
+  { days: 75,  label: "75-Day Specialist" },
+  { days: 100, label: "Century Commando" },
+  { days: 180, label: "Half-Year Legend" },
+  { days: 365, label: "One-Year Ghost" },
+];
+
+function getMilestone(streak: number) {
+  const current = MILESTONES.find((m) => m.days === streak) ?? null;
+  const next = MILESTONES.find((m) => m.days > streak) ?? null;
+  if (!next) return { current, next: null, away: 0, progress: 100 };
+  const prev = [...MILESTONES].reverse().find((m) => m.days <= streak)?.days ?? 0;
+  const range = next.days - prev;
+  const done = streak - prev;
+  return { current, next, away: next.days - streak, progress: Math.round((done / range) * 100) };
+}
+
+const DOW = ["S", "M", "T", "W", "T", "F", "S"];
+
+function buildChain(streak: number, todayDone: boolean) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const daysAgo = 6 - i;
+    const isToday = daysAgo === 0;
+    const coverage = todayDone ? streak - 1 : streak;
+    const isDone = isToday ? todayDone : daysAgo <= coverage;
+    const d = new Date();
+    d.setDate(d.getDate() - daysAgo);
+    return { isToday, isDone, dow: d.getDay() };
+  });
+}
+
+function StreakChainCard({ streak, completed }: { streak: number; completed: boolean }) {
+  const colors = useColors();
+  const pulseAnim = useRef(new Animated.Value(0.5)).current;
+
+  useEffect(() => {
+    if (completed) {
+      pulseAnim.stopAnimation();
+      pulseAnim.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 0.35, duration: 800, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [completed]);
+
+  const chain = buildChain(streak, completed);
+  const milestone = getMilestone(streak);
+
+  const urgencyColor = completed ? "#00e647" : streak > 0 ? "#fb923c" : colors.mutedForeground;
+  const urgencyMsg = completed
+    ? `${streak}-DAY CHAIN SECURED.`
+    : streak > 0
+    ? `${streak}-DAY CHAIN AT RISK — COMPLETE TODAY.`
+    : "START YOUR CHAIN — COMPLETE TODAY'S MISSION.";
+
+  const chainSt = makeChainStyles(colors);
+
+  return (
+    <View style={chainSt.card}>
+      {/* Header */}
+      <View style={chainSt.header}>
+        <View style={chainSt.headerLeft}>
+          <MaterialCommunityIcons
+            name="fire"
+            size={14}
+            color={completed ? "#00e647" : streak > 0 ? "#fb923c" : colors.mutedForeground}
+          />
+          <Text style={chainSt.headerLabel}>STREAK CHAIN</Text>
+        </View>
+        <View style={chainSt.headerRight}>
+          <Text style={[chainSt.streakNum, { color: completed ? "#00e647" : streak > 0 ? "#fb923c" : colors.mutedForeground }]}>
+            {streak}
+          </Text>
+          <Text style={chainSt.streakUnit}>DAYS</Text>
+        </View>
+      </View>
+
+      {/* Chain nodes */}
+      <View style={chainSt.chainRow}>
+        {chain.map((day, i) => {
+          const nextDone = i < 6 && chain[i + 1].isDone;
+          return (
+            <React.Fragment key={i}>
+              <View style={chainSt.dayCell}>
+                {day.isDone ? (
+                  <View style={chainSt.nodeDone}>
+                    <View style={chainSt.dotDone} />
+                  </View>
+                ) : day.isToday ? (
+                  <Animated.View style={[chainSt.nodeToday, { opacity: pulseAnim }]}>
+                    <View style={chainSt.dotToday} />
+                  </Animated.View>
+                ) : (
+                  <View style={chainSt.nodeEmpty}>
+                    <View style={chainSt.dotEmpty} />
+                  </View>
+                )}
+                <Text style={[
+                  chainSt.dayLabel,
+                  {
+                    color: day.isToday
+                      ? (day.isDone ? "#00e647" : "#fb923c")
+                      : day.isDone
+                      ? "rgba(0,230,71,0.6)"
+                      : colors.border,
+                  },
+                ]}>
+                  {day.isToday ? "NOW" : DOW[day.dow]}
+                </Text>
+              </View>
+              {i < 6 && (
+                <View style={[chainSt.connector, {
+                  backgroundColor: day.isDone && nextDone ? "#00e647" : colors.border,
+                }]} />
+              )}
+            </React.Fragment>
+          );
+        })}
+      </View>
+
+      {/* Urgency message */}
+      <Text style={[chainSt.urgency, { color: urgencyColor }]}>{urgencyMsg}</Text>
+
+      {/* Milestone unlocked celebration */}
+      {completed && milestone.current && (
+        <View style={chainSt.milestoneSection}>
+          <View style={chainSt.celebRow}>
+            <View style={chainSt.celebIcon}>
+              <Feather name="award" size={16} color="#00e647" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={chainSt.celebEyebrow}>MILESTONE UNLOCKED</Text>
+              <Text style={chainSt.celebName}>{milestone.current.label}</Text>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* Next milestone progress */}
+      {milestone.next && (
+        <View style={chainSt.milestoneSection}>
+          <View style={chainSt.milestoneTopRow}>
+            <View style={chainSt.milestoneTitleRow}>
+              <Feather name="award" size={10} color={colors.mutedForeground + "80"} />
+              <Text style={chainSt.milestoneLabel}>NEXT MILESTONE</Text>
+            </View>
+            <Text style={chainSt.milestoneAway}>
+              {milestone.away === 1 ? "TOMORROW →" : `${milestone.away} DAYS AWAY`}
+            </Text>
+          </View>
+          <View style={chainSt.progressTrack}>
+            <View style={[chainSt.progressFill, { width: `${milestone.progress}%` as any }]} />
+          </View>
+          <View style={chainSt.milestoneFooter}>
+            <Text style={chainSt.milestoneName}>{milestone.next.label}</Text>
+            <Text style={chainSt.milestoneDays}>{milestone.next.days}-day chain</Text>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
 export default function MissionScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -402,6 +579,9 @@ export default function MissionScreen() {
             </View>
           </View>
         )}
+
+        {/* ── STREAK CHAIN CARD ── */}
+        <StreakChainCard streak={stats?.streak ?? 0} completed={completed} />
 
         {/* ── STATUS BANNERS ── */}
         {isStreakAtRisk && (
@@ -1355,6 +1535,219 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.mutedForeground,
       letterSpacing: 2,
       marginTop: 6,
+    },
+  });
+}
+
+function makeChainStyles(colors: ReturnType<typeof useColors>) {
+  return StyleSheet.create({
+    card: {
+      marginHorizontal: 20,
+      marginBottom: 16,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 16,
+      padding: 18,
+      gap: 14,
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    headerLeft: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
+    headerLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      letterSpacing: 3,
+      color: colors.mutedForeground,
+      textTransform: "uppercase",
+    },
+    headerRight: {
+      flexDirection: "row",
+      alignItems: "baseline",
+      gap: 3,
+    },
+    streakNum: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 22,
+      letterSpacing: -0.5,
+    },
+    streakUnit: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      letterSpacing: 2,
+      color: colors.mutedForeground,
+    },
+    chainRow: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    dayCell: {
+      alignItems: "center",
+      gap: 5,
+      width: 28,
+    },
+    connector: {
+      flex: 1,
+      height: 1.5,
+      marginBottom: 18,
+    },
+    nodeDone: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "rgba(0,230,71,0.15)",
+      borderWidth: 2,
+      borderColor: "#00e647",
+      shadowColor: "#00e647",
+      shadowRadius: 6,
+      shadowOpacity: 0.45,
+      shadowOffset: { width: 0, height: 0 },
+      elevation: 3,
+    },
+    dotDone: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: "#00e647",
+    },
+    nodeToday: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "rgba(251,146,60,0.12)",
+      borderWidth: 2,
+      borderColor: "#fb923c",
+    },
+    dotToday: {
+      width: 7,
+      height: 7,
+      borderRadius: 3.5,
+      backgroundColor: "rgba(251,146,60,0.75)",
+    },
+    nodeEmpty: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "transparent",
+      borderWidth: 2,
+      borderColor: colors.border,
+      opacity: 0.45,
+    },
+    dotEmpty: {
+      width: 5,
+      height: 5,
+      borderRadius: 2.5,
+      backgroundColor: colors.border,
+    },
+    dayLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 8,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+    },
+    urgency: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      letterSpacing: 1.5,
+      textAlign: "center",
+      textTransform: "uppercase",
+    },
+    milestoneSection: {
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingTop: 12,
+      gap: 8,
+    },
+    milestoneTopRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    milestoneTitleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+    },
+    milestoneLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 8,
+      letterSpacing: 2,
+      color: colors.mutedForeground,
+      textTransform: "uppercase",
+    },
+    milestoneAway: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 8,
+      letterSpacing: 1,
+      color: "rgba(0,230,71,0.6)",
+      textTransform: "uppercase",
+    },
+    progressTrack: {
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.border,
+      overflow: "hidden",
+    },
+    progressFill: {
+      height: "100%",
+      backgroundColor: "rgba(0,230,71,0.5)",
+      borderRadius: 2,
+    },
+    milestoneFooter: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    milestoneName: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 12,
+      color: colors.foreground,
+    },
+    milestoneDays: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 10,
+      color: colors.mutedForeground,
+    },
+    celebRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    celebIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: "rgba(0,230,71,0.12)",
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.35)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    celebEyebrow: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      letterSpacing: 2,
+      color: "#00e647",
+      textTransform: "uppercase",
+      marginBottom: 2,
+    },
+    celebName: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 13,
+      color: colors.foreground,
     },
   });
 }
