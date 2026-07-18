@@ -7,6 +7,7 @@ import {
   getGetTodayMissionQueryKey,
   getGetStatsQueryKey,
 } from "@workspace/api-client-react";
+import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -862,6 +863,54 @@ export default function MissionScreen() {
                 UNLOCKS IN {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
               </Text>
             </View>
+
+            {/* ── BONUS XP ACTIONS ── */}
+            <View style={styles.bonusSection}>
+              <View style={styles.bonusTitleRow}>
+                <View style={styles.bonusTitleLine} />
+                <Text style={styles.bonusEyebrow}>STACK MORE XP TODAY</Text>
+                <View style={styles.bonusTitleLine} />
+              </View>
+              <View style={styles.bonusRow}>
+                <Pressable
+                  style={({ pressed }) => [styles.bonusCard, pressed && styles.bonusCardPressed]}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    router.push("/(tabs)/train");
+                  }}
+                >
+                  <View style={styles.bonusCardTop}>
+                    <MaterialCommunityIcons name="dumbbell" size={20} color={colors.primary} />
+                    <View style={styles.bonusXpBadge}>
+                      <Feather name="zap" size={9} color={colors.primary} />
+                      <Text style={styles.bonusXpText}>+50 XP</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.bonusCardLabel}>LOG WORKOUT</Text>
+                  <Text style={styles.bonusCardSub}>Earn XP in Train tab</Text>
+                  <Feather name="chevron-right" size={13} color={colors.border} style={styles.bonusArrow} />
+                </Pressable>
+
+                <Pressable
+                  style={({ pressed }) => [styles.bonusCard, styles.bonusCardOrange, pressed && styles.bonusCardPressed]}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    router.push("/(tabs)/nutrition");
+                  }}
+                >
+                  <View style={styles.bonusCardTop}>
+                    <Feather name="coffee" size={20} color="#fb923c" />
+                    <View style={[styles.bonusXpBadge, styles.bonusXpBadgeOrange]}>
+                      <Feather name="zap" size={9} color="#fb923c" />
+                      <Text style={[styles.bonusXpText, { color: "#fb923c" }]}>+40 XP</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.bonusCardLabel}>LOG FUEL</Text>
+                  <Text style={styles.bonusCardSub}>Earn XP in Fuel tab</Text>
+                  <Feather name="chevron-right" size={13} color={colors.border} style={styles.bonusArrow} />
+                </Pressable>
+              </View>
+            </View>
           </Animated.View>
         )}
 
@@ -1476,6 +1525,93 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.foreground,
       letterSpacing: 4,
       opacity: 0.2,
+    },
+
+    // ── Bonus XP actions ──
+    bonusSection: {
+      marginHorizontal: 20,
+      marginTop: 8,
+      marginBottom: 4,
+    },
+    bonusTitleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      marginBottom: 12,
+    },
+    bonusTitleLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: colors.border,
+    },
+    bonusEyebrow: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 8,
+      letterSpacing: 3,
+      color: colors.mutedForeground,
+      textTransform: "uppercase",
+    },
+    bonusRow: {
+      flexDirection: "row",
+      gap: 10,
+    },
+    bonusCard: {
+      flex: 1,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.2)",
+      borderRadius: 14,
+      padding: 14,
+      gap: 5,
+    },
+    bonusCardOrange: {
+      borderColor: "rgba(251,146,60,0.2)",
+    },
+    bonusCardPressed: {
+      opacity: 0.65,
+    },
+    bonusCardTop: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 6,
+    },
+    bonusXpBadge: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 3,
+      backgroundColor: "rgba(0,230,71,0.08)",
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.2)",
+      borderRadius: 6,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+    },
+    bonusXpBadgeOrange: {
+      backgroundColor: "rgba(251,146,60,0.08)",
+      borderColor: "rgba(251,146,60,0.2)",
+    },
+    bonusXpText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.primary,
+      letterSpacing: 1,
+    },
+    bonusCardLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 12,
+      color: colors.foreground,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+    },
+    bonusCardSub: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 10,
+      color: colors.mutedForeground,
+    },
+    bonusArrow: {
+      alignSelf: "flex-end",
+      marginTop: 4,
     },
 
     // ── Level-up overlay ──
