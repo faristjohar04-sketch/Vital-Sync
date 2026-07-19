@@ -6,6 +6,9 @@ import {
   useActivateStreakFreeze,
   getGetTodayMissionQueryKey,
   getGetStatsQueryKey,
+  useGetDailyReward,
+  useClaimDailyReward,
+  getGetDailyRewardQueryKey,
 } from "@workspace/api-client-react";
 import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -300,6 +303,147 @@ function StreakChainCard({ streak, completed }: { streak: number; completed: boo
   );
 }
 
+// ── XP / Crate maps (mirror server) ────────────────────────────────────────
+const XP_FOR_DAY: Record<number, number> = { 1: 50, 2: 75, 3: 100, 7: 150, 14: 200, 30: 300 };
+const CRATE_FOR_DAY: Record<number, string> = { 7: "Supply", 14: "Tactical", 30: "Legendary" };
+function xpForDay(day: number) { return XP_FOR_DAY[day] ?? 50; }
+function crateForDay(day: number): string | null { return CRATE_FOR_DAY[day] ?? null; }
+
+type DailyRewardData = {
+  loginDay: number;
+  xpBonus: number;
+  crateType?: string | null;
+  canClaim: boolean;
+  streak?: number;
+};
+
+function DailyRewardCard({
+  data,
+  onClaim,
+  isPending,
+}: {
+  data: DailyRewardData;
+  onClaim: () => void;
+  isPending: boolean;
+}) {
+  const colors = useColors();
+  const st = makeDailyRewardStyles(colors);
+  const { loginDay, xpBonus, crateType, canClaim } = data;
+
+  const windowStart = Math.max(1, loginDay - 2);
+  const days = Array.from({ length: 7 }, (_, i) => windowStart + i);
+
+  const nextMilestone = [7, 14, 30].find(m => m > loginDay) ?? null;
+  const daysToMilestone = nextMilestone ? nextMilestone - loginDay : null;
+
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setDate(midnight.getDate() + 1);
+  midnight.setHours(0, 0, 0, 0);
+  const msLeft = midnight.getTime() - now.getTime();
+  const hLeft = Math.floor(msLeft / 3600000);
+  const mLeft = Math.floor((msLeft % 3600000) / 60000);
+
+  const nextXp = xpForDay(loginDay + 1);
+  const nextCrate = crateForDay(loginDay + 1);
+
+  return (
+    <View style={st.card}>
+      {/* Header */}
+      <View style={st.header}>
+        <View style={st.headerLeft}>
+          <Feather name="gift" size={14} color="#f59e0b" />
+          <Text style={st.headerLabel}>LOGIN REWARDS</Text>
+        </View>
+        <Text style={st.headerDay}>DAY {loginDay}</Text>
+      </View>
+
+      {/* 7-day strip */}
+      <View style={st.strip}>
+        {days.map(day => {
+          const isClaimed = day < loginDay || (day === loginDay && !canClaim);
+          const isToday = day === loginDay;
+          const isFuture = day > loginDay;
+          const crate = crateForDay(day);
+          return (
+            <View
+              key={day}
+              style={[
+                st.dayCell,
+                isToday && canClaim && st.dayCellTodayUnclaimed,
+                isToday && !canClaim && st.dayCellTodayClaimed,
+                isFuture && st.dayCellFuture,
+              ]}
+            >
+              <Text style={[st.dayNum, isToday ? st.dayNumToday : isClaimed ? st.dayNumClaimed : st.dayNumFuture]}>
+                D{day}
+              </Text>
+              <View style={[st.dayIconWrap, isClaimed && st.dayIconWrapClaimed, isToday && !isClaimed && st.dayIconWrapToday]}>
+                {isClaimed ? (
+                  <Feather name="check-circle" size={13} color="#f59e0b" />
+                ) : crate ? (
+                  <Feather name="gift" size={11} color={isToday ? "#f59e0b" : colors.mutedForeground + "50"} />
+                ) : (
+                  <Feather name="zap" size={10} color={isToday ? "#f59e0b" : colors.mutedForeground + "40"} />
+                )}
+              </View>
+              <Text style={[st.dayLabel, isToday ? st.dayLabelToday : isClaimed ? st.dayLabelClaimed : st.dayLabelFuture]}>
+                {crate ? crate.slice(0, 3) : `+${xpForDay(day)}`}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+
+      {/* Footer */}
+      <View style={st.footer}>
+        {canClaim ? (
+          <>
+            <View style={{ flex: 1 }}>
+              <Text style={st.rewardTitle}>
+                {crateType ? `${crateType} Crate Ready` : `+${xpBonus} XP Ready`}
+              </Text>
+              {daysToMilestone !== null && daysToMilestone > 0 && daysToMilestone <= 7 && nextMilestone && (
+                <Text style={st.rewardSub}>
+                  {CRATE_FOR_DAY[nextMilestone]} Crate in {daysToMilestone}d
+                </Text>
+              )}
+            </View>
+            <Pressable
+              style={({ pressed }) => [st.claimBtn, pressed && st.claimBtnPressed, isPending && st.claimBtnPending]}
+              onPress={onClaim}
+              disabled={isPending}
+            >
+              {isPending ? (
+                <ActivityIndicator color="#000" size="small" />
+              ) : (
+                <Text style={st.claimBtnText}>CLAIM</Text>
+              )}
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <View style={{ flex: 1 }}>
+              <View style={st.securedRow}>
+                <Feather name="check-circle" size={12} color="#f59e0b" />
+                <Text style={st.securedLabel}>SECURED</Text>
+              </View>
+              <Text style={st.nextLabel}>
+                Day {loginDay + 1}: +{nextXp} XP{nextCrate ? ` + ${nextCrate}` : ""} in {hLeft}h {mLeft}m
+              </Text>
+            </View>
+            {daysToMilestone !== null && daysToMilestone > 0 && nextMilestone && (
+              <Text style={st.milestoneChip}>
+                {daysToMilestone}d → {CRATE_FOR_DAY[nextMilestone]}
+              </Text>
+            )}
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
 export default function MissionScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -311,6 +455,8 @@ export default function MissionScreen() {
   const { data: profile } = useGetProfile();
   const completeMission = useCompleteMission();
   const activateFreeze = useActivateStreakFreeze();
+  const claimDailyReward = useClaimDailyReward();
+  const { data: dailyReward } = useGetDailyReward();
 
   const [justCompleted, setJustCompleted] = useState(false);
   const [xpEarned, setXpEarned] = useState(0);
@@ -461,6 +607,19 @@ export default function MissionScreen() {
     });
   };
 
+  const handleClaimReward = () => {
+    claimDailyReward.mutate(undefined, {
+      onSuccess: () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        queryClient.invalidateQueries({ queryKey: getGetDailyRewardQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+      },
+      onError: () => {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      },
+    });
+  };
+
   const handleComplete = () => {
     if (!mission || completed || isPending) return;
     setIsPending(true);
@@ -579,6 +738,15 @@ export default function MissionScreen() {
               />
             </View>
           </View>
+        )}
+
+        {/* ── DAILY LOGIN REWARD ── */}
+        {dailyReward && (
+          <DailyRewardCard
+            data={dailyReward}
+            onClaim={handleClaimReward}
+            isPending={claimDailyReward.isPending}
+          />
         )}
 
         {/* ── STREAK CHAIN CARD ── */}
@@ -1884,6 +2052,166 @@ function makeChainStyles(colors: ReturnType<typeof useColors>) {
       fontFamily: "Inter_700Bold",
       fontSize: 13,
       color: colors.foreground,
+    },
+  });
+}
+
+function makeDailyRewardStyles(colors: ReturnType<typeof useColors>) {
+  return StyleSheet.create({
+    card: {
+      marginHorizontal: 20,
+      marginBottom: 16,
+      backgroundColor: "rgba(245,158,11,0.04)",
+      borderWidth: 1,
+      borderColor: "rgba(245,158,11,0.25)",
+      borderRadius: 16,
+      overflow: "hidden",
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 16,
+      paddingTop: 14,
+      paddingBottom: 10,
+    },
+    headerLeft: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
+    headerLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 10,
+      letterSpacing: 2,
+      color: "#f59e0b",
+      textTransform: "uppercase",
+    },
+    headerDay: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      letterSpacing: 2,
+      color: colors.mutedForeground,
+      textTransform: "uppercase",
+    },
+    strip: {
+      flexDirection: "row",
+      paddingHorizontal: 10,
+      paddingBottom: 12,
+      gap: 3,
+    },
+    dayCell: {
+      flex: 1,
+      alignItems: "center",
+      gap: 4,
+      borderRadius: 10,
+      paddingVertical: 7,
+      borderWidth: 1,
+      borderColor: "transparent",
+    },
+    dayCellTodayUnclaimed: {
+      backgroundColor: "rgba(245,158,11,0.14)",
+      borderColor: "rgba(245,158,11,0.4)",
+    },
+    dayCellTodayClaimed: {
+      backgroundColor: "rgba(245,158,11,0.07)",
+      borderColor: "rgba(245,158,11,0.15)",
+    },
+    dayCellFuture: {
+      opacity: 0.3,
+    },
+    dayNum: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 7,
+      letterSpacing: 1,
+      textTransform: "uppercase",
+    },
+    dayNumToday: { color: "#f59e0b" },
+    dayNumClaimed: { color: "rgba(245,158,11,0.55)" },
+    dayNumFuture: { color: colors.mutedForeground },
+    dayIconWrap: {
+      width: 26,
+      height: 26,
+      borderRadius: 7,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.card,
+    },
+    dayIconWrapClaimed: { backgroundColor: "rgba(245,158,11,0.2)" },
+    dayIconWrapToday: { backgroundColor: "rgba(245,158,11,0.22)" },
+    dayLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 7,
+      textAlign: "center",
+      textTransform: "uppercase",
+    },
+    dayLabelToday: { color: "#f59e0b" },
+    dayLabelClaimed: { color: "rgba(245,158,11,0.45)" },
+    dayLabelFuture: { color: colors.mutedForeground + "50" },
+    footer: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      borderTopWidth: 1,
+      borderTopColor: "rgba(245,158,11,0.15)",
+      paddingHorizontal: 16,
+      paddingVertical: 13,
+    },
+    rewardTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 13,
+      color: colors.foreground,
+      textTransform: "uppercase",
+      letterSpacing: 0.5,
+    },
+    rewardSub: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 10,
+      color: colors.mutedForeground,
+      marginTop: 3,
+    },
+    claimBtn: {
+      backgroundColor: "#f59e0b",
+      borderRadius: 10,
+      paddingHorizontal: 22,
+      paddingVertical: 11,
+      alignItems: "center",
+      justifyContent: "center",
+      minWidth: 76,
+    },
+    claimBtnPressed: { opacity: 0.82 },
+    claimBtnPending: { opacity: 0.55 },
+    claimBtnText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 12,
+      letterSpacing: 2,
+      color: "#000",
+    },
+    securedRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      marginBottom: 3,
+    },
+    securedLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      letterSpacing: 2,
+      color: "rgba(245,158,11,0.75)",
+      textTransform: "uppercase",
+    },
+    nextLabel: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 10,
+      color: colors.mutedForeground,
+    },
+    milestoneChip: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      letterSpacing: 1,
+      color: "rgba(245,158,11,0.65)",
+      textTransform: "uppercase",
+      textAlign: "right",
     },
   });
 }
