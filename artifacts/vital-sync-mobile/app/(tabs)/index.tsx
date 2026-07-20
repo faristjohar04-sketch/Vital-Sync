@@ -16,6 +16,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   cancelStreakNotification,
   scheduleStreakNotification,
+  scheduleMorningBriefing,
+  cancelMorningBriefing,
   getNotificationPermissionStatus,
   type NotificationPermissionStatus,
 } from "@/hooks/useStreakNotifications";
@@ -488,11 +490,15 @@ export default function MissionScreen() {
 
   const handleEnableReminders = () => {
     setReminderEnabling(true);
-    scheduleStreakNotification({
+    const ctx = {
       streak: stats?.streak ?? 0,
       missionTitle: mission?.title,
       missionCategory: mission?.category,
-    })
+    };
+    Promise.all([
+      scheduleStreakNotification(ctx),
+      scheduleMorningBriefing(ctx),
+    ])
       .then(() => getNotificationPermissionStatus())
       .then((status) => {
         setReminderStatus(status);
@@ -632,6 +638,7 @@ export default function MissionScreen() {
         setIsPending(false);
         AsyncStorage.setItem(getTodayKey(), JSON.stringify({ missionId: mission.id, xp: earned }));
         cancelStreakNotification();
+        cancelMorningBriefing();
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
 
@@ -806,7 +813,7 @@ export default function MissionScreen() {
                 <Feather name="x" size={14} color={colors.mutedForeground} />
               </Pressable>
             </View>
-            <Text style={styles.reminderBody}>Nightly nudge if your streak is about to reset.</Text>
+            <Text style={styles.reminderBody}>7am mission briefing + 9pm streak alert — silenced automatically when you complete your directive.</Text>
             <Pressable
               testID="enable-reminders-btn"
               style={({ pressed }) => [styles.reminderBtn, pressed && { opacity: 0.8 }, reminderEnabling && { opacity: 0.6 }]}

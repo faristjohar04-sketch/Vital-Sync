@@ -6,3 +6,4 @@
 - [Clerk Expo mobile auth](clerk-expo-mobile-auth.md) — auth added to vital-sync-mobile; also fixed Metro crash from stale Solana tmp path via metro.config.js blockList
 - [Mobile full feature parity](mobile-feature-parity.md) — 5 tabs + 6 stack screens; coach uses fetch with EXPO_PUBLIC_DOMAIN + Bearer token; no date-fns (native Date ops only)
 - [Daily Login Reward on mobile](daily-login-reward-mobile.md) — DailyRewardCard added to mobile home screen; amber/gold color scheme (#f59e0b) kept distinct from mission green; API type DailyReward.streak is number|undefined so local type must use streak?
+- [Morning briefing notification](morning-briefing-notification.md) — 7am MISSION BRIEFING push added alongside existing 9pm streak alert; stored under MORNING_NOTIF_ID_KEY; cancelled+rescheduled on mission complete; both scheduled on permission grant in _layout.tsx and handleEnableReminders

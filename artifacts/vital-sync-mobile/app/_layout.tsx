@@ -19,7 +19,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { scheduleStreakNotification, getNotificationPermissionStatus } from "@/hooks/useStreakNotifications";
+import { scheduleStreakNotification, scheduleMorningBriefing, getNotificationPermissionStatus } from "@/hooks/useStreakNotifications";
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
@@ -58,7 +58,10 @@ export default function RootLayout() {
 
   useEffect(() => {
     getNotificationPermissionStatus().then((status) => {
-      if (status === "granted") scheduleStreakNotification();
+      if (status === "granted") {
+        scheduleStreakNotification();
+        scheduleMorningBriefing();
+      }
     });
   }, []);
 

@@ -102,3 +102,70 @@ export async function cancelStreakNotification(ctx?: StreakNotifContext): Promis
 
   await AsyncStorage.setItem(NOTIF_ID_KEY, id);
 }
+
+// ── Morning Mission Briefing ────────────────────────────────────────────────
+
+const MORNING_NOTIF_ID_KEY = "morning_briefing_notif_id";
+
+function buildMorningContent(ctx?: StreakNotifContext) {
+  const streak = ctx?.streak ?? 0;
+  const streakLine = streak > 1 ? ` — ${streak}-day streak on the line` : "";
+  const title = `MISSION BRIEFING${streakLine}`;
+  const body = ctx?.missionTitle
+    ? `Today's directive: "${ctx.missionTitle}". Execute it before midnight.`
+    : "Your daily directive is ready. Report for duty, Operative.";
+  return { title, body, sound: true };
+}
+
+async function cancelExistingMorning(): Promise<void> {
+  const existingId = await AsyncStorage.getItem(MORNING_NOTIF_ID_KEY);
+  if (existingId) {
+    try {
+      await Notifications.cancelScheduledNotificationAsync(existingId);
+    } catch {}
+    await AsyncStorage.removeItem(MORNING_NOTIF_ID_KEY);
+  }
+}
+
+export async function scheduleMorningBriefing(ctx?: StreakNotifContext): Promise<void> {
+  if (Platform.OS === "web") return;
+
+  const granted = await requestNotificationPermission();
+  if (!granted) return;
+
+  await cancelExistingMorning();
+
+  const id = await Notifications.scheduleNotificationAsync({
+    content: buildMorningContent(ctx),
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour: 7,
+      minute: 0,
+    },
+  });
+
+  await AsyncStorage.setItem(MORNING_NOTIF_ID_KEY, id);
+}
+
+export async function cancelMorningBriefing(ctx?: StreakNotifContext): Promise<void> {
+  if (Platform.OS === "web") return;
+
+  await cancelExistingMorning();
+
+  const granted = (await Notifications.getPermissionsAsync()) as unknown as { granted: boolean };
+  if (!granted.granted) return;
+
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(7, 0, 0, 0);
+
+  const id = await Notifications.scheduleNotificationAsync({
+    content: buildMorningContent(ctx),
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: tomorrow,
+    },
+  });
+
+  await AsyncStorage.setItem(MORNING_NOTIF_ID_KEY, id);
+}
