@@ -853,6 +853,34 @@ export default function MissionScreen() {
               </View>
             </View>
 
+            {/* ── STREAK STAKES ── */}
+            <View style={styles.stakesRow}>
+              {(stats?.streak ?? 0) > 0 ? (
+                <>
+                  <Feather
+                    name={isStreakAtRisk ? "alert-triangle" : "trending-up"}
+                    size={11}
+                    color={isStreakAtRisk ? "#f97316" : "#f59e0b"}
+                  />
+                  <Text style={[styles.stakesText, isStreakAtRisk && styles.stakesTextUrgent]}>
+                    {stats?.streak}-day streak on the line
+                  </Text>
+                  {isStreakAtRisk && (
+                    <Text style={styles.stakesCountdown}>
+                      · {pad(countdown.hours)}h {pad(countdown.minutes)}m left
+                    </Text>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Feather name="star" size={11} color={colors.primary} />
+                  <Text style={[styles.stakesText, styles.stakesTextNew]}>
+                    Complete to start your first streak
+                  </Text>
+                </>
+              )}
+            </View>
+
             <Pressable
               testID="accept-mission-btn"
               style={({ pressed }) => [
@@ -1418,7 +1446,7 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       flexDirection: "row",
       alignItems: "center",
       gap: 6,
-      marginBottom: 20,
+      marginBottom: 10,
     },
     heroXpChip: {
       flexDirection: "row",
@@ -1433,6 +1461,31 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontFamily: "Inter_700Bold",
       fontSize: 11,
       letterSpacing: 1,
+    },
+    stakesRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      flexWrap: "wrap",
+      gap: 5,
+      marginBottom: 20,
+    },
+    stakesText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      color: "#f59e0b",
+      letterSpacing: 0.3,
+    },
+    stakesTextNew: {
+      color: colors.primary,
+    },
+    stakesTextUrgent: {
+      color: "#f97316",
+    },
+    stakesCountdown: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      color: "#f97316",
+      letterSpacing: 0.3,
     },
     beginBtn: {
       flexDirection: "row",
