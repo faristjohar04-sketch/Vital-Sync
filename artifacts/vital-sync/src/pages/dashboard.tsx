@@ -850,23 +850,56 @@ export function DashboardPage() {
                   );
                 })()}
 
-                {/* Action chips */}
-                <div className="flex flex-wrap gap-2">
-                  <Link href="/workouts">
-                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary/30 transition-colors cursor-pointer">
-                      + Log Workout
-                    </span>
-                  </Link>
-                  <Link href="/meals">
-                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary/30 transition-colors cursor-pointer">
-                      + Log Meal
-                    </span>
-                  </Link>
-                  <Link href="/challenges">
-                    <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary/30 transition-colors cursor-pointer">
-                      Boss Battles →
-                    </span>
-                  </Link>
+                {/* ── STACK MORE XP ── */}
+                <div className="space-y-3 pt-1">
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-3.5 h-3.5 text-primary" />
+                    <span className="text-[10px] font-black uppercase tracking-[0.25em] text-primary">Stack More XP Today</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <Link href="/workouts">
+                      <div className="group relative bg-card border border-primary/20 rounded-2xl p-4 cursor-pointer hover:border-primary/60 hover:shadow-[0_0_20px_rgba(0,255,0,0.1)] transition-all duration-300 overflow-hidden">
+                        <div className="absolute inset-0 bg-primary/0 group-hover:bg-primary/5 transition-all duration-300 rounded-2xl" />
+                        <div className="relative z-10 flex flex-col items-center text-center gap-2">
+                          <div className="w-9 h-9 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center group-hover:bg-primary/25 transition-colors">
+                            <Target className="w-4.5 h-4.5 text-primary" style={{width: "1.125rem", height: "1.125rem"}} />
+                          </div>
+                          <div>
+                            <div className="text-[10px] font-black uppercase tracking-wider text-white">Log Workout</div>
+                            <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wide mt-0.5">Earn XP</div>
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                    <Link href="/meals">
+                      <div className="group relative bg-card border border-orange-500/20 rounded-2xl p-4 cursor-pointer hover:border-orange-500/60 hover:shadow-[0_0_20px_rgba(249,115,22,0.1)] transition-all duration-300 overflow-hidden">
+                        <div className="absolute inset-0 bg-orange-500/0 group-hover:bg-orange-500/5 transition-all duration-300 rounded-2xl" />
+                        <div className="relative z-10 flex flex-col items-center text-center gap-2">
+                          <div className="w-9 h-9 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center group-hover:bg-orange-500/25 transition-colors">
+                            <Utensils className="w-4 h-4 text-orange-400" />
+                          </div>
+                          <div>
+                            <div className="text-[10px] font-black uppercase tracking-wider text-white">Log Fuel</div>
+                            <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wide mt-0.5">Earn XP</div>
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                    <Link href="/challenges">
+                      <div className="group relative bg-card border border-red-500/20 rounded-2xl p-4 cursor-pointer hover:border-red-500/60 hover:shadow-[0_0_20px_rgba(239,68,68,0.1)] transition-all duration-300 overflow-hidden">
+                        <div className="absolute inset-0 bg-red-500/0 group-hover:bg-red-500/5 transition-all duration-300 rounded-2xl" />
+                        <div className="relative z-10 flex flex-col items-center text-center gap-2">
+                          <div className="w-9 h-9 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center group-hover:bg-red-500/25 transition-colors">
+                            <Skull className="w-4 h-4 text-red-400" />
+                          </div>
+                          <div>
+                            <div className="text-[10px] font-black uppercase tracking-wider text-white">Boss Battles</div>
+                            <div className="text-[9px] font-bold text-muted-foreground uppercase tracking-wide mt-0.5">+Bonus XP</div>
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                  </div>
                 </div>
               </div>
             ) : (
