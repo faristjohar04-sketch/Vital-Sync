@@ -1,8 +1,8 @@
 import { ReactNode, useState } from "react";
 import { BottomNav } from "./bottom-nav";
 import { useClerk } from "@clerk/react";
-import { LogOut, Shield } from "lucide-react";
-import { useLocation } from "wouter";
+import { LogOut, Shield, Flame, Zap } from "lucide-react";
+import { Link, useLocation } from "wouter";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,6 +14,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useGetStats } from "@workspace/api-client-react";
+
+function cn(...classes: (string | undefined | null | false)[]) {
+  return classes.filter(Boolean).join(" ");
+}
 
 function SignOutButton() {
   const { signOut } = useClerk();
@@ -61,6 +66,48 @@ function SignOutButton() {
   );
 }
 
+function PersistentStatsBar() {
+  const { data: stats } = useGetStats();
+
+  const streak = stats?.streak ?? 0;
+  const level = stats?.level ?? 1;
+  const todayCompleted = stats?.todayCompleted ?? false;
+  const isUrgent = !todayCompleted && streak > 0 && new Date().getHours() >= 20;
+  const hasStreak = streak > 0;
+
+  return (
+    <Link href="/profile">
+      <div className="flex items-center gap-2 cursor-pointer group">
+        {/* Streak chip */}
+        <div className={cn(
+          "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border transition-all duration-200",
+          hasStreak
+            ? isUrgent
+              ? "border-red-500/40 bg-red-500/10 text-red-400 hover:border-red-500/60 hover:bg-red-500/15"
+              : "border-amber-500/30 bg-amber-500/10 text-amber-400 hover:border-amber-500/50 hover:bg-amber-500/15"
+            : "border-white/[0.06] bg-white/[0.03] text-muted-foreground hover:border-white/10 hover:bg-white/[0.05]"
+        )}>
+          <Flame className={cn(
+            "w-3.5 h-3.5 shrink-0",
+            isUrgent && "animate-pulse"
+          )} />
+          <span className="text-[11px] font-black tabular-nums leading-none">
+            {streak > 0 ? `${streak}d` : "—"}
+          </span>
+        </div>
+
+        {/* Level chip */}
+        <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-primary/20 bg-primary/10 text-primary hover:border-primary/40 hover:bg-primary/15 transition-all duration-200">
+          <Zap className="w-3.5 h-3.5 shrink-0" />
+          <span className="text-[11px] font-black tabular-nums leading-none">
+            Lv.{level}
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const isAuthPage = location === "/" || location === "/login" || location === "/signup";
@@ -70,12 +117,28 @@ export function Layout({ children }: { children: ReactNode }) {
       <div className="fixed inset-0 pointer-events-none z-[-1] bg-[radial-gradient(circle_at_50%_-20%,rgba(0,255,0,0.05),transparent_50%)]" />
 
       {!isAuthPage && (
-        <header className="fixed top-0 right-0 z-40 p-3">
-          <SignOutButton />
+        <header className="fixed top-0 left-0 right-0 z-40 px-3 py-2.5 flex items-center justify-between bg-background/80 backdrop-blur-md border-b border-white/[0.04]">
+          {/* Logo → dashboard */}
+          <Link href="/dashboard">
+            <div className="flex items-center gap-2 group cursor-pointer">
+              <div className="w-7 h-7 rounded-lg bg-card border border-primary/30 shadow-[0_0_12px_rgba(0,255,0,0.15)] flex items-center justify-center group-hover:shadow-[0_0_18px_rgba(0,255,0,0.25)] transition-all">
+                <Shield className="w-3.5 h-3.5 text-primary" />
+              </div>
+              <span className="text-[11px] font-black uppercase tracking-[0.2em] text-white/80 group-hover:text-white transition-colors hidden sm:inline">
+                Vital <span className="text-primary">Sync</span>
+              </span>
+            </div>
+          </Link>
+
+          {/* Right: stats + sign out */}
+          <div className="flex items-center gap-2">
+            <PersistentStatsBar />
+            <SignOutButton />
+          </div>
         </header>
       )}
 
-      <main className="flex-1 pb-24 md:pb-6">
+      <main className={cn("flex-1 pb-24 md:pb-6", !isAuthPage && "pt-14")}>
         {children}
       </main>
 
