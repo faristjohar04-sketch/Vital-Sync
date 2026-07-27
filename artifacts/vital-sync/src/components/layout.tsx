@@ -71,6 +71,8 @@ function PersistentStatsBar() {
 
   const streak = stats?.streak ?? 0;
   const level = stats?.level ?? 1;
+  const xpProgress = stats?.xpProgress ?? 0;
+  const xpToNextLevel = stats?.xpToNextLevel ?? 0;
   const todayCompleted = stats?.todayCompleted ?? false;
   const isUrgent = !todayCompleted && streak > 0 && new Date().getHours() >= 20;
   const hasStreak = streak > 0;
@@ -96,12 +98,29 @@ function PersistentStatsBar() {
           </span>
         </div>
 
-        {/* Level chip */}
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-primary/20 bg-primary/10 text-primary hover:border-primary/40 hover:bg-primary/15 transition-all duration-200">
-          <Zap className="w-3.5 h-3.5 shrink-0" />
-          <span className="text-[11px] font-black tabular-nums leading-none">
-            Lv.{level}
-          </span>
+        {/* Level + XP progress chip */}
+        <div className="flex flex-col gap-1 px-2.5 py-1.5 rounded-xl border border-primary/20 bg-primary/10 text-primary hover:border-primary/40 hover:bg-primary/15 transition-all duration-200 min-w-[80px]">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1">
+              <Zap className="w-3 h-3 shrink-0" />
+              <span className="text-[11px] font-black tabular-nums leading-none">Lv.{level}</span>
+            </div>
+            <span className="text-[9px] font-bold tabular-nums leading-none text-primary/70">
+              {xpProgress}%
+            </span>
+          </div>
+          {/* Micro progress bar */}
+          <div className="w-full h-[3px] rounded-full bg-primary/15 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-primary shadow-[0_0_4px_rgba(0,255,0,0.6)] transition-all duration-700"
+              style={{ width: `${xpProgress}%` }}
+            />
+          </div>
+          {xpToNextLevel > 0 && (
+            <span className="text-[8px] font-bold leading-none text-primary/50 tabular-nums">
+              {xpToNextLevel} XP to Lv.{level + 1}
+            </span>
+          )}
         </div>
       </div>
     </Link>
