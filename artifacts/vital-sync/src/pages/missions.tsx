@@ -125,6 +125,107 @@ function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
 }
 
+function ConsistencyCalendar({ missions }: { missions: Array<{ date: string; completed: boolean }> }) {
+  const completedDates = new Set(missions.filter(m => m.completed).map(m => m.date));
+
+  // Anchor to today, go back to the Monday 4 weeks ago → 5 full weeks = 35 cells
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayStr = today.toISOString().split("T")[0];
+
+  const dayOfWeekMon = (today.getDay() + 6) % 7; // 0 = Mon, 6 = Sun
+  const startDate = new Date(today);
+  startDate.setDate(today.getDate() - dayOfWeekMon - 28);
+
+  const days: Array<{ date: string; isToday: boolean; isFuture: boolean }> = [];
+  for (let i = 0; i < 35; i++) {
+    const d = new Date(startDate);
+    d.setDate(startDate.getDate() + i);
+    const dateStr = d.toISOString().split("T")[0];
+    days.push({ date: dateStr, isToday: dateStr === todayStr, isFuture: d > today });
+  }
+
+  const pastDays = days.filter(d => !d.isFuture);
+  const completedCount = pastDays.filter(d => completedDates.has(d.date)).length;
+  const hitRate = Math.round((completedCount / Math.max(pastDays.length, 1)) * 100);
+
+  const DAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
+
+  return (
+    <div className="bg-card border border-white/[0.08] rounded-2xl p-4 space-y-3">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.25em]">
+            Consistency Record
+          </p>
+          <p className="text-sm font-black text-white mt-0.5">
+            {completedCount} / {pastDays.length} days secured
+          </p>
+        </div>
+        <div className="text-right">
+          <p className={cn(
+            "text-2xl font-black leading-none",
+            hitRate >= 80 ? "text-primary" : hitRate >= 50 ? "text-yellow-400" : "text-red-400"
+          )}>
+            {hitRate}%
+          </p>
+          <p className="text-[9px] text-muted-foreground uppercase tracking-wider font-bold mt-0.5">
+            Hit Rate
+          </p>
+        </div>
+      </div>
+
+      {/* Day labels */}
+      <div className="grid grid-cols-7 gap-1">
+        {DAY_LABELS.map((label, i) => (
+          <div key={i} className="text-center text-[9px] font-bold text-muted-foreground/40 uppercase">
+            {label}
+          </div>
+        ))}
+      </div>
+
+      {/* Calendar grid */}
+      <div className="grid grid-cols-7 gap-1">
+        {days.map(({ date, isToday, isFuture }) => {
+          const completed = completedDates.has(date);
+          return (
+            <div
+              key={date}
+              title={date}
+              className={cn(
+                "aspect-square rounded-md transition-all duration-200",
+                isFuture
+                  ? "bg-white/[0.03] border border-white/[0.04]"
+                  : completed
+                    ? "bg-primary shadow-[0_0_6px_rgba(0,255,0,0.25)] border border-primary/60"
+                    : "bg-white/[0.05] border border-white/[0.07]",
+                isToday && !isFuture && "ring-1 ring-white/50 ring-offset-1 ring-offset-black"
+              )}
+            />
+          );
+        })}
+      </div>
+
+      {/* Legend */}
+      <div className="flex items-center gap-4 pt-0.5">
+        <div className="flex items-center gap-1.5">
+          <div className="w-2.5 h-2.5 rounded-sm bg-primary shadow-[0_0_4px_rgba(0,255,0,0.4)]" />
+          <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-wider">Secured</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-2.5 h-2.5 rounded-sm bg-white/[0.05] border border-white/[0.07]" />
+          <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-wider">Missed</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-2.5 h-2.5 rounded-sm border border-white/50 ring-1 ring-white/40 ring-offset-1 ring-offset-black" />
+          <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-wider">Today</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const LEVEL_NAMES: Record<number, string> = {
   1: "Rookie", 2: "Rookie II", 3: "Rookie III",
   4: "Disciplined", 5: "Disciplined II", 6: "Disciplined III",
@@ -282,6 +383,11 @@ export function MissionsPage() {
             <span className="text-[8px] font-bold uppercase tracking-widest text-muted-foreground">Rank</span>
           </div>
         </div>
+      )}
+
+      {/* CONSISTENCY CALENDAR */}
+      {missions && missions.length > 0 && (
+        <ConsistencyCalendar missions={missions} />
       )}
 
       {/* MISSION LIST */}
