@@ -1,0 +1,408 @@
+Update the existing **Vital Sync landing page** without rebuilding it from scratch.
+
+Preserve the current identity:
+
+* Dark black background
+* Neon green visual system
+* Premium fitness-gaming aesthetic
+* Existing typography
+* Existing hero section
+* Existing “Stay in Sync” branding
+* Existing mission, XP, streak, rank, boss battle and badge concepts
+* Existing responsive layout and functionality
+
+The goal is to make Vital Sync feel less like a list of gamified features and more like a complete **fitness operating system** built around training, nutrition, recovery and consistency.
+
+Do not copy Astra OS visually or structurally. Vital Sync must remain clearly focused on physical performance, fitness progress and health habits.
+
+## 1. Refine the hero section
+
+Keep:
+
+**PERFORMANCE-DRIVEN FITNESS**
+
+**STAY IN SYNC.**
+
+Replace the current supporting copy with:
+
+**TRAIN WITH PURPOSE.
+RECOVER WITH INTENTION.**
+
+Supporting line:
+
+**Bring your training, nutrition, recovery and daily habits into one system.**
+
+Keep the primary button:
+
+**START YOUR MISSION**
+
+Keep the secondary button:
+
+**LOG IN**
+
+Add a subtle animated neon-green glow behind the hero content. Keep it controlled and premium, not excessive.
+
+## 2. Add a “Why Vital Sync?” section
+
+Place this directly after the hero section.
+
+Section label:
+
+**WHY VITAL SYNC**
+
+Headline:
+
+**YOUR FITNESS SHOULD WORK TOGETHER.**
+
+Body copy:
+
+Most fitness apps track one part of your progress.
+
+Your workouts live in one place.
+Your nutrition lives somewhere else.
+Your recovery gets ignored.
+Your consistency is left to motivation.
+
+Vital Sync brings everything into one connected system.
+
+Add a horizontal visual flow:
+
+**TRAINING → NUTRITION → RECOVERY → CONSISTENCY → PROGRESS**
+
+Use clean neon-green icons and subtle connecting animations.
+
+## 3. Add a problem section
+
+Section label:
+
+**THE REAL PROBLEM**
+
+Headline:
+
+**YOU DO NOT NEED ANOTHER FITNESS PLAN.**
+
+Body:
+
+You already know you should train.
+You already know you should eat better.
+You already know recovery matters.
+
+The problem is doing it consistently long enough to see results.
+
+End the section with:
+
+**Vital Sync turns the right actions into a system you can repeat.**
+
+Use a darker section background with restrained green highlights.
+
+## 4. Improve the Core Loop section
+
+Keep the existing sequence:
+
+**RECEIVE MISSION → COMPLETE IT → EARN XP → BUILD STREAK → RANK UP**
+
+Add one short explanation underneath:
+
+**Every completed action moves your fitness identity forward.**
+
+Improve the cards with subtle hover animations, glowing borders and smooth transitions.
+
+Do not make the animations distracting.
+
+## 5. Rewrite the feature cards around benefits
+
+Keep the existing four feature names, but lead with the outcome.
+
+### Daily Missions
+
+Headline:
+
+**KNOW WHAT TO DO TODAY.**
+
+Description:
+
+Receive clear fitness actions that keep you moving without overthinking your next step.
+
+### Discipline Score
+
+Headline:
+
+**SEE YOUR CONSISTENCY GROW.**
+
+Description:
+
+Track the actions you complete and build a score that reflects how reliably you follow through.
+
+### Boss Battles
+
+Headline:
+
+**PROVE IT UNDER PRESSURE.**
+
+Description:
+
+Take on focused seven-day challenges designed to test your habits, effort and follow-through.
+
+### Badge System
+
+Headline:
+
+**EARN PROOF OF PROGRESS.**
+
+Description:
+
+Unlock badges that represent completed milestones, stronger habits and real consistency.
+
+Keep the existing military-inspired design language.
+
+## 6. Add an app-preview section
+
+Section label:
+
+**INSIDE VITAL SYNC**
+
+Headline:
+
+**MORE THAN A TRACKER.**
+
+Show premium device mockups or interface preview cards for:
+
+* Daily Mission dashboard
+* Workout tracking
+* Nutrition habits
+* Recovery score
+* Streak counter
+* XP and ranking
+* Discipline Score
+* Progress analytics
+
+Use the current neon-green visual language.
+
+If real screenshots are unavailable, create polished interface placeholders matching the existing app design.
+
+Add this copy:
+
+**One view of your training, habits, recovery and progress.**
+
+## 7. Add an outcome section
+
+Section label:
+
+**WHAT CHANGES**
+
+Headline:
+
+**STOP STARTING OVER.**
+
+Create five outcome cards:
+
+* Build a routine you can repeat
+* Track progress without guessing
+* Recover with more intention
+* Stay accountable on difficult days
+* Turn consistency into identity
+
+Each card should use a minimal icon, clear headline and one short supporting line.
+
+## 8. Add an AI Coach teaser
+
+Section label:
+
+**VITAL SYNC INTELLIGENCE**
+
+Headline:
+
+**A SYSTEM THAT RESPONDS TO YOU.**
+
+Body:
+
+Vital Sync is being built to understand your habits, performance and recovery—then help you make better decisions.
+
+Show example insight cards:
+
+* **Recovery is lower today. Reduce training intensity.**
+* **You have completed four sessions in a row. Keep the streak alive.**
+* **Your performance is improving. It may be time to progress the workout.**
+* **You missed two sessions. Your weekly mission has been adjusted.**
+
+Add a small label:
+
+**COMING SOON**
+
+Do not claim these features are already available unless they currently function.
+
+## 9. Add a strong emotional section
+
+Use a near-black full-width section.
+
+Centered copy:
+
+**PROGRESS IS NOT ONE WORKOUT.**
+
+**IT IS WHAT YOU TRAIN.
+WHAT YOU FUEL.
+HOW YOU RECOVER.
+AND WHETHER YOU RETURN TOMORROW.**
+
+End with:
+
+**KEEP IT TOGETHER.**
+
+**STAY IN SYNC.**
+
+Use large typography and restrained entrance animations.
+
+## 10. Add social-proof placeholders
+
+Section label:
+
+**BUILT FOR FOLLOW-THROUGH**
+
+Create space for future metrics and testimonials.
+
+Metric placeholders:
+
+* Missions completed
+* Active streaks
+* Total XP earned
+* Members progressing
+
+Do not invent fake numbers.
+
+Display:
+
+**COMING SOON**
+
+until real product data is connected.
+
+Add three testimonial placeholders using neutral sample labels such as:
+
+* Early Tester
+* Beta Member
+* Fitness User
+
+Do not write fake customer claims. Clearly mark them as placeholders in the code.
+
+## 11. Add an FAQ section
+
+Include these questions:
+
+### Is Vital Sync a workout tracker?
+
+Vital Sync goes beyond workout tracking by connecting training, nutrition, recovery, habits and consistency into one progression system.
+
+### Is Vital Sync suitable for beginners?
+
+Yes. Missions and progression should adapt to the user’s current level and focus on sustainable action.
+
+### What is the Discipline Score?
+
+The Discipline Score reflects completed habits and actions over time, helping users see consistency as measurable progress.
+
+### What are Boss Battles?
+
+Boss Battles are focused seven-day challenges designed to test and strengthen a specific fitness or lifestyle habit.
+
+### Will Vital Sync include AI coaching?
+
+AI-supported recommendations are part of the planned product direction. Do not state they are currently live unless they are functional.
+
+### Is Vital Sync free?
+
+Use the current pricing or access model already implemented. If pricing is not decided, display:
+
+**Pricing will be announced before launch.**
+
+## 12. Add a final conversion section
+
+Headline:
+
+**YOUR NEXT LEVEL IS NOT FOUND.**
+
+**IT IS BUILT.**
+
+Supporting copy:
+
+One mission.
+One action.
+One day at a time.
+
+Primary button:
+
+**START YOUR MISSION**
+
+Secondary button:
+
+**EXPLORE THE SYSTEM**
+
+Final brand lockup:
+
+**VITAL SYNC**
+
+**STAY IN SYNC.**
+
+## 13. Navigation
+
+Use a clean sticky navigation bar with:
+
+* Why Vital Sync
+* How It Works
+* Features
+* App Preview
+* FAQ
+* Log In
+
+Primary navigation CTA:
+
+**START YOUR MISSION**
+
+Add smooth scrolling between sections.
+
+## 14. Design rules
+
+* Preserve the current neon-green and black identity
+* Keep text highly readable
+* Use green glow selectively
+* Avoid excessive gradients
+* Avoid generic SaaS illustrations
+* Avoid making the page look like a military recruitment website
+* Maintain a premium fitness and gaming balance
+* Use consistent spacing and card styles
+* Add smooth but lightweight animations
+* Ensure mobile, tablet and desktop responsiveness
+* Maintain strong accessibility and contrast
+* Keep loading performance fast
+* Do not break existing authentication, routing, buttons or app logic
+
+## 15. SEO and metadata
+
+Update the page metadata:
+
+**Title:**
+
+Vital Sync — Training, Nutrition, Recovery and Consistency
+
+**Meta description:**
+
+Vital Sync brings training, nutrition, recovery and daily habits into one gamified fitness system. Complete missions, build streaks and stay in sync.
+
+Add structured headings using one H1 only.
+
+Add descriptive alt text to all visuals.
+
+## Final objective
+
+The redesigned page should immediately communicate:
+
+**Most fitness apps track isolated actions. Vital Sync connects the entire fitness journey.**
+
+The user should understand within seconds:
+
+* What Vital Sync is
+* What problem it solves
+* How it works
+* Why it is different
+* What outcome they can expect
+* What action they should take next
+
+Do not remove the strongest existing parts of the page. Refine and expand them into a complete, premium landing-page experience.

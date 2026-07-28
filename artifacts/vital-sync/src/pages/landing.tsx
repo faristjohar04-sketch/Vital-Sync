@@ -1,130 +1,565 @@
 import { Link } from "wouter";
 import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
-import { Target, Zap, Flame, Shield, ChevronRight, Award, Skull, Star } from "lucide-react";
+import {
+  Target, Zap, Flame, Shield, ChevronRight, Award, Skull, Star,
+  Dumbbell, Salad, Moon, TrendingUp, BarChart3, CheckCircle2,
+  Brain, Calendar, Trophy, RefreshCw, ChevronDown,
+} from "lucide-react";
+import { useState } from "react";
 
+/* ─── helpers ─── */
+function cn(...classes: (string | undefined | null | false)[]) {
+  return classes.filter(Boolean).join(" ");
+}
+
+/* ─── data ─── */
 const LOOP_STEPS = [
-  { icon: Target, label: "Receive Mission" },
-  { icon: Zap, label: "Complete It" },
-  { icon: Star, label: "Earn XP" },
-  { icon: Flame, label: "Build Streak" },
-  { icon: Shield, label: "Rank Up" },
+  { icon: Target,   label: "Receive Mission" },
+  { icon: Zap,      label: "Complete It"     },
+  { icon: Star,     label: "Earn XP"         },
+  { icon: Flame,    label: "Build Streak"    },
+  { icon: Shield,   label: "Rank Up"         },
 ];
 
+const FEATURES = [
+  {
+    icon: Target,
+    tag:  "Daily Missions",
+    title: "KNOW WHAT TO DO TODAY.",
+    desc:  "Receive clear fitness actions that keep you moving without overthinking your next step.",
+  },
+  {
+    icon: BarChart3,
+    tag:  "Discipline Score",
+    title: "SEE YOUR CONSISTENCY GROW.",
+    desc:  "Track the actions you complete and build a score that reflects how reliably you follow through.",
+  },
+  {
+    icon: Skull,
+    tag:  "Boss Battles",
+    title: "PROVE IT UNDER PRESSURE.",
+    desc:  "Take on focused seven-day challenges designed to test your habits, effort and follow-through.",
+  },
+  {
+    icon: Award,
+    tag:  "Badge System",
+    title: "EARN PROOF OF PROGRESS.",
+    desc:  "Unlock badges that represent completed milestones, stronger habits and real consistency.",
+  },
+];
+
+const OUTCOMES = [
+  { icon: RefreshCw,    title: "Build a routine you can repeat",    body: "Missions create daily momentum that compounds over weeks." },
+  { icon: TrendingUp,   title: "Track progress without guessing",   body: "Every action lands in your Discipline Score and XP record." },
+  { icon: Moon,         title: "Recover with more intention",       body: "Recovery missions make rest part of the system, not an afterthought." },
+  { icon: Shield,       title: "Stay accountable on difficult days", body: "Streak stakes and daily briefings keep the chain visible." },
+  { icon: Brain,        title: "Turn consistency into identity",    body: "Rank up through ranks that reflect who you are becoming." },
+];
+
+const COACH_CARDS = [
+  { text: "Recovery is lower today. Reduce training intensity." },
+  { text: "You have completed four sessions in a row. Keep the streak alive." },
+  { text: "Your performance is improving. It may be time to progress the workout." },
+  { text: "You missed two sessions. Your weekly mission has been adjusted." },
+];
+
+const FAQS = [
+  {
+    q: "Is Vital Sync a workout tracker?",
+    a: "Vital Sync goes beyond workout tracking by connecting training, nutrition, recovery, habits and consistency into one progression system.",
+  },
+  {
+    q: "Is Vital Sync suitable for beginners?",
+    a: "Yes. Missions and progression adapt to your current level and focus on sustainable action over time.",
+  },
+  {
+    q: "What is the Discipline Score?",
+    a: "The Discipline Score reflects completed habits and actions over time, helping you see consistency as measurable progress.",
+  },
+  {
+    q: "What are Boss Battles?",
+    a: "Boss Battles are focused seven-day challenges designed to test and strengthen a specific fitness or lifestyle habit.",
+  },
+  {
+    q: "Will Vital Sync include AI coaching?",
+    a: "AI-supported recommendations are part of the planned product direction. Current AI Coach features are in active development.",
+  },
+  {
+    q: "Is Vital Sync free?",
+    a: "Pricing will be announced before launch.",
+  },
+];
+
+const PREVIEW_CARDS = [
+  { icon: Target,    label: "Daily Mission",      value: "Walk 10,000 Steps",  sub: "+75 XP · Movement", accent: "text-primary",   border: "border-primary/30",  bg: "bg-primary/10" },
+  { icon: Flame,     label: "Active Streak",      value: "14",                 sub: "Days in a row",      accent: "text-orange-400", border: "border-orange-400/30", bg: "bg-orange-400/10" },
+  { icon: Zap,       label: "Total XP",           value: "2,450",              sub: "Lv.5 · Disciplined", accent: "text-primary",   border: "border-primary/30",  bg: "bg-primary/10" },
+  { icon: BarChart3, label: "Discipline Score",   value: "78%",                sub: "Consistency index",  accent: "text-blue-400",  border: "border-blue-400/30", bg: "bg-blue-400/10" },
+  { icon: Dumbbell,  label: "Workout Logged",     value: "3 × 5 Bench Press",  sub: "Strength · Today",   accent: "text-green-400", border: "border-green-400/30", bg: "bg-green-400/10" },
+  { icon: Salad,     label: "Nutrition Check-in", value: "2,180 kcal",         sub: "Meals logged · Today", accent: "text-yellow-400", border: "border-yellow-400/30", bg: "bg-yellow-400/10" },
+  { icon: Moon,      label: "Recovery Score",     value: "Good",               sub: "Sleep & rest tracked", accent: "text-purple-400", border: "border-purple-400/30", bg: "bg-purple-400/10" },
+  { icon: Trophy,    label: "Latest Badge",       value: "Iron Week",          sub: "7-day streak badge",  accent: "text-amber-400", border: "border-amber-400/30", bg: "bg-amber-400/10" },
+];
+
+/* ─── FAQ accordion item ─── */
+function FaqItem({ q, a }: { q: string; a: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div
+      className="border border-white/[0.08] rounded-2xl overflow-hidden cursor-pointer select-none"
+      onClick={() => setOpen(o => !o)}
+    >
+      <div className="flex items-center justify-between gap-4 px-5 py-4">
+        <span className="text-sm font-bold text-white uppercase tracking-wide">{q}</span>
+        <ChevronDown className={cn("w-4 h-4 text-primary shrink-0 transition-transform duration-300", open && "rotate-180")} />
+      </div>
+      {open && (
+        <div className="px-5 pb-4 text-sm text-muted-foreground leading-relaxed border-t border-white/[0.06] pt-3 animate-in fade-in slide-in-from-top-1 duration-200">
+          {a}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── main component ─── */
 export function LandingPage() {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
+
   return (
     <>
       <Helmet>
-        <title>Vital Sync — Elite Performance &amp; Habit System</title>
-        <meta name="description" content="Vital Sync turns your daily habits into an elite performance system. Complete missions, earn XP, build streaks, and rank up from Civilian to Champion." />
+        <title>Vital Sync — Training, Nutrition, Recovery and Consistency</title>
+        <meta name="description" content="Vital Sync brings training, nutrition, recovery and daily habits into one gamified fitness system. Complete missions, build streaks and stay in sync." />
         <meta name="robots" content="index, follow" />
         <link rel="canonical" href={`${origin}/`} />
-        <meta property="og:title" content="Vital Sync — Elite Performance &amp; Habit System" />
-        <meta property="og:description" content="Vital Sync turns your daily habits into an elite performance system. Complete missions, earn XP, build streaks, and rank up from Civilian to Champion." />
+        <meta property="og:title" content="Vital Sync — Training, Nutrition, Recovery and Consistency" />
+        <meta property="og:description" content="Vital Sync brings training, nutrition, recovery and daily habits into one gamified fitness system. Complete missions, build streaks and stay in sync." />
         <meta property="og:type" content="website" />
         <meta property="og:url" content={`${origin}/`} />
         <meta property="og:image" content={`${origin}/opengraph.jpg`} />
-        <meta property="og:image:alt" content="Vital Sync — Elite Performance &amp; Habit System" />
+        <meta property="og:image:alt" content="Vital Sync — Gamified Fitness Operating System" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="Vital Sync — Elite Performance &amp; Habit System" />
-        <meta name="twitter:description" content="Vital Sync turns your daily habits into an elite performance system. Complete missions, earn XP, build streaks, and rank up from Civilian to Champion." />
+        <meta name="twitter:title" content="Vital Sync — Training, Nutrition, Recovery and Consistency" />
+        <meta name="twitter:description" content="Vital Sync brings training, nutrition, recovery and daily habits into one gamified fitness system. Complete missions, build streaks and stay in sync." />
         <meta name="twitter:image" content={`${origin}/opengraph.jpg`} />
       </Helmet>
-      <div className="min-h-screen flex flex-col items-center p-6 bg-background relative overflow-hidden text-center">
-      <div className="fixed inset-0 pointer-events-none opacity-20 mix-blend-overlay bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-primary/15 blur-[140px] rounded-full pointer-events-none" />
 
-      <div className="max-w-3xl z-10 relative space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 pt-16">
-        <div className="inline-flex items-center justify-center px-4 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-sm font-semibold tracking-widest uppercase mb-4 shadow-[0_0_20px_rgba(0,255,0,0.2)]">
-          <Zap className="w-4 h-4 mr-2" />
-          Performance Driven Fitness
-        </div>
+      <div className="min-h-screen bg-background text-white overflow-x-hidden">
 
-        <h1 className="text-5xl md:text-7xl font-black tracking-tight leading-tight uppercase">
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary/80 to-primary/50 drop-shadow-[0_0_30px_rgba(0,255,0,0.5)]">
-            Stay In Sync.
-          </span>
-        </h1>
-
-        <p className="text-2xl md:text-3xl font-black tracking-tight text-white uppercase">
-          Keep The Promise.
-        </p>
-
-        <p className="text-base md:text-lg text-muted-foreground/70 max-w-2xl mx-auto font-light tracking-wide">
-          One Day At A Time.
-        </p>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-          <Link href="/signup">
-            <Button size="lg" className="w-full sm:w-auto h-16 px-10 text-lg font-bold bg-primary text-black hover:bg-primary/90 hover:shadow-[0_0_30px_rgba(0,255,0,0.4)] transition-all uppercase tracking-wider rounded-xl">
-              Start Your Mission
-            </Button>
-          </Link>
-          <Link href="/login">
-            <Button size="lg" variant="outline" className="w-full sm:w-auto h-16 px-10 text-lg font-bold border-border hover:bg-accent/10 transition-all uppercase tracking-wider rounded-xl">
-              Log In
-            </Button>
-          </Link>
-        </div>
-
-        {/* CORE LOOP */}
-        <div className="pt-12">
-          <div className="text-xs uppercase tracking-[0.3em] text-primary font-bold mb-6">The Core Loop</div>
-          <div className="flex items-center justify-center gap-1 flex-wrap">
-            {LOOP_STEPS.map((step, i) => (
-              <div key={i} className="flex items-center gap-1">
-                <div className="flex flex-col items-center gap-2 p-3 rounded-xl bg-card border border-card-border hover:border-primary/50 transition-colors min-w-[80px]">
-                  <div className="w-9 h-9 rounded-lg bg-background border border-border flex items-center justify-center">
-                    <step.icon className="w-4 h-4 text-primary" />
-                  </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wide text-center leading-tight">{step.label}</span>
-                </div>
-                {i < LOOP_STEPS.length - 1 && (
-                  <ChevronRight className="w-4 h-4 text-primary/40 shrink-0" />
-                )}
+        {/* ── STICKY NAV ── */}
+        <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-white/[0.06]" aria-label="Main navigation">
+          <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+            <a href="#hero" className="flex items-center gap-2 shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-primary/20 border border-primary/40 flex items-center justify-center">
+                <Shield className="w-4 h-4 text-primary" />
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* FEATURES */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-6">
-          {[
-            { icon: Target, title: "Daily Missions", desc: "Military-style daily directives that earn XP" },
-            { icon: Award, title: "Discipline Score", desc: "A permanent score that never resets" },
-            { icon: Skull, title: "Boss Battles", desc: "7-day elite challenges. Defeat the enemy within." },
-            { icon: Star, title: "Badge System", desc: "Earn badges that prove your discipline" },
-          ].map((feature, i) => (
-            <div key={i} className="flex flex-col items-center text-center p-5 rounded-2xl bg-card border border-card-border hover:border-primary/50 transition-colors group">
-              <div className="w-11 h-11 rounded-xl bg-background border border-border flex items-center justify-center mb-3 group-hover:scale-110 group-hover:bg-primary/10 transition-all">
-                <feature.icon className="w-5 h-5 text-primary" />
-              </div>
-              <h3 className="font-bold text-sm text-white mb-1">{feature.title}</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">{feature.desc}</p>
+              <span className="font-black text-sm uppercase tracking-widest text-white">
+                VITAL <span className="text-primary">SYNC</span>
+              </span>
+            </a>
+            <div className="hidden md:flex items-center gap-5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
+              <a href="#why" className="hover:text-white transition-colors">Why Vital Sync</a>
+              <a href="#loop" className="hover:text-white transition-colors">How It Works</a>
+              <a href="#features" className="hover:text-white transition-colors">Features</a>
+              <a href="#preview" className="hover:text-white transition-colors">App Preview</a>
+              <a href="#faq" className="hover:text-white transition-colors">FAQ</a>
+              <Link href="/login" className="hover:text-white transition-colors">Log In</Link>
             </div>
-          ))}
-        </div>
-
-        {/* IDENTITY PREVIEW */}
-        <div className="pt-8 pb-16">
-          <div className="text-xs uppercase tracking-[0.3em] text-primary font-bold mb-4">Identity Progression</div>
-          <div className="flex items-center justify-center gap-2 flex-wrap">
-            {["Civilian", "Cadet", "Operative", "Warrior", "Spartan", "Champion"].map((rank, i) => (
-              <div key={rank} className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider border transition-all ${
-                i === 0 ? "bg-zinc-800 border-zinc-600 text-zinc-400" :
-                i === 5 ? "bg-amber-500/20 border-amber-500/40 text-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.2)]" :
-                "bg-primary/10 border-primary/30 text-primary"
-              }`}>
-                {rank}
-              </div>
-            ))}
+            <Link href="/signup">
+              <Button size="sm" className="h-8 px-4 text-[11px] font-black bg-primary text-black hover:bg-primary/90 uppercase tracking-widest shrink-0 hover:shadow-[0_0_20px_rgba(0,255,0,0.3)] transition-all">
+                Start Your Mission
+              </Button>
+            </Link>
           </div>
-        </div>
+        </nav>
+
+        {/* ── HERO ── */}
+        <section
+          id="hero"
+          className="relative min-h-screen flex flex-col items-center justify-center text-center px-6 pt-14 pb-20 overflow-hidden"
+          aria-labelledby="hero-heading"
+        >
+          {/* Background glow */}
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/12 blur-[120px] rounded-full pointer-events-none animate-pulse" style={{ animationDuration: "4s" }} />
+          <div className="absolute top-1/2 left-1/4 w-[300px] h-[300px] bg-primary/6 blur-[100px] rounded-full pointer-events-none" />
+          <div className="absolute top-1/2 right-1/4 w-[250px] h-[250px] bg-primary/5 blur-[90px] rounded-full pointer-events-none" />
+          {/* Noise texture */}
+          <div className="fixed inset-0 pointer-events-none opacity-[0.08] mix-blend-overlay bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
+
+          <div className="relative z-10 max-w-3xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-1000">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-[11px] font-black tracking-widest uppercase shadow-[0_0_20px_rgba(0,255,0,0.15)]">
+              <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+              Performance Driven Fitness
+            </div>
+
+            <h1 id="hero-heading" className="text-5xl md:text-7xl font-black tracking-tight leading-tight uppercase">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary/80 to-primary/60 drop-shadow-[0_0_30px_rgba(0,255,0,0.5)]">
+                Stay In Sync.
+              </span>
+            </h1>
+
+            <p className="text-2xl md:text-3xl font-black tracking-tight text-white uppercase leading-tight">
+              Train With Purpose.<br />
+              Recover With Intention.
+            </p>
+
+            <p className="text-base md:text-lg text-muted-foreground max-w-xl mx-auto leading-relaxed">
+              Bring your training, nutrition, recovery and daily habits into one system.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <Link href="/signup">
+                <Button size="lg" className="w-full sm:w-auto h-14 px-10 text-base font-black bg-primary text-black hover:bg-primary/90 hover:shadow-[0_0_40px_rgba(0,255,0,0.4)] transition-all uppercase tracking-wider rounded-xl">
+                  Start Your Mission
+                </Button>
+              </Link>
+              <Link href="/login">
+                <Button size="lg" variant="outline" className="w-full sm:w-auto h-14 px-10 text-base font-black border-white/20 hover:bg-white/[0.05] transition-all uppercase tracking-wider rounded-xl">
+                  Log In
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* ── WHY VITAL SYNC ── */}
+        <section id="why" className="py-20 px-6 border-t border-white/[0.06]" aria-labelledby="why-heading">
+          <div className="max-w-4xl mx-auto text-center space-y-10">
+            <div>
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.4em] mb-3">Why Vital Sync</p>
+              <h2 id="why-heading" className="text-3xl md:text-5xl font-black uppercase tracking-tight text-white">
+                Your Fitness Should Work Together.
+              </h2>
+            </div>
+            <div className="max-w-2xl mx-auto space-y-3 text-muted-foreground text-base leading-relaxed text-left md:text-center">
+              <p>Most fitness apps track one part of your progress.</p>
+              <p>Your workouts live in one place. Your nutrition lives somewhere else. Your recovery gets ignored. Your consistency is left to motivation.</p>
+              <p className="text-white font-bold">Vital Sync brings everything into one connected system.</p>
+            </div>
+
+            {/* Flow */}
+            <div className="flex items-center justify-center gap-1 flex-wrap pt-2">
+              {["Training", "Nutrition", "Recovery", "Consistency", "Progress"].map((label, i, arr) => (
+                <div key={label} className="flex items-center gap-1">
+                  <div className={cn(
+                    "px-3 py-2 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all",
+                    i === arr.length - 1
+                      ? "bg-primary/20 border-primary/50 text-primary shadow-[0_0_12px_rgba(0,255,0,0.2)]"
+                      : "bg-white/[0.04] border-white/[0.10] text-white/70 hover:border-primary/40 hover:text-white"
+                  )}>
+                    {label}
+                  </div>
+                  {i < arr.length - 1 && <ChevronRight className="w-3.5 h-3.5 text-primary/40 shrink-0" aria-hidden="true" />}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── PROBLEM ── */}
+        <section className="py-20 px-6 bg-[#060606]" aria-labelledby="problem-heading">
+          <div className="max-w-2xl mx-auto text-center space-y-8">
+            <div>
+              <p className="text-[10px] font-black text-primary/70 uppercase tracking-[0.4em] mb-3">The Real Problem</p>
+              <h2 id="problem-heading" className="text-3xl md:text-4xl font-black uppercase tracking-tight text-white leading-tight">
+                You Do Not Need<br />Another Fitness Plan.
+              </h2>
+            </div>
+            <div className="space-y-2 text-muted-foreground text-base leading-relaxed">
+              <p>You already know you should train.</p>
+              <p>You already know you should eat better.</p>
+              <p>You already know recovery matters.</p>
+              <p className="pt-2 text-white/80">The problem is doing it consistently long enough to see results.</p>
+            </div>
+            <div className="inline-block px-5 py-3 rounded-2xl border border-primary/30 bg-primary/10 text-primary font-black uppercase tracking-wide text-sm shadow-[0_0_20px_rgba(0,255,0,0.1)]">
+              Vital Sync turns the right actions into a system you can repeat.
+            </div>
+          </div>
+        </section>
+
+        {/* ── CORE LOOP ── */}
+        <section id="loop" className="py-20 px-6 border-t border-white/[0.06]" aria-labelledby="loop-heading">
+          <div className="max-w-4xl mx-auto text-center space-y-8">
+            <div>
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.4em] mb-3">The Core Loop</p>
+              <h2 id="loop-heading" className="text-3xl md:text-4xl font-black uppercase tracking-tight text-white">
+                One System. Repeatable Daily.
+              </h2>
+            </div>
+            <div className="flex items-center justify-center gap-1 flex-wrap">
+              {LOOP_STEPS.map((step, i) => (
+                <div key={i} className="flex items-center gap-1">
+                  <div className="flex flex-col items-center gap-2.5 p-4 rounded-2xl bg-card border border-card-border hover:border-primary/50 hover:shadow-[0_0_16px_rgba(0,255,0,0.08)] transition-all duration-300 min-w-[88px] group cursor-default">
+                    <div className="w-10 h-10 rounded-xl bg-background border border-border flex items-center justify-center group-hover:bg-primary/10 group-hover:border-primary/40 group-hover:scale-110 transition-all duration-300">
+                      <step.icon className="w-4.5 h-4.5 text-primary" aria-hidden="true" />
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-center leading-tight text-muted-foreground group-hover:text-white transition-colors">{step.label}</span>
+                  </div>
+                  {i < LOOP_STEPS.length - 1 && (
+                    <ChevronRight className="w-4 h-4 text-primary/40 shrink-0 animate-pulse" style={{ animationDuration: "2s" }} aria-hidden="true" />
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground font-bold uppercase tracking-widest">
+              Every completed action moves your fitness identity forward.
+            </p>
+          </div>
+        </section>
+
+        {/* ── FEATURES ── */}
+        <section id="features" className="py-20 px-6 bg-[#060606]" aria-labelledby="features-heading">
+          <div className="max-w-5xl mx-auto space-y-10">
+            <div className="text-center">
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.4em] mb-3">Features</p>
+              <h2 id="features-heading" className="text-3xl md:text-4xl font-black uppercase tracking-tight text-white">
+                Built Around Results.
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {FEATURES.map((f, i) => (
+                <div
+                  key={i}
+                  className="flex flex-col p-5 rounded-2xl bg-card border border-card-border hover:border-primary/50 hover:shadow-[0_0_20px_rgba(0,255,0,0.07)] transition-all duration-300 group"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-background border border-border flex items-center justify-center mb-4 group-hover:scale-110 group-hover:bg-primary/10 group-hover:border-primary/40 transition-all duration-300">
+                    <f.icon className="w-5 h-5 text-primary" aria-hidden="true" />
+                  </div>
+                  <p className="text-[9px] font-black text-primary/60 uppercase tracking-[0.3em] mb-1.5">{f.tag}</p>
+                  <h3 className="text-sm font-black text-white uppercase tracking-tight leading-snug mb-2">{f.title}</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed mt-auto">{f.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── APP PREVIEW ── */}
+        <section id="preview" className="py-20 px-6 border-t border-white/[0.06]" aria-labelledby="preview-heading">
+          <div className="max-w-5xl mx-auto space-y-10">
+            <div className="text-center">
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.4em] mb-3">Inside Vital Sync</p>
+              <h2 id="preview-heading" className="text-3xl md:text-4xl font-black uppercase tracking-tight text-white">
+                More Than A Tracker.
+              </h2>
+              <p className="text-sm text-muted-foreground mt-3 max-w-md mx-auto">
+                One view of your training, habits, recovery and progress.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {PREVIEW_CARDS.map((card, i) => (
+                <div
+                  key={i}
+                  className={cn(
+                    "flex flex-col gap-2.5 p-4 rounded-2xl bg-card border transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_20px_rgba(0,0,0,0.4)]",
+                    card.border
+                  )}
+                  aria-label={`${card.label}: ${card.value}`}
+                >
+                  <div className={cn("w-8 h-8 rounded-xl border flex items-center justify-center", card.bg, card.border)}>
+                    <card.icon className={cn("w-4 h-4", card.accent)} aria-hidden="true" />
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-0.5">{card.label}</p>
+                    <p className={cn("text-sm font-black uppercase leading-tight", card.accent)}>{card.value}</p>
+                    <p className="text-[9px] text-muted-foreground/70 mt-0.5">{card.sub}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="text-center text-[10px] text-muted-foreground/50 font-bold uppercase tracking-widest">
+              Interface preview — live data shown in-app after sign-up
+            </p>
+          </div>
+        </section>
+
+        {/* ── OUTCOMES ── */}
+        <section className="py-20 px-6 bg-[#060606]" aria-labelledby="outcomes-heading">
+          <div className="max-w-5xl mx-auto space-y-10">
+            <div className="text-center">
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.4em] mb-3">What Changes</p>
+              <h2 id="outcomes-heading" className="text-3xl md:text-4xl font-black uppercase tracking-tight text-white">
+                Stop Starting Over.
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {OUTCOMES.map((o, i) => (
+                <div
+                  key={i}
+                  className="flex gap-4 p-5 rounded-2xl bg-card border border-white/[0.07] hover:border-primary/40 hover:shadow-[0_0_16px_rgba(0,255,0,0.06)] transition-all duration-300 group"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:bg-primary/15 transition-all duration-300">
+                    <o.icon className="w-4.5 h-4.5 text-primary" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-black text-white uppercase tracking-tight leading-snug mb-1">{o.title}</h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">{o.body}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── AI COACH TEASER ── */}
+        <section className="py-20 px-6 border-t border-white/[0.06]" aria-labelledby="ai-heading">
+          <div className="max-w-4xl mx-auto space-y-8">
+            <div className="text-center">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/20 bg-white/[0.04] text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-4">
+                Coming Soon
+              </div>
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.4em] mb-3">Vital Sync Intelligence</p>
+              <h2 id="ai-heading" className="text-3xl md:text-4xl font-black uppercase tracking-tight text-white leading-tight">
+                A System That Responds To You.
+              </h2>
+              <p className="text-sm text-muted-foreground mt-3 max-w-xl mx-auto leading-relaxed">
+                Vital Sync is being built to understand your habits, performance and recovery — then help you make better decisions.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {COACH_CARDS.map((card, i) => (
+                <div
+                  key={i}
+                  className="flex items-start gap-3 p-4 rounded-2xl bg-card border border-white/[0.07] hover:border-primary/30 transition-all duration-300"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 mt-0.5">
+                    <Brain className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                  </div>
+                  <p className="text-sm text-white/70 leading-relaxed font-medium italic">"{card.text}"</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── EMOTIONAL STATEMENT ── */}
+        <section className="py-24 px-6 bg-[#020202]" aria-labelledby="statement-heading">
+          <div className="max-w-3xl mx-auto text-center space-y-6 animate-in fade-in duration-700">
+            <h2 id="statement-heading" className="text-3xl md:text-5xl font-black uppercase tracking-tight leading-tight">
+              <span className="text-white">Progress Is Not One Workout.</span>
+            </h2>
+            <div className="space-y-1 text-2xl md:text-3xl font-black uppercase tracking-tight text-white/70 leading-snug">
+              <p>It Is What You Train.</p>
+              <p>What You Fuel.</p>
+              <p>How You Recover.</p>
+              <p className="text-white">And Whether You Return Tomorrow.</p>
+            </div>
+            <div className="pt-6 space-y-1">
+              <p className="text-xl font-black uppercase tracking-widest text-white">Keep It Together.</p>
+              <p className="text-2xl font-black uppercase tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/60 drop-shadow-[0_0_20px_rgba(0,255,0,0.4)]">
+                Stay In Sync.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── SOCIAL PROOF PLACEHOLDERS ── */}
+        <section className="py-20 px-6 border-t border-white/[0.06]" aria-labelledby="social-heading">
+          <div className="max-w-5xl mx-auto space-y-10">
+            <div className="text-center">
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.4em] mb-3">Built For Follow-Through</p>
+              <h2 id="social-heading" className="text-3xl font-black uppercase tracking-tight text-white">
+                Growing Every Day.
+              </h2>
+            </div>
+
+            {/* Metric placeholders */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              {[
+                { label: "Missions Completed" },
+                { label: "Active Streaks"      },
+                { label: "Total XP Earned"     },
+                { label: "Members Progressing" },
+              ].map(m => (
+                <div key={m.label} className="flex flex-col items-center gap-1.5 p-5 rounded-2xl bg-card border border-white/[0.07] text-center">
+                  <span className="text-[10px] font-black text-primary/50 uppercase tracking-[0.3em] border border-primary/20 bg-primary/5 px-2 py-0.5 rounded-full">
+                    Coming Soon
+                  </span>
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mt-1">{m.label}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Testimonial placeholders — clearly marked as placeholder in code and UI */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {[
+                { label: "Early Tester"  },
+                { label: "Beta Member"   },
+                { label: "Fitness User"  },
+              ].map(t => (
+                <div key={t.label} className="p-5 rounded-2xl bg-card border border-white/[0.07] space-y-3">
+                  {/* PLACEHOLDER — replace with real testimonial copy before launch */}
+                  <div className="flex gap-1">
+                    {[1,2,3,4,5].map(s => <Star key={s} className="w-3.5 h-3.5 text-primary/40" aria-hidden="true" />)}
+                  </div>
+                  <p className="text-sm text-muted-foreground/40 italic leading-relaxed">
+                    Testimonial placeholder — to be replaced with real user feedback.
+                  </p>
+                  <div className="flex items-center gap-2 pt-1">
+                    <div className="w-7 h-7 rounded-full bg-white/[0.06] border border-white/[0.10]" aria-hidden="true" />
+                    <span className="text-[10px] font-bold text-muted-foreground/50 uppercase tracking-wider">{t.label}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── FAQ ── */}
+        <section id="faq" className="py-20 px-6 bg-[#060606]" aria-labelledby="faq-heading">
+          <div className="max-w-2xl mx-auto space-y-6">
+            <div className="text-center">
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.4em] mb-3">FAQ</p>
+              <h2 id="faq-heading" className="text-3xl font-black uppercase tracking-tight text-white">Common Questions.</h2>
+            </div>
+            <div className="space-y-2">
+              {FAQS.map(f => <FaqItem key={f.q} q={f.q} a={f.a} />)}
+            </div>
+          </div>
+        </section>
+
+        {/* ── FINAL CTA ── */}
+        <section className="py-24 px-6 border-t border-white/[0.06] relative overflow-hidden" aria-labelledby="cta-heading">
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[300px] bg-primary/10 blur-[100px] rounded-full pointer-events-none" />
+          <div className="max-w-2xl mx-auto text-center space-y-6 relative z-10">
+            <h2 id="cta-heading" className="text-4xl md:text-5xl font-black uppercase tracking-tight leading-tight">
+              Your Next Level Is Not Found.
+              <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/60 drop-shadow-[0_0_20px_rgba(0,255,0,0.4)]">
+                It Is Built.
+              </span>
+            </h2>
+            <p className="text-muted-foreground text-base leading-relaxed">
+              One mission. One action. One day at a time.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <Link href="/signup">
+                <Button size="lg" className="w-full sm:w-auto h-14 px-10 text-base font-black bg-primary text-black hover:bg-primary/90 hover:shadow-[0_0_40px_rgba(0,255,0,0.4)] transition-all uppercase tracking-wider rounded-xl">
+                  Start Your Mission
+                </Button>
+              </Link>
+              <a href="#why">
+                <Button size="lg" variant="outline" className="w-full sm:w-auto h-14 px-10 text-base font-black border-white/20 hover:bg-white/[0.05] transition-all uppercase tracking-wider rounded-xl">
+                  Explore The System
+                </Button>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* ── FOOTER LOCKUP ── */}
+        <footer className="py-10 px-6 border-t border-white/[0.06] text-center space-y-2">
+          <p className="text-xl font-black uppercase tracking-[0.3em] text-white">
+            VITAL <span className="text-primary">SYNC</span>
+          </p>
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Stay In Sync.</p>
+        </footer>
+
       </div>
-    </div>
     </>
   );
 }
