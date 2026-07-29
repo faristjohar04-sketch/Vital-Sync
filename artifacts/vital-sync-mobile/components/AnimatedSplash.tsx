@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Dimensions, StyleSheet, Text, View } from "react-native";
+import { Dimensions, Platform, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   runOnJS,
@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
+import * as Haptics from "expo-haptics";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -30,13 +31,29 @@ interface Props {
   onComplete: () => void;
 }
 
+function triggerQRSHaptic() {
+  if (Platform.OS !== "web") {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  }
+}
+
 export function AnimatedSplash({ onComplete }: Props) {
   const overlayOpacity   = useSharedValue(1);
   const dashOffset       = useSharedValue(PATH_LENGTH);
   const wordmarkOpacity  = useSharedValue(0);
   const taglineOpacity   = useSharedValue(0);
+  // Dummy shared value used solely to schedule the haptic callback
+  const hapticTrigger    = useSharedValue(0);
 
   useEffect(() => {
+    // Fire a single light haptic tap when the QRS spike peaks (~540 ms into draw)
+    hapticTrigger.value = withDelay(
+      540,
+      withTiming(1, { duration: 1 }, () => {
+        runOnJS(triggerQRSHaptic)();
+      })
+    );
+
     // 1. Draw the heartbeat line over 1 s
     dashOffset.value = withTiming(
       0,
