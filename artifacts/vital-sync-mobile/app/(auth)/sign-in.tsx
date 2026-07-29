@@ -176,10 +176,8 @@ export default function SignInPage() {
 
             {/* Form — rises in after header */}
             <Animated.View style={formStyle}>
-              <Text style={s.headline}>Welcome to Vital Sync</Text>
-              <Text style={s.support}>
-                {"Track your training.\nOptimize recovery.\nStay consistent.\n\nEverything in one place."}
-              </Text>
+              <Text style={s.headline}>WELCOME BACK</Text>
+              <Text style={s.support}>Train. Recover. Perform.</Text>
 
               <GoogleButton
                 onPress={handleGoogle}
@@ -268,18 +266,19 @@ const s = StyleSheet.create({
   headline: {
     color: T.WHITE,
     fontFamily: "Inter_700Bold",
-    fontSize: 28,
-    letterSpacing: -0.5,
-    marginBottom: 10,
+    fontSize: 22,
+    letterSpacing: 7,
+    marginBottom: 6,
     textAlign: "center",
   },
   support: {
-    color: T.MUTED,
-    fontFamily: "Inter_400Regular",
-    fontSize: 14,
-    lineHeight: 22,
+    color: T.GREEN,
+    fontFamily: "Inter_500Medium",
+    fontSize: 11,
+    letterSpacing: 3,
     textAlign: "center",
     marginBottom: 28,
+    opacity: 0.6,
   },
   forgotRow: {
     alignItems: "flex-end",

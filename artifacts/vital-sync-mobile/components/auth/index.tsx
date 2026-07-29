@@ -59,19 +59,19 @@ const SCREEN_W = Dimensions.get("window").width;
 export function AuthHeader() {
   const reducedMotion = usePrefersReducedMotion();
 
-  const glowOpacity = useSharedValue(reducedMotion ? 0.14 : 0);
+  const glowOpacity = useSharedValue(reducedMotion ? 0.20 : 0);
 
   useEffect(() => {
     if (reducedMotion) return;
 
-    glowOpacity.value = withDelay(100, withTiming(0.14, { duration: 500 }));
+    glowOpacity.value = withDelay(100, withTiming(0.20, { duration: 600 }));
 
     // Gentle pulse loop every ~4 s
     const t = setTimeout(() => {
       glowOpacity.value = withRepeat(
         withSequence(
-          withDelay(3600, withTiming(0.26, { duration: 220 })),
-          withTiming(0.14, { duration: 340 })
+          withDelay(3600, withTiming(0.36, { duration: 220 })),
+          withTiming(0.20, { duration: 400 })
         ),
         -1,
         false
@@ -103,10 +103,10 @@ const hs = StyleSheet.create({
   wrap: {
     alignItems: "center",
     justifyContent: "center",
-    height: 140,
+    height: 180,
     overflow: "hidden",
-    marginBottom: 8,
-    marginHorizontal: -24, // escape the scroll's horizontal padding so ECG spans full screen width
+    marginBottom: 12,
+    marginHorizontal: -24, // escape scroll horizontal padding so ECG + glow span full screen width
   },
   pulseLayer: {
     position: "absolute",
@@ -117,16 +117,17 @@ const hs = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // Full-bleed oval glow — fills the entire header strip
   glow: {
     position: "absolute",
-    width: 200,
-    height: 200,
-    borderRadius: 100,
+    width: SCREEN_W + 48,
+    height: 260,
+    borderRadius: 130,
     backgroundColor: T.GLOW,
     shadowColor: T.GLOW,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 1,
-    shadowRadius: 72,
+    shadowRadius: 90,
     elevation: 0,
   },
   wordmark: {
