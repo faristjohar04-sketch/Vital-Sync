@@ -24,9 +24,15 @@ interface VideoTemplateProps {
   titleWords?: [string, string];
   /** Tagline text for the live animation overlay. Falls back to 'Stay in Sync.' */
   tagline?: string;
+  /**
+   * Pixels to offset the scrubber from the bottom of the container.
+   * Use this to push the scrubber above a floating overlay panel.
+   * Defaults to 0.
+   */
+  scrubberBottomOffset?: number;
 }
 
-export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords, tagline }: VideoTemplateProps) {
+export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords, tagline, scrubberBottomOffset = 0 }: VideoTemplateProps) {
   const { currentScene } = useVideoPlayer({ durations: SCENE_DURATIONS });
 
   const barRef   = useRef<HTMLDivElement>(null);
@@ -100,8 +106,8 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
 
       {/* ── Scrubber bar ── */}
       <div
-        className="absolute bottom-0 left-0 right-0 z-50 flex flex-col justify-end"
-        style={{ height: 28 }}
+        className="absolute left-0 right-0 z-50 flex flex-col justify-end transition-[bottom] duration-200"
+        style={{ height: 28, bottom: scrubberBottomOffset }}
       >
         {/* Full-height drag target */}
         <div

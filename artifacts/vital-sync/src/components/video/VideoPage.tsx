@@ -4,7 +4,7 @@
  * so scrubbing and resuming are seamless with no restarts.
  */
 
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
 import { useMotionValue } from 'framer-motion';
 import { Download, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import VideoTemplate from './VideoTemplate';
@@ -116,6 +116,22 @@ export default function VideoPage() {
       }
     }
   }, [setScrubTime, format, word1, word2, tagline]);
+
+  // ── Export panel height measurement ─────────────────────────────────────────
+  /** Ref attached to the export overlay div so we can measure its height. */
+  const exportPanelRef = useRef<HTMLDivElement>(null);
+  const [exportPanelHeight, setExportPanelHeight] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = exportPanelRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      // bottom-10 = 40px gap between panel bottom and viewport bottom, plus 8px breathing room
+      setExportPanelHeight(Math.ceil(entry.contentRect.height) + 40 + 8);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // ── Portrait thumbnail ───────────────────────────────────────────────────────
   const thumbRef    = useRef<HTMLCanvasElement>(null);
@@ -238,6 +254,7 @@ export default function VideoPage() {
         onScrub={handleScrub}
         titleWords={[word1 || 'Vital', word2 || 'Sync']}
         tagline={tagline || 'Stay in Sync.'}
+        scrubberBottomOffset={exportPanelHeight}
       />
 
       {/* Portrait preview thumbnail */}
@@ -258,7 +275,7 @@ export default function VideoPage() {
       </div>
 
       {/* Export overlay — bottom-center */}
-      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-3">
+      <div ref={exportPanelRef} className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-3">
 
         {/* Branding inputs */}
         {(exportState === 'idle' || exportState === 'done') && (
