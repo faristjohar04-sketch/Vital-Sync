@@ -50,6 +50,31 @@ function pickMimeType(): string {
   return '';
 }
 
+// ── font-size scaling helpers (mirrors Scene1.tsx logic) ─────────────────────
+
+/**
+ * Returns a multiplier (≤1) applied to the base title pixel size so that
+ * longer combined names scale down the same way Scene1.tsx does via vw units.
+ */
+function titleSizeMultiplier(w1: string, w2: string): number {
+  const len = w1.length + w2.length;
+  if (len <= 10) return 1;
+  if (len <= 16) return (7 - (len - 10) * (1.5 / 6)) / 7;   // 7 → 5.5 vw
+  if (len <= 24) return (5.5 - (len - 16) * (1.0 / 8)) / 7; // 5.5 → 4.5 vw
+  return (4.5 - (len - 24) * (0.5 / 8)) / 7;                 // 4.5 → 4.0 vw
+}
+
+/**
+ * Returns a multiplier (≤1) applied to the base tagline pixel size for longer
+ * tagline strings (mirrors Scene1.tsx taglineFontSize).
+ */
+function taglineSizeMultiplier(text: string): number {
+  const len = text.length;
+  if (len <= 15) return 1;
+  if (len <= 28) return (2 - (len - 15) * (0.5 / 13)) / 2;  // 2 → 1.5 vw
+  return (1.5 - (len - 28) * (0.3 / 12)) / 2;               // 1.5 → 1.2 vw
+}
+
 // ── per-frame renderer ────────────────────────────────────────────────────────
 
 /**
@@ -170,7 +195,11 @@ export function renderFrame(
     ctx.globalAlpha  = alpha;
 
     // Portrait: title sits below the image band; landscape: H * 0.72 as before
-    const titleSize = portrait ? Math.round(W * 0.12) : Math.round(W * 0.07);
+    // Scale down for longer combined names to match Scene1.tsx adaptive sizing.
+    const titleMult = titleSizeMultiplier(titleWords[0], titleWords[1]);
+    const titleSize = portrait
+      ? Math.round(W * 0.12 * titleMult)
+      : Math.round(W * 0.07 * titleMult);
     const titleY    = portrait ? ir.y + ir.h + (H - ir.y - ir.h) * 0.28 : H * 0.72;
 
     // Word 1 — white
@@ -189,7 +218,10 @@ export function renderFrame(
     if (t >= 3) {
       const tagAlpha    = Math.min(1, (t - 3) / 0.8) * fadeOut;
       ctx.globalAlpha   = tagAlpha;
-      const tagFontSize = portrait ? Math.round(W * 0.028) : Math.round(W * 0.018);
+      const tagMult     = taglineSizeMultiplier(tagline);
+      const tagFontSize = portrait
+        ? Math.round(W * 0.028 * tagMult)
+        : Math.round(W * 0.018 * tagMult);
       ctx.font          = `500 ${tagFontSize}px Outfit, sans-serif`;
       ctx.fillStyle     = 'rgba(87,245,66,0.7)';
 

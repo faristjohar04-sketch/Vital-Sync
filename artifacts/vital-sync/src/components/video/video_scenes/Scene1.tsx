@@ -12,6 +12,31 @@ interface Scene1Props {
 }
 
 /**
+ * Returns a vw font-size string that scales down when the combined character
+ * count of both title words grows beyond a comfortable threshold.
+ * word1 + word2 max combined = 32 chars (maxLength 16 each).
+ */
+function titleFontSize(w1: string, w2: string): string {
+  const len = w1.length + w2.length;
+  // Smooth linear interpolation between breakpoints
+  if (len <= 10) return '7vw';
+  if (len <= 16) return `${(7 - (len - 10) * (1.5 / 6)).toFixed(2)}vw`; // 7 → 5.5
+  if (len <= 24) return `${(5.5 - (len - 16) * (1.0 / 8)).toFixed(2)}vw`; // 5.5 → 4.5
+  return `${(4.5 - (len - 24) * (0.5 / 8)).toFixed(2)}vw`; // 4.5 → 4.0
+}
+
+/**
+ * Returns a vw font-size string for the tagline that scales down for longer strings.
+ * Tagline maxLength = 40 chars.
+ */
+function taglineFontSize(text: string): string {
+  const len = text.length;
+  if (len <= 15) return '2vw';
+  if (len <= 28) return `${(2 - (len - 15) * (0.5 / 13)).toFixed(2)}vw`; // 2 → 1.5
+  return `${(1.5 - (len - 28) * (0.3 / 12)).toFixed(2)}vw`; // 1.5 → 1.2
+}
+
+/**
  * Scene1 — all animated values derived from animTime via useTransform.
  * No internal framer-motion animate loops; the component never re-renders
  * on timeline ticks, and scrubbing / resuming are seamless.
@@ -63,8 +88,8 @@ export function Scene1({ animTime, titleWords, tagline }: Scene1Props) {
           }}
         >
           <h1
-            className="text-white text-[7vw] font-black tracking-[0.2em] leading-none mb-2 uppercase drop-shadow-lg"
-            style={{ fontFamily: 'Outfit, sans-serif' }}
+            className="text-white font-black tracking-[0.2em] leading-none mb-2 uppercase drop-shadow-lg"
+            style={{ fontFamily: 'Outfit, sans-serif', fontSize: titleFontSize(word1, word2) }}
           >
             {word1}
             <span
@@ -76,8 +101,8 @@ export function Scene1({ animTime, titleWords, tagline }: Scene1Props) {
           </h1>
 
           <motion.p
-            className="text-[#57F542]/70 text-[2vw] font-medium tracking-[0.3em] uppercase mt-4"
-            style={{ opacity: tagOpacity, y: tagY }}
+            className="text-[#57F542]/70 font-medium tracking-[0.3em] uppercase mt-4"
+            style={{ opacity: tagOpacity, y: tagY, fontSize: taglineFontSize(taglineText) }}
           >
             {taglineText}
           </motion.p>
