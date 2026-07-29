@@ -18,10 +18,11 @@ const AnimatedSvgText = Animated.createAnimatedComponent(SvgText);
 const { width, height } = Dimensions.get("window");
 
 // ECG-style heartbeat path centred in a 320×100 viewBox
+// Full-width PQRST ECG — no horizontal segments, spans the full 320-unit viewBox
 const HEARTBEAT_PATH =
-  "M80,20 L88,80 L96,10 L104,90 L136,38 L148,62";
+  "M0,50 L30,48 L50,36 L72,50 L88,58 L103,4 L118,72 L135,50 L160,33 L195,22 L228,50 L270,48 L320,50";
 
-const PATH_LENGTH = 320; // slightly over-estimated; dashoffset starts here
+const PATH_LENGTH = 500; // slightly over-estimated; dashoffset starts here
 
 interface Props {
   onComplete: () => void;

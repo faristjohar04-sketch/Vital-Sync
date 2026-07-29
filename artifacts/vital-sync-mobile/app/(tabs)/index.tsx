@@ -722,7 +722,7 @@ export default function MissionScreen() {
               </View>
             )}
           </View>
-          <LoopingHeartbeat width={240} opacity={0.30} />
+          <LoopingHeartbeat width={320} opacity={0.30} />
           <Text style={styles.greetingTagline}>KEEP THE PROMISE.</Text>
         </View>
 
