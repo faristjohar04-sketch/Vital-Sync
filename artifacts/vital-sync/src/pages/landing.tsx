@@ -159,14 +159,12 @@ export function LandingPage() {
         <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-white/[0.06]" aria-label="Main navigation">
           <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
             <a href="#hero" className="flex items-center gap-2 shrink-0 group">
-              <div className="relative w-9 h-9 rounded-full flex-shrink-0 bg-black border border-[#57F542]/30 shadow-[0_0_10px_rgba(87,245,66,0.18)] group-hover:border-[#57F542]/60 group-hover:shadow-[0_0_18px_rgba(87,245,66,0.35)] transition-all duration-300 overflow-hidden">
-                <img
-                  src={`${import.meta.env.BASE_URL}logo-vs.png`}
-                  alt="Vital Sync"
-                  className="w-full h-full object-cover scale-[1.15]"
-                  style={{ mixBlendMode: 'screen' }}
-                />
-              </div>
+              <img
+                src={`${import.meta.env.BASE_URL}logo-vs.png`}
+                alt="Vital Sync"
+                className="w-9 h-9 object-contain flex-shrink-0 transition-all duration-300"
+                style={{ mixBlendMode: 'screen' }}
+              />
               <span className="font-black text-sm uppercase tracking-widest text-white group-hover:text-white/90 transition-colors">
                 VITAL <span className="text-primary">SYNC</span>
               </span>
