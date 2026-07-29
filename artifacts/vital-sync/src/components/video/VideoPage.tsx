@@ -136,6 +136,21 @@ export default function VideoPage() {
     return () => ro.disconnect();
   }, []);
 
+  // ── Viewport height (for scrubber guard on short windows) ────────────────────
+  const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight);
+  useEffect(() => {
+    const onResize = () => setViewportHeight(window.innerHeight);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  /**
+   * Cap the offset so the scrubber never rises above 60% of the viewport height.
+   * On very short windows this prevents the scrubber from being pushed into or
+   * above the animation area while the export panel compresses gracefully below.
+   */
+  const scrubberBottomOffset = Math.min(exportPanelHeight, viewportHeight * 0.6);
+
   // ── Portrait thumbnail ───────────────────────────────────────────────────────
   const thumbRef    = useRef<HTMLCanvasElement>(null);
   const thumbImgRef = useRef<HTMLImageElement | null>(null);
@@ -265,7 +280,7 @@ export default function VideoPage() {
         onScrub={handleScrub}
         titleWords={[word1 || 'Vital', word2 || 'Sync']}
         tagline={tagline || DEFAULT_TAGLINE}
-        scrubberBottomOffset={exportPanelHeight}
+        scrubberBottomOffset={scrubberBottomOffset}
       />
 
       {/* Portrait preview thumbnail */}
