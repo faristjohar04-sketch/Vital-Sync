@@ -13,6 +13,21 @@ const SCENE_DURATIONS = {
 
 const TOTAL_DURATION_S = 10;
 
+/** Keyframe snap points (seconds): title-in, tagline-in, fade-out */
+const SNAP_POINTS: { t: number; label: string }[] = [
+  { t: 2, label: 'Title in' },
+  { t: 4, label: 'Tagline in' },
+  { t: 9, label: 'Fade out' },
+];
+const SNAP_RADIUS_S = 0.25;
+
+function snapTime(raw: number): number {
+  for (const { t } of SNAP_POINTS) {
+    if (Math.abs(raw - t) <= SNAP_RADIUS_S) return t;
+  }
+  return raw;
+}
+
 interface VideoTemplateProps {
   /** Shared timeline (0–10 s). Advances automatically; locked to scrubTime when scrubbing. */
   animTime: MotionValue<number>;
@@ -38,12 +53,13 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
   const barRef   = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
 
-  /* ── Resolve pointer X → 0–10 s ── */
+  /* ── Resolve pointer X → 0–10 s (with snap) ── */
   const timeFromClientX = useCallback((clientX: number): number => {
     const bar = barRef.current;
     if (!bar) return 0;
     const { left, width } = bar.getBoundingClientRect();
-    return Math.max(0, Math.min(TOTAL_DURATION_S, ((clientX - left) / width) * TOTAL_DURATION_S));
+    const raw = Math.max(0, Math.min(TOTAL_DURATION_S, ((clientX - left) / width) * TOTAL_DURATION_S));
+    return snapTime(raw);
   }, []);
 
   /* ── Pointer/mouse handlers ── */
@@ -131,6 +147,30 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
                 backgroundColor: isScrubbing ? '#57F542' : 'rgba(87,245,66,0.45)',
               }}
             />
+
+            {/* Snap-point tick marks */}
+            {SNAP_POINTS.map(({ t, label }) => {
+              const pct = `${(t / TOTAL_DURATION_S) * 100}%`;
+              const isActive = scrubTime !== null && Math.abs(scrubTime - t) < 0.01;
+              return (
+                <div
+                  key={t}
+                  title={label}
+                  className="absolute -translate-x-1/2 pointer-events-none"
+                  style={{
+                    left: pct,
+                    top: '50%',
+                    transform: 'translate(-50%, -50%)',
+                    width: 2,
+                    height: isActive ? 10 : 7,
+                    borderRadius: 1,
+                    backgroundColor: isActive ? '#57F542' : 'rgba(255,255,255,0.45)',
+                    transition: 'height 0.1s, background-color 0.1s',
+                  }}
+                />
+              );
+            })}
+
             {/* Playhead thumb */}
             <motion.div
               className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full"
