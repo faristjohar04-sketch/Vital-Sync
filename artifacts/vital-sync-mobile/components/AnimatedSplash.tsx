@@ -5,6 +5,7 @@ import Animated, {
   runOnJS,
   useAnimatedProps,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withTiming,
@@ -38,6 +39,8 @@ function triggerQRSHaptic() {
 }
 
 export function AnimatedSplash({ onComplete }: Props) {
+  const reducedMotion = useReducedMotion();
+
   const overlayOpacity   = useSharedValue(1);
   const dashOffset       = useSharedValue(PATH_LENGTH);
   const wordmarkOpacity  = useSharedValue(0);
@@ -46,6 +49,37 @@ export function AnimatedSplash({ onComplete }: Props) {
   const hapticTrigger    = useSharedValue(0);
 
   useEffect(() => {
+    if (reducedMotion) {
+      // Reduced-motion path: skip stroke-draw, show completed ECG immediately,
+      // fade in wordmark + tagline, hold 800 ms, then fade out and call onComplete.
+      dashOffset.value = 0;
+
+      wordmarkOpacity.value = withTiming(
+        1,
+        { duration: 350, easing: Easing.out(Easing.ease) },
+        () => {
+          taglineOpacity.value = withTiming(
+            1,
+            { duration: 300, easing: Easing.out(Easing.ease) },
+            () => {
+              overlayOpacity.value = withDelay(
+                800,
+                withTiming(
+                  0,
+                  { duration: 400, easing: Easing.in(Easing.ease) },
+                  (finished) => {
+                    if (finished) runOnJS(onComplete)();
+                  }
+                )
+              );
+            }
+          );
+        }
+      );
+      return;
+    }
+
+    // Full animation path
     // Fire a single light haptic tap when the QRS spike peaks (~540 ms into draw)
     hapticTrigger.value = withDelay(
       540,

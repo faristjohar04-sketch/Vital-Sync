@@ -2,6 +2,9 @@
  * LoopingHeartbeat — continuously animating ECG line for the home screen.
  * Same authentic PQRST path and 3-layer neon glow as AnimatedSplash.
  * Cycle: draw-on → hold → fade-out → invisible reset.
+ *
+ * When the user has Reduce Motion enabled the component renders the full
+ * completed path statically (no loop, no animation).
  */
 
 import React, { useEffect } from "react";
@@ -9,6 +12,7 @@ import Animated, {
   Easing,
   useAnimatedProps,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withDelay,
   withTiming,
@@ -33,12 +37,20 @@ interface Props {
 }
 
 export function LoopingHeartbeat({ width = 320, opacity = 0.30 }: Props) {
+  const reducedMotion = useReducedMotion();
   const svgHeight = Math.round(width * (100 / 320));
 
   const dashOffset       = useSharedValue(PATH_LENGTH);
   const containerOpacity = useSharedValue(0);
 
   useEffect(() => {
+    if (reducedMotion) {
+      // Static display: full path visible at the requested opacity, no loop.
+      dashOffset.value       = 0;
+      containerOpacity.value = opacity;
+      return;
+    }
+
     function runCycle() {
       dashOffset.value       = PATH_LENGTH;
       containerOpacity.value = 0;
