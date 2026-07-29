@@ -208,6 +208,8 @@ export default function VideoPage() {
         animTime={animTime}
         scrubTime={scrubTime}
         onScrub={handleScrub}
+        titleWords={[word1 || 'Vital', word2 || 'Sync']}
+        tagline={tagline || 'Stay in Sync.'}
       />
 
       {/* Portrait preview thumbnail */}

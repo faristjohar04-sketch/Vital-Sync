@@ -20,9 +20,13 @@ interface VideoTemplateProps {
   scrubTime: number | null;
   /** Called with new scrub position while dragging, or null on pointer-up/release. */
   onScrub: (t: number | null) => void;
+  /** Two-word title for the live animation overlay. Falls back to ['Vital','Sync']. */
+  titleWords?: [string, string];
+  /** Tagline text for the live animation overlay. Falls back to 'Stay in Sync.' */
+  tagline?: string;
 }
 
-export default function VideoTemplate({ animTime, scrubTime, onScrub }: VideoTemplateProps) {
+export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords, tagline }: VideoTemplateProps) {
   const { currentScene } = useVideoPlayer({ durations: SCENE_DURATIONS });
 
   const barRef   = useRef<HTMLDivElement>(null);
@@ -91,7 +95,7 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub }: VideoTem
       style={{ backgroundColor: '#080A0D' }}
     >
       <AnimatePresence mode="popLayout">
-        {currentScene === 0 && <Scene1 key="main" animTime={animTime} />}
+        {currentScene === 0 && <Scene1 key="main" animTime={animTime} titleWords={titleWords} tagline={tagline} />}
       </AnimatePresence>
 
       {/* ── Scrubber bar ── */}

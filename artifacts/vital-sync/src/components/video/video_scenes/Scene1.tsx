@@ -5,6 +5,10 @@ import { HeartbeatLine } from './HeartbeatLine';
 interface Scene1Props {
   /** 0–10 s timeline driven externally. When scrubbing, locked to scrub position. */
   animTime: MotionValue<number>;
+  /** Two-word title split; falls back to ['Vital', 'Sync'] when omitted. */
+  titleWords?: [string, string];
+  /** Tagline text; falls back to 'Stay in Sync.' when omitted. */
+  tagline?: string;
 }
 
 /**
@@ -12,7 +16,10 @@ interface Scene1Props {
  * No internal framer-motion animate loops; the component never re-renders
  * on timeline ticks, and scrubbing / resuming are seamless.
  */
-export function Scene1({ animTime }: Scene1Props) {
+export function Scene1({ animTime, titleWords, tagline }: Scene1Props) {
+  const word1 = titleWords?.[0] || 'Vital';
+  const word2 = titleWords?.[1] || 'Sync';
+  const taglineText = tagline || 'Stay in Sync.';
   // Normalised progress 0 → 1
   const p = useTransform(animTime, (t) => t / 10);
 
@@ -59,12 +66,12 @@ export function Scene1({ animTime }: Scene1Props) {
             className="text-white text-[7vw] font-black tracking-[0.2em] leading-none mb-2 uppercase drop-shadow-lg"
             style={{ fontFamily: 'Outfit, sans-serif' }}
           >
-            Vital
+            {word1}
             <span
               className="text-[#57F542] ml-[2vw]"
               style={{ textShadow: '0 0 20px rgba(87,245,66,0.4)' }}
             >
-              Sync
+              {word2}
             </span>
           </h1>
 
@@ -72,7 +79,7 @@ export function Scene1({ animTime }: Scene1Props) {
             className="text-[#57F542]/70 text-[2vw] font-medium tracking-[0.3em] uppercase mt-4"
             style={{ opacity: tagOpacity, y: tagY }}
           >
-            Stay in Sync.
+            {taglineText}
           </motion.p>
         </motion.div>
       </div>
