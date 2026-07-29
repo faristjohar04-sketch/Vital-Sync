@@ -6,7 +6,12 @@ import {
   Dumbbell, Salad, Moon, TrendingUp, BarChart3, CheckCircle2,
   Brain, Calendar, Trophy, RefreshCw, ChevronDown,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, Suspense, lazy } from "react";
+
+// Lazy-load so the pulse animation never blocks initial page render
+const HeartbeatLine = lazy(() =>
+  import("@/components/video/video_scenes/HeartbeatLine").then(m => ({ default: m.HeartbeatLine }))
+);
 
 /* ─── helpers ─── */
 function cn(...classes: (string | undefined | null | false)[]) {
@@ -183,12 +188,21 @@ export function LandingPage() {
           className="relative min-h-screen flex flex-col items-center justify-center text-center px-6 pt-14 pb-20 overflow-hidden"
           aria-labelledby="hero-heading"
         >
-          {/* Background glow */}
-          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/12 blur-[120px] rounded-full pointer-events-none animate-pulse" style={{ animationDuration: "4s" }} />
-          <div className="absolute top-1/2 left-1/4 w-[300px] h-[300px] bg-primary/6 blur-[100px] rounded-full pointer-events-none" />
-          <div className="absolute top-1/2 right-1/4 w-[250px] h-[250px] bg-primary/5 blur-[90px] rounded-full pointer-events-none" />
+          {/* ── Pulse video background (lazy, non-blocking) ── */}
+          <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+            <Suspense fallback={null}>
+              <HeartbeatLine />
+            </Suspense>
+          </div>
+
+          {/* Dark scrim — keeps text legible over the bright green pulse */}
+          <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-background/75 via-background/55 to-background/80" aria-hidden="true" />
+
+          {/* Subtle radial depth behind the text block */}
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/8 blur-[140px] rounded-full pointer-events-none" aria-hidden="true" />
+
           {/* Noise texture */}
-          <div className="fixed inset-0 pointer-events-none opacity-[0.08] mix-blend-overlay bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
+          <div className="fixed inset-0 pointer-events-none opacity-[0.06] mix-blend-overlay bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" aria-hidden="true" />
 
           <div className="relative z-10 max-w-3xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-1000">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-[11px] font-black tracking-widest uppercase shadow-[0_0_20px_rgba(0,255,0,0.15)]">
