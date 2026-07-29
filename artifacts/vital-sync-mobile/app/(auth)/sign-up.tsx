@@ -249,7 +249,7 @@ const s = StyleSheet.create({
   },
   bgPulse: {
     position: "absolute",
-    top: "42%",
+    top: "58%",
     left: 0,
     right: 0,
     alignItems: "center",
