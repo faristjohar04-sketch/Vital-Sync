@@ -167,7 +167,7 @@ export default function SignInPage() {
     <SafeAreaView style={s.safe}>
       {/* Full-screen background pulse — same as web hero */}
       <View style={s.bgPulse} pointerEvents="none">
-        <LoopingHeartbeat width={SCREEN_W} opacity={0.11} trackOpacity={0.025} />
+        <LoopingHeartbeat width={SCREEN_W} opacity={0.40} trackOpacity={0.10} />
       </View>
 
       <KeyboardAvoidingView

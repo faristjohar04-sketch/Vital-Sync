@@ -169,7 +169,7 @@ export default function SignUpPage() {
     <SafeAreaView style={s.safe}>
       {/* Full-screen background pulse */}
       <View style={s.bgPulse} pointerEvents="none">
-        <LoopingHeartbeat width={SCREEN_W} opacity={0.11} trackOpacity={0.025} />
+        <LoopingHeartbeat width={SCREEN_W} opacity={0.40} trackOpacity={0.10} />
       </View>
 
       <KeyboardAvoidingView
