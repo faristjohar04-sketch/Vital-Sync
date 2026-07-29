@@ -18,7 +18,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
-  Image,
+  Dimensions,
   Platform,
   Pressable,
   StyleSheet,
@@ -27,6 +27,7 @@ import {
   TextInputProps,
   View,
 } from "react-native";
+import { LoopingHeartbeat } from "@/components/LoopingHeartbeat";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -53,77 +54,47 @@ function usePrefersReducedMotion() {
 
 // ── AuthHeader ────────────────────────────────────────────────────────────────
 
+const SCREEN_W = Dimensions.get("window").width;
+
 export function AuthHeader() {
   const reducedMotion = usePrefersReducedMotion();
 
-  const logoOpacity   = useSharedValue(reducedMotion ? 1 : 0);
-  const logoScale     = useSharedValue(reducedMotion ? 1 : 0.82);
-  const glowOpacity   = useSharedValue(reducedMotion ? 0.12 : 0);
-  const pulseScale    = useSharedValue(1);
-  const textOpacity   = useSharedValue(reducedMotion ? 1 : 0);
-  const taglineOpacity = useSharedValue(reducedMotion ? 1 : 0);
+  const glowOpacity = useSharedValue(reducedMotion ? 0.14 : 0);
 
   useEffect(() => {
     if (reducedMotion) return;
 
-    // ── Entry sequence ────────────────────────────────────────────────────────
-    logoOpacity.value  = withTiming(1, { duration: 350, easing: Easing.out(Easing.quad) });
-    logoScale.value    = withTiming(1, { duration: 450, easing: Easing.out(Easing.back(1.1)) });
-    glowOpacity.value  = withDelay(100, withTiming(0.12, { duration: 400 }));
-    textOpacity.value  = withDelay(250, withTiming(1, { duration: 300 }));
-    taglineOpacity.value = withDelay(380, withTiming(1, { duration: 300 }));
+    glowOpacity.value = withDelay(100, withTiming(0.14, { duration: 500 }));
 
-    // ── Pulse loop (after entry, every ~4 s) ──────────────────────────────────
-    const startPulse = () => {
-      pulseScale.value = withRepeat(
-        withSequence(
-          withDelay(3600, withTiming(1.055, { duration: 220, easing: Easing.out(Easing.quad) })),
-          withTiming(1,     { duration: 340, easing: Easing.inOut(Easing.quad) })
-        ),
-        -1,
-        false
-      );
+    // Gentle pulse loop every ~4 s
+    const t = setTimeout(() => {
       glowOpacity.value = withRepeat(
         withSequence(
-          withDelay(3600, withTiming(0.22, { duration: 220 })),
-          withTiming(0.12, { duration: 340 })
+          withDelay(3600, withTiming(0.26, { duration: 220 })),
+          withTiming(0.14, { duration: 340 })
         ),
         -1,
         false
       );
-    };
-    const t = setTimeout(startPulse, 700);
+    }, 700);
     return () => clearTimeout(t);
   }, [reducedMotion]);
 
-  const logoAnimStyle  = useAnimatedStyle(() => ({
-    opacity:   logoOpacity.value,
-    transform: [{ scale: logoScale.value * pulseScale.value }],
-  }));
   const glowStyle = useAnimatedStyle(() => ({
     opacity: glowOpacity.value,
-  }));
-  const textStyle = useAnimatedStyle(() => ({
-    opacity: textOpacity.value,
-  }));
-  const taglineStyle = useAnimatedStyle(() => ({
-    opacity: taglineOpacity.value,
   }));
 
   return (
     <View style={hs.wrap}>
-      {/* Ambient glow behind logo */}
+      {/* Looping ECG pulse — full width, blended behind glow */}
+      {!reducedMotion && (
+        <View style={hs.pulseLayer} pointerEvents="none">
+          <LoopingHeartbeat width={SCREEN_W} opacity={0.38} />
+        </View>
+      )}
+
+      {/* Ambient glow circle — centered */}
       <Animated.View style={[hs.glow, glowStyle]} />
-
-      {/* Logo image */}
-      <Animated.View style={[hs.logoWrap, logoAnimStyle]}>
-        <Image
-          source={require("../../assets/images/icon.png")}
-          style={hs.logo}
-          accessibilityLabel="Vital Sync pulse logo"
-        />
-      </Animated.View>
-
     </View>
   );
 }
@@ -131,29 +102,32 @@ export function AuthHeader() {
 const hs = StyleSheet.create({
   wrap: {
     alignItems: "center",
-    paddingTop: 8,
-    paddingBottom: 16,
+    justifyContent: "center",
+    height: 140,
+    overflow: "hidden",
+    marginBottom: 8,
+    marginHorizontal: -24, // escape the scroll's horizontal padding so ECG spans full screen width
+  },
+  pulseLayer: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
   },
   glow: {
     position: "absolute",
-    top: -16,
-    width: 220,
-    height: 220,
-    borderRadius: 110,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
     backgroundColor: T.GLOW,
     shadowColor: T.GLOW,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 1,
     shadowRadius: 72,
     elevation: 0,
-  },
-  logoWrap: {
-    marginBottom: 0,
-  },
-  logo: {
-    width: 140,
-    height: 140,
-    borderRadius: 34,
   },
   wordmark: {
     color: T.WHITE,
