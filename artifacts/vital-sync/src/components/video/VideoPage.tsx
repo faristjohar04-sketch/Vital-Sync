@@ -35,6 +35,11 @@ export default function VideoPage() {
   /** Actual container resolved after export — 'mp4' | 'webm' */
   const [container, setContainer]     = useState<'mp4' | 'webm'>('mp4');
 
+  /** Custom branding fields */
+  const [word1, setWord1]     = useState('Vital');
+  const [word2, setWord2]     = useState('Sync');
+  const [tagline, setTagline] = useState('STAY IN SYNC.');
+
   /** Portrait thumbnail canvas ref */
   const thumbRef = useRef<HTMLCanvasElement>(null);
 
@@ -42,8 +47,9 @@ export default function VideoPage() {
     if (format !== 'portrait') return;
     const canvas = thumbRef.current;
     if (!canvas) return;
-    renderThumbnail(canvas, 1080, 1920, 5).catch(() => {/* silent — preview is non-critical */});
-  }, [format]);
+    renderThumbnail(canvas, 1080, 1920, 5, [word1 || 'Vital', word2 || 'Sync'], tagline || 'STAY IN SYNC.')
+      .catch(() => {/* silent — preview is non-critical */});
+  }, [format, word1, word2, tagline]);
 
   /** Container this browser will produce — used to label the idle button accurately. */
   const detectedContainer = useMemo(() => detectContainer(), []);
@@ -60,7 +66,14 @@ export default function VideoPage() {
 
     try {
       const result = await exportPulseVideo(
-        { width, height, fps: 30, onProgress: setProgress },
+        {
+          width,
+          height,
+          fps: 30,
+          onProgress: setProgress,
+          titleWords: [word1.trim() || 'Vital', word2.trim() || 'Sync'],
+          tagline: tagline.trim() || 'STAY IN SYNC.',
+        },
         baseName,
       );
 
@@ -84,7 +97,7 @@ export default function VideoPage() {
       setExportState('error');
       setTimeout(() => setExportState('idle'), 4000);
     }
-  }, [exportState, format]);
+  }, [exportState, format, word1, word2, tagline]);
 
   const pct = Math.round(progress * 100);
   const cfg = FORMAT_CONFIG[format];
@@ -117,6 +130,61 @@ export default function VideoPage() {
 
       {/* Export overlay — bottom-center */}
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-3">
+
+        {/* Branding inputs — only visible when idle or done */}
+        {(exportState === 'idle' || exportState === 'done') && (
+          <div className="flex flex-col gap-2 w-72 p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
+            {/* Label row */}
+            <p className="text-[9px] font-semibold tracking-widest uppercase text-white/30 text-center">
+              App Branding
+            </p>
+
+            {/* App name — two words side by side */}
+            <div className="flex gap-2">
+              <div className="flex-1 flex flex-col gap-1">
+                <label className="text-[9px] font-semibold tracking-widest uppercase text-white/30">
+                  Word 1
+                </label>
+                <input
+                  type="text"
+                  value={word1}
+                  onChange={(e) => setWord1(e.target.value)}
+                  placeholder="Vital"
+                  maxLength={16}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white text-sm font-bold placeholder-white/20 focus:outline-none focus:border-[#57F542]/50 focus:bg-white/8 transition-colors"
+                />
+              </div>
+              <div className="flex-1 flex flex-col gap-1">
+                <label className="text-[9px] font-semibold tracking-widest uppercase text-[#57F542]/60">
+                  Word 2 <span className="text-[#57F542]">·</span>
+                </label>
+                <input
+                  type="text"
+                  value={word2}
+                  onChange={(e) => setWord2(e.target.value)}
+                  placeholder="Sync"
+                  maxLength={16}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-[#57F542]/5 border border-[#57F542]/20 text-[#57F542] text-sm font-bold placeholder-[#57F542]/25 focus:outline-none focus:border-[#57F542]/50 focus:bg-[#57F542]/10 transition-colors"
+                />
+              </div>
+            </div>
+
+            {/* Tagline */}
+            <div className="flex flex-col gap-1">
+              <label className="text-[9px] font-semibold tracking-widest uppercase text-white/30">
+                Tagline
+              </label>
+              <input
+                type="text"
+                value={tagline}
+                onChange={(e) => setTagline(e.target.value)}
+                placeholder="STAY IN SYNC."
+                maxLength={40}
+                className="w-full px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white/80 text-xs font-medium placeholder-white/20 focus:outline-none focus:border-[#57F542]/50 focus:bg-white/8 transition-colors tracking-widest"
+              />
+            </div>
+          </div>
+        )}
 
         {/* Format selector — only visible when idle or done */}
         {(exportState === 'idle' || exportState === 'done') && (

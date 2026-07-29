@@ -11,6 +11,10 @@ export interface ExportOptions {
   height?: number;
   fps?: number;
   onProgress?: (progress: number) => void;
+  /** Two-word app name rendered in the title card, e.g. ['Vital', 'Sync'] */
+  titleWords?: [string, string];
+  /** Tagline rendered below the title, e.g. 'STAY IN SYNC.' */
+  tagline?: string;
 }
 
 export interface ExportResult {
@@ -66,6 +70,8 @@ export function renderFrame(
   t: number,   // current time in seconds (0 … DURATION)
   W: number,
   H: number,
+  titleWords: [string, string] = ['Vital', 'Sync'],
+  tagline = 'STAY IN SYNC.',
 ) {
   const SWEEP    = 2; // seconds per sweep cycle
   const portrait = H > W;
@@ -167,16 +173,16 @@ export function renderFrame(
     const titleSize = portrait ? Math.round(W * 0.12) : Math.round(W * 0.07);
     const titleY    = portrait ? ir.y + ir.h + (H - ir.y - ir.h) * 0.28 : H * 0.72;
 
-    // "Vital" — white
+    // Word 1 — white
     ctx.font      = `900 ${titleSize}px Outfit, sans-serif`;
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText('Vital', W * 0.43, titleY);
+    ctx.fillText(titleWords[0], W * 0.43, titleY);
 
-    // "Sync" — green with glow
+    // Word 2 — green with glow
     ctx.shadowColor = 'rgba(87,245,66,0.45)';
     ctx.shadowBlur  = 22;
     ctx.fillStyle   = '#57F542';
-    ctx.fillText('Sync', W * 0.57, titleY);
+    ctx.fillText(titleWords[1], W * 0.57, titleY);
     ctx.shadowBlur = 0;
 
     // Tagline — fades in one second after title
@@ -189,8 +195,8 @@ export function renderFrame(
 
       const tagY = portrait ? titleY + titleSize * 1.6 : H * 0.8;
 
-      // Manually space "STAY IN SYNC." since letterSpacing support varies
-      const tagText   = 'STAY IN SYNC.';
+      // Manually space tagline text since letterSpacing support varies
+      const tagText   = tagline.toUpperCase();
       const tagSize   = tagFontSize;
       const spacing   = tagSize * 0.55;
       const totalTagW = tagText.length * (tagSize * 0.6 + spacing);
@@ -214,15 +220,17 @@ export function renderFrame(
  */
 export async function renderThumbnail(
   canvas: HTMLCanvasElement,
-  width  = 1080,
-  height = 1920,
-  t      = 5,   // keyframe time (seconds)
+  width      = 1080,
+  height     = 1920,
+  t          = 5,   // keyframe time (seconds)
+  titleWords: [string, string] = ['Vital', 'Sync'],
+  tagline    = 'STAY IN SYNC.',
 ): Promise<void> {
   canvas.width  = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d', { alpha: false })!;
   const img = await loadImage(`${import.meta.env.BASE_URL}heartbeat.png`);
-  renderFrame(ctx, img, t, width, height);
+  renderFrame(ctx, img, t, width, height, titleWords, tagline);
 }
 
 // ── main export function ──────────────────────────────────────────────────────
@@ -233,10 +241,12 @@ export async function exportPulseVideo(
   baseName = 'vital-sync-pulse',
 ): Promise<ExportResult> {
   const {
-    width    = 1920,
-    height   = 1080,
-    fps      = 30,
+    width      = 1920,
+    height     = 1080,
+    fps        = 30,
     onProgress,
+    titleWords = ['Vital', 'Sync'] as [string, string],
+    tagline    = 'STAY IN SYNC.',
   } = options;
 
   // Load heartbeat asset
@@ -287,7 +297,7 @@ export async function exportPulseVideo(
       }
 
       const t = (frame * FRAME_MS) / 1000;
-      renderFrame(ctx, img, t, width, height);
+      renderFrame(ctx, img, t, width, height, titleWords, tagline);
       onProgress?.(frame / TOTAL_FRAMES);
       frame++;
 
