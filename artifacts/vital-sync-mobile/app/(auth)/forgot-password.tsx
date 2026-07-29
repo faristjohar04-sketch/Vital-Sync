@@ -163,14 +163,14 @@ const s = StyleSheet.create({
   },
   bgPulse: {
     position: "absolute",
-    top: "58%",
-    left: 0,
-    right: 0,
+    top: 0, left: 0, right: 0, bottom: 0,
     alignItems: "center",
+    justifyContent: "center",
     zIndex: 0,
   },
   scroll: {
     flexGrow: 1,
+    justifyContent: "center",
     paddingHorizontal: 24,
     paddingTop: 16,
     paddingBottom: 36,
