@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Dimensions, Platform, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -30,6 +30,8 @@ const SVG_H = Math.round(SCREEN_WIDTH * (100 / 320));
 
 interface Props {
   onComplete: () => void;
+  /** Minimum time (ms) the splash is visible before dismissing. Default: 1500 */
+  minDisplayMs?: number;
 }
 
 async function triggerQRSHaptic() {
@@ -41,8 +43,9 @@ async function triggerQRSHaptic() {
   }
 }
 
-export function AnimatedSplash({ onComplete }: Props) {
+export function AnimatedSplash({ onComplete, minDisplayMs = 1500 }: Props) {
   const reducedMotion = useReducedMotion();
+  const mountTimeRef = useRef(Date.now());
 
   const overlayOpacity   = useSharedValue(1);
   const dashOffset       = useSharedValue(PATH_LENGTH);
@@ -50,6 +53,30 @@ export function AnimatedSplash({ onComplete }: Props) {
   const taglineOpacity   = useSharedValue(0);
   // Dummy shared value used solely to schedule the haptic callback
   const hapticTrigger    = useSharedValue(0);
+
+  // Fires onComplete only after minDisplayMs has elapsed from mount.
+  // Called from runOnJS so must be a plain JS function.
+  const fireComplete = useRef(() => {
+    const elapsed = Date.now() - mountTimeRef.current;
+    const remaining = minDisplayMs - elapsed;
+    if (remaining > 0) {
+      setTimeout(onComplete, remaining);
+    } else {
+      onComplete();
+    }
+  });
+  // Keep the ref's closure fresh if props change
+  useEffect(() => {
+    fireComplete.current = () => {
+      const elapsed = Date.now() - mountTimeRef.current;
+      const remaining = minDisplayMs - elapsed;
+      if (remaining > 0) {
+        setTimeout(onComplete, remaining);
+      } else {
+        onComplete();
+      }
+    };
+  }, [onComplete, minDisplayMs]);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -71,7 +98,7 @@ export function AnimatedSplash({ onComplete }: Props) {
                   0,
                   { duration: 400, easing: Easing.in(Easing.ease) },
                   (finished) => {
-                    if (finished) runOnJS(onComplete)();
+                    if (finished) runOnJS(fireComplete.current)();
                   }
                 )
               );
@@ -113,7 +140,7 @@ export function AnimatedSplash({ onComplete }: Props) {
                     0,
                     { duration: 500, easing: Easing.in(Easing.ease) },
                     (finished) => {
-                      if (finished) runOnJS(onComplete)();
+                      if (finished) runOnJS(fireComplete.current)();
                     }
                   )
                 );
