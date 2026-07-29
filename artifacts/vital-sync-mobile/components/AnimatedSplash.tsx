@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Dimensions, StyleSheet, View } from "react-native";
+import { Dimensions, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   runOnJS,
@@ -7,128 +7,138 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withSequence,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Path, Text as SvgText } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
-const AnimatedSvgText = Animated.createAnimatedComponent(SvgText);
 
-const { width, height } = Dimensions.get("window");
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
-// ECG-style heartbeat path centred in a 320×100 viewBox
-// Full-width PQRST ECG — no horizontal segments, spans the full 320-unit viewBox
-const HEARTBEAT_PATH =
-  "M0,50 L30,48 L50,36 L72,50 L88,58 L103,4 L118,72 L135,50 L160,33 L195,22 L228,50 L270,48 L320,50";
+// Authentic ECG: flat baseline → P wave → QRS complex → T wave → flat baseline
+// Matches the reference neon-green pulse image exactly.
+const ECG_PATH =
+  "M0,50 L90,50 L105,38 L120,50 L130,58 L145,3 L160,82 L175,50 L185,50 L200,28 L225,50 L320,50";
 
-const PATH_LENGTH = 500; // slightly over-estimated; dashoffset starts here
+const PATH_LENGTH = 550;
+
+// SVG fills screen width; height scales from 320×100 viewBox ratio
+const SVG_W = SCREEN_WIDTH;
+const SVG_H = Math.round(SCREEN_WIDTH * (100 / 320));
 
 interface Props {
   onComplete: () => void;
 }
 
 export function AnimatedSplash({ onComplete }: Props) {
-  // 0 → hidden overlay, 1 → fully visible
-  const overlayOpacity = useSharedValue(1);
-
-  // Stroke draw-on: dashoffset goes PATH_LENGTH → 0
-  const dashOffset = useSharedValue(PATH_LENGTH);
-
-  // Wordmark fade-in
-  const wordmarkOpacity = useSharedValue(0);
+  const overlayOpacity   = useSharedValue(1);
+  const dashOffset       = useSharedValue(PATH_LENGTH);
+  const wordmarkOpacity  = useSharedValue(0);
+  const taglineOpacity   = useSharedValue(0);
 
   useEffect(() => {
-    // 1. Draw the heartbeat line over 900 ms
+    // 1. Draw the heartbeat line over 1 s
     dashOffset.value = withTiming(
       0,
-      { duration: 900, easing: Easing.out(Easing.quad) },
+      { duration: 1000, easing: Easing.out(Easing.quad) },
       () => {
-        // 2. Fade in the wordmark over 400 ms
+        // 2. Fade in wordmark
         wordmarkOpacity.value = withTiming(
           1,
-          { duration: 400, easing: Easing.out(Easing.ease) },
+          { duration: 350, easing: Easing.out(Easing.ease) },
           () => {
-            // 3. Hold for 400 ms, then fade the whole overlay out
-            overlayOpacity.value = withDelay(
-              400,
-              withTiming(
-                0,
-                { duration: 500, easing: Easing.in(Easing.ease) },
-                (finished) => {
-                  if (finished) runOnJS(onComplete)();
-                }
-              )
+            // 3. Fade in tagline
+            taglineOpacity.value = withTiming(
+              1,
+              { duration: 300, easing: Easing.out(Easing.ease) },
+              () => {
+                // 4. Hold 450 ms then fade everything out
+                overlayOpacity.value = withDelay(
+                  450,
+                  withTiming(
+                    0,
+                    { duration: 500, easing: Easing.in(Easing.ease) },
+                    (finished) => {
+                      if (finished) runOnJS(onComplete)();
+                    }
+                  )
+                );
+              }
             );
           }
         );
       }
     );
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const overlayStyle = useAnimatedStyle(() => ({
     opacity: overlayOpacity.value,
   }));
 
-  const heartbeatProps = useAnimatedProps(() => ({
+  const ecgProps = useAnimatedProps(() => ({
     strokeDashoffset: dashOffset.value,
   }));
 
-  const wordmarkProps = useAnimatedProps(() => ({
+  const wordmarkStyle = useAnimatedStyle(() => ({
     opacity: wordmarkOpacity.value,
+    transform: [{ translateY: wordmarkOpacity.value * 0 + (1 - wordmarkOpacity.value) * 6 }],
+  }));
+
+  const taglineStyle = useAnimatedStyle(() => ({
+    opacity: taglineOpacity.value,
   }));
 
   return (
     <Animated.View style={[styles.container, overlayStyle]} pointerEvents="none">
-      {/* Heartbeat line */}
-      <Svg
-        width={320}
-        height={100}
-        viewBox="0 0 320 100"
-        style={styles.svg}
-      >
-        {/* Glow layer – slightly wider, lower opacity */}
+      {/* ECG pulse — 3-layer neon glow matching reference image */}
+      <Svg width={SVG_W} height={SVG_H} viewBox="0 0 320 100" style={styles.svg}>
+        {/* Layer 1: wide ambient glow */}
         <AnimatedPath
-          d={HEARTBEAT_PATH}
-          stroke="#22c55e"
-          strokeWidth={6}
-          strokeOpacity={0.25}
+          d={ECG_PATH}
+          stroke="#57F542"
+          strokeWidth={18}
+          strokeOpacity={0.08}
           fill="none"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeDasharray={[PATH_LENGTH, PATH_LENGTH]}
-          animatedProps={heartbeatProps}
+          animatedProps={ecgProps}
         />
-        {/* Main line */}
+        {/* Layer 2: soft inner glow */}
         <AnimatedPath
-          d={HEARTBEAT_PATH}
-          stroke="#22c55e"
-          strokeWidth={2.5}
+          d={ECG_PATH}
+          stroke="#57F542"
+          strokeWidth={7}
+          strokeOpacity={0.32}
           fill="none"
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeDasharray={[PATH_LENGTH, PATH_LENGTH]}
-          animatedProps={heartbeatProps}
+          animatedProps={ecgProps}
+        />
+        {/* Layer 3: bright sharp center line */}
+        <AnimatedPath
+          d={ECG_PATH}
+          stroke="#57F542"
+          strokeWidth={2}
+          strokeOpacity={1}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray={[PATH_LENGTH, PATH_LENGTH]}
+          animatedProps={ecgProps}
         />
       </Svg>
 
-      {/* Wordmark */}
-      <Svg width={260} height={48} viewBox="0 0 260 48" style={styles.wordmark}>
-        <AnimatedSvgText
-          x="130"
-          y="36"
-          textAnchor="middle"
-          fontSize="28"
-          fontWeight="700"
-          letterSpacing="8"
-          fill="#f0fdf4"
-          animatedProps={wordmarkProps}
-        >
-          VITAL SYNC
-        </AnimatedSvgText>
-      </Svg>
+      {/* Brand reveal */}
+      <Animated.View style={[styles.brand, wordmarkStyle]}>
+        <Text style={styles.wordmark}>VITAL SYNC</Text>
+      </Animated.View>
 
+      <Animated.View style={taglineStyle}>
+        <Text style={styles.tagline}>Stay in Sync.</Text>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -136,16 +146,31 @@ export function AnimatedSplash({ onComplete }: Props) {
 const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "#090910",
+    backgroundColor: "#060608",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 9999,
   },
   svg: {
-    marginBottom: 16,
+    marginBottom: 28,
+  },
+  brand: {
+    alignItems: "center",
+    marginBottom: 8,
   },
   wordmark: {
-    marginBottom: 4,
+    color: "#f0fdf4",
+    fontSize: 30,
+    fontWeight: "700",
+    letterSpacing: 10,
+    textAlign: "center",
   },
-  tagline: {},
+  tagline: {
+    color: "#57F542",
+    fontSize: 14,
+    fontWeight: "400",
+    letterSpacing: 3,
+    textAlign: "center",
+    opacity: 0.75,
+  },
 });

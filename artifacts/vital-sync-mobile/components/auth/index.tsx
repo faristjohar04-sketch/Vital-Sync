@@ -124,16 +124,6 @@ export function AuthHeader() {
         />
       </Animated.View>
 
-      {/* Wordmark */}
-      <Animated.View style={textStyle}>
-        <Text style={hs.wordmark}>VITAL SYNC</Text>
-      </Animated.View>
-
-      {/* Brand statement */}
-      <Animated.View style={taglineStyle}>
-        <Text style={hs.statement}>Train.  Recover.  Perform.</Text>
-        <Text style={hs.tagline}>Stay in Sync.</Text>
-      </Animated.View>
     </View>
   );
 }
