@@ -148,7 +148,7 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
               }}
             />
 
-            {/* Snap-point tick marks */}
+            {/* Snap-point tick marks — clickable hit targets */}
             {SNAP_POINTS.map(({ t, label }) => {
               const pct = `${(t / TOTAL_DURATION_S) * 100}%`;
               const isActive = scrubTime !== null && Math.abs(scrubTime - t) < 0.01;
@@ -156,18 +156,38 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
                 <div
                   key={t}
                   title={label}
-                  className="absolute -translate-x-1/2 pointer-events-none"
+                  className="absolute flex items-center justify-center cursor-pointer"
                   style={{
                     left: pct,
                     top: '50%',
                     transform: 'translate(-50%, -50%)',
-                    width: 2,
-                    height: isActive ? 10 : 7,
-                    borderRadius: 1,
-                    backgroundColor: isActive ? '#57F542' : 'rgba(255,255,255,0.45)',
-                    transition: 'height 0.1s, background-color 0.1s',
+                    width: 16,
+                    height: 24,
+                    zIndex: 10,
                   }}
-                />
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    dragging.current = true;
+                    onScrub(t);
+                  }}
+                  onTouchStart={(e) => {
+                    e.stopPropagation();
+                    dragging.current = true;
+                    onScrub(t);
+                  }}
+                >
+                  {/* Visual tick mark — non-interactive, centered inside hit target */}
+                  <div
+                    style={{
+                      width: 2,
+                      height: isActive ? 10 : 7,
+                      borderRadius: 1,
+                      backgroundColor: isActive ? '#57F542' : 'rgba(255,255,255,0.45)',
+                      transition: 'height 0.1s, background-color 0.1s',
+                      pointerEvents: 'none',
+                    }}
+                  />
+                </div>
               );
             })}
 
