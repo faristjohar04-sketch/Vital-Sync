@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  Dimensions,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,6 +17,9 @@ import {
   View,
   ActivityIndicator,
 } from "react-native";
+import { LoopingHeartbeat } from "@/components/LoopingHeartbeat";
+
+const SCREEN_W = Dimensions.get("window").width;
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated from "react-native-reanimated";
 import {
@@ -161,6 +165,11 @@ export default function SignInPage() {
   // ── Main sign-in ─────────────────────────────────────────────────────────────
   return (
     <SafeAreaView style={s.safe}>
+      {/* Full-screen background pulse — same as web hero */}
+      <View style={s.bgPulse} pointerEvents="none">
+        <LoopingHeartbeat width={SCREEN_W} opacity={0.14} />
+      </View>
+
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
@@ -244,6 +253,13 @@ const s = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: T.BG,
+  },
+  bgPulse: {
+    position: "absolute",
+    top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 0,
   },
   scroll: {
     flexGrow: 1,

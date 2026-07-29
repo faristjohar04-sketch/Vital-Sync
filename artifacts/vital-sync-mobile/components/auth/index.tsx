@@ -86,14 +86,7 @@ export function AuthHeader() {
 
   return (
     <View style={hs.wrap}>
-      {/* Looping ECG pulse — full width, blended behind glow */}
-      {!reducedMotion && (
-        <View style={hs.pulseLayer} pointerEvents="none">
-          <LoopingHeartbeat width={SCREEN_W} opacity={0.38} />
-        </View>
-      )}
-
-      {/* Ambient glow circle — centered */}
+      {/* Ambient glow circle — centered, full-bleed oval */}
       <Animated.View style={[hs.glow, glowStyle]} />
     </View>
   );

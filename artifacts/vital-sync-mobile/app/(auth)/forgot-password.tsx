@@ -2,6 +2,7 @@ import { useSignIn } from "@clerk/expo";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
+  Dimensions,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,6 +13,9 @@ import {
   Keyboard,
   View,
 } from "react-native";
+import { LoopingHeartbeat } from "@/components/LoopingHeartbeat";
+
+const SCREEN_W = Dimensions.get("window").width;
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
@@ -60,6 +64,11 @@ export default function ForgotPasswordPage() {
 
   return (
     <SafeAreaView style={s.safe}>
+      {/* Full-screen background pulse */}
+      <View style={s.bgPulse} pointerEvents="none">
+        <LoopingHeartbeat width={SCREEN_W} opacity={0.14} />
+      </View>
+
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
@@ -151,6 +160,13 @@ const s = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: T.BG,
+  },
+  bgPulse: {
+    position: "absolute",
+    top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 0,
   },
   scroll: {
     flexGrow: 1,
