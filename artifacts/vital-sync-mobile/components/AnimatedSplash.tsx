@@ -32,9 +32,12 @@ interface Props {
   onComplete: () => void;
 }
 
-function triggerQRSHaptic() {
+async function triggerQRSHaptic() {
   if (Platform.OS !== "web") {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const available = await Haptics.isAvailableAsync();
+    if (available) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
   }
 }
 
