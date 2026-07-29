@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useGetProfile, useGetBadges, useGetAlignment } from "@workspace/api-client-react";
+import { useGetProfile, useGetBadges, useGetAlignment, useGetMissions } from "@workspace/api-client-react";
 import { useClerk } from "@clerk/react";
 import { ProGate } from "@/components/pro-gate";
 import { useProStatus } from "@/hooks/use-pro-status";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Zap, Flame, Target, Dumbbell, Utensils, Award, Lock, Trophy, Star, LogOut } from "lucide-react";
+import { Shield, Zap, Flame, Target, Dumbbell, Utensils, Award, Lock, Trophy, Star, LogOut, History, CheckCircle2 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import {
   AlertDialog,
@@ -25,6 +25,27 @@ const LEVEL_NAMES: Record<number, string> = {
   7: "Warrior", 8: "Warrior II", 9: "Warrior III",
   10: "Elite", 20: "Elite II", 50: "Champion",
 };
+
+const ACTIVITY_CATEGORY_COLORS: Record<string, { text: string; bg: string; border: string }> = {
+  movement:   { text: "text-orange-400",  bg: "bg-orange-400/10",  border: "border-orange-400/25" },
+  strength:   { text: "text-blue-400",    bg: "bg-blue-400/10",    border: "border-blue-400/25"   },
+  nutrition:  { text: "text-green-400",   bg: "bg-green-400/10",   border: "border-green-400/25"  },
+  fitness:    { text: "text-yellow-400",  bg: "bg-yellow-400/10",  border: "border-yellow-400/25" },
+  recovery:   { text: "text-purple-400",  bg: "bg-purple-400/10",  border: "border-purple-400/25" },
+  discipline: { text: "text-red-400",     bg: "bg-red-400/10",     border: "border-red-400/25"    },
+};
+const DEFAULT_ACTIVITY_CAT = { text: "text-primary", bg: "bg-primary/10", border: "border-primary/25" };
+
+function formatActivityDate(dateStr: string): string {
+  const d = new Date(dateStr + "T00:00:00");
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diff = Math.round((today.getTime() - d.getTime()) / 86400000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  if (diff < 7) return `${diff}d ago`;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
 
 const IDENTITY_COLORS: Record<string, string> = {
   Civilian: "from-zinc-600 to-zinc-700",
@@ -88,6 +109,7 @@ export function ProfilePage() {
   const { data: profile, isLoading: profileLoading } = useGetProfile();
   const { data: badges, isLoading: badgesLoading } = useGetBadges();
   const { data: alignment } = useGetAlignment();
+  const { data: missions, isLoading: missionsLoading } = useGetMissions();
 
   const identityName = profile?.identityName ?? "Civilian";
 
@@ -227,6 +249,76 @@ export function ProfilePage() {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* MISSION ACTIVITY LOG */}
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-black uppercase tracking-tight flex items-center gap-2 text-white">
+                <History className="w-5 h-5 text-primary" /> Mission Log
+              </h2>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">
+                Last 30 Missions
+              </span>
+            </div>
+
+            {missionsLoading ? (
+              <div className="space-y-2">
+                {[1,2,3,4,5].map(i => <Skeleton key={i} className="h-14 rounded-xl" />)}
+              </div>
+            ) : (() => {
+              const completed = (missions ?? []).filter(m => m.completed).sort((a, b) => b.date.localeCompare(a.date));
+              if (completed.length === 0) {
+                return (
+                  <div className="bg-card border border-card-border rounded-2xl p-8 text-center">
+                    <CheckCircle2 className="w-8 h-8 text-muted-foreground/20 mx-auto mb-3" />
+                    <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">No missions secured yet.</p>
+                    <p className="text-xs text-muted-foreground/60 mt-1">Complete today's directive to start your record.</p>
+                  </div>
+                );
+              }
+              return (
+                <div className="bg-card border border-card-border rounded-2xl overflow-hidden divide-y divide-border">
+                  {completed.map((m, i) => {
+                    const cat = ACTIVITY_CATEGORY_COLORS[m.category?.toLowerCase()] ?? DEFAULT_ACTIVITY_CAT;
+                    const dateLabel = formatActivityDate(m.date);
+                    return (
+                      <div
+                        key={m.id}
+                        className="flex items-center gap-3 px-4 py-3 hover:bg-white/[0.02] transition-colors animate-in fade-in duration-300"
+                        style={{ animationDelay: `${i * 30}ms`, animationFillMode: "both" }}
+                      >
+                        {/* Completion indicator */}
+                        <div className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
+                        </div>
+
+                        {/* Mission info */}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-black text-white uppercase tracking-tight leading-none truncate">
+                            {m.title}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase border ${cat.bg} ${cat.text} ${cat.border}`}>
+                              {m.category}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground/60 font-bold uppercase tracking-wider">
+                              {dateLabel}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* XP chip */}
+                        <div className="flex items-center gap-1 bg-primary/10 border border-primary/20 rounded-lg px-2 py-1 shrink-0">
+                          <Zap className="w-3 h-3 text-primary" />
+                          <span className="text-[11px] font-black text-primary">+{m.xpReward}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
 
           {/* BADGE CABINET */}
