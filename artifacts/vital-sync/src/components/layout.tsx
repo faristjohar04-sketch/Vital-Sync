@@ -140,8 +140,14 @@ export function Layout({ children }: { children: ReactNode }) {
           {/* Logo → dashboard */}
           <Link href="/dashboard">
             <div className="flex items-center gap-2 group cursor-pointer">
-              <div className="w-7 h-7 rounded-lg bg-card border border-primary/30 shadow-[0_0_12px_rgba(0,255,0,0.15)] flex items-center justify-center group-hover:shadow-[0_0_18px_rgba(0,255,0,0.25)] transition-all">
-                <Shield className="w-3.5 h-3.5 text-primary" />
+              {/* VS logo — screen blend makes the black bg transparent */}
+              <div className="relative w-9 h-9 flex-shrink-0 transition-all duration-300 group-hover:drop-shadow-[0_0_8px_rgba(87,245,66,0.7)]">
+                <img
+                  src={`${import.meta.env.BASE_URL}logo-vs.png`}
+                  alt="Vital Sync"
+                  className="w-9 h-9 object-contain"
+                  style={{ mixBlendMode: 'screen', filter: 'drop-shadow(0 0 4px rgba(87,245,66,0.45))' }}
+                />
               </div>
               <span className="text-[11px] font-black uppercase tracking-[0.2em] text-white/80 group-hover:text-white transition-colors hidden sm:inline">
                 Vital <span className="text-primary">Sync</span>

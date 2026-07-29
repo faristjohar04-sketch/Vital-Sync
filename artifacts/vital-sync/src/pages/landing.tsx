@@ -158,11 +158,16 @@ export function LandingPage() {
         {/* ── STICKY NAV ── */}
         <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-white/[0.06]" aria-label="Main navigation">
           <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
-            <a href="#hero" className="flex items-center gap-2 shrink-0">
-              <div className="w-7 h-7 rounded-lg bg-primary/20 border border-primary/40 flex items-center justify-center">
-                <Shield className="w-4 h-4 text-primary" />
+            <a href="#hero" className="flex items-center gap-2 shrink-0 group">
+              <div className="relative w-9 h-9 flex-shrink-0 transition-all duration-300 group-hover:drop-shadow-[0_0_8px_rgba(87,245,66,0.7)]">
+                <img
+                  src={`${import.meta.env.BASE_URL}logo-vs.png`}
+                  alt="Vital Sync"
+                  className="w-9 h-9 object-contain"
+                  style={{ mixBlendMode: 'screen', filter: 'drop-shadow(0 0 4px rgba(87,245,66,0.45))' }}
+                />
               </div>
-              <span className="font-black text-sm uppercase tracking-widest text-white">
+              <span className="font-black text-sm uppercase tracking-widest text-white group-hover:text-white/90 transition-colors">
                 VITAL <span className="text-primary">SYNC</span>
               </span>
             </a>
