@@ -101,7 +101,21 @@ export default function VideoPage() {
 
   const handleScrub = useCallback((t: number | null) => {
     setScrubTime(t);
-  }, [setScrubTime]);
+    // Immediately paint the scrubbed frame into the portrait thumbnail so
+    // there is zero perceptible lag between dragging and the canvas updating.
+    if (t !== null && format === 'portrait') {
+      const canvas = thumbRef.current;
+      const img    = thumbImgRef.current;
+      if (canvas && img) {
+        const ctx = canvas.getContext('2d', { alpha: false });
+        if (ctx) {
+          const words: [string, string] = [word1 || 'Vital', word2 || 'Sync'];
+          const tag = tagline || 'STAY IN SYNC.';
+          renderFrame(ctx, img, t, 1080, 1920, words, tag);
+        }
+      }
+    }
+  }, [setScrubTime, format, word1, word2, tagline]);
 
   // ── Portrait thumbnail ───────────────────────────────────────────────────────
   const thumbRef    = useRef<HTMLCanvasElement>(null);
