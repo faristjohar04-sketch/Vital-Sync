@@ -1,7 +1,23 @@
 # Vital Sync
 
-> Vital Sync is a gamified health and fitness platform. Users receive daily missions, complete challenges, log meals and workouts, and earn XP and badges to rank up.
+> Vital Sync is a gamified fitness and performance platform that helps users connect training, nutrition, recovery and consistency into one system. Users earn XP, complete daily missions, track meals and workouts, and rank up through streaks and challenges.
 
-## Public Pages
+## Main Pages
 
-- Landing: https://vitalsync.replit.app/
+- [Home](https://vital-sync.replit.app/)
+- [Log In](https://vital-sync.replit.app/login)
+- [Sign Up](https://vital-sync.replit.app/signup)
+- [App Preview](https://vital-sync.replit.app/video)
+
+## App Features
+
+- [Dashboard](https://vital-sync.replit.app/dashboard)
+- [Missions](https://vital-sync.replit.app/missions)
+- [Challenges](https://vital-sync.replit.app/challenges)
+- [Workouts](https://vital-sync.replit.app/workouts)
+- [Meals](https://vital-sync.replit.app/meals)
+- [Recovery](https://vital-sync.replit.app/recovery)
+- [AI Coach](https://vital-sync.replit.app/coach)
+- [Badges](https://vital-sync.replit.app/badges)
+- [Squad](https://vital-sync.replit.app/squad)
+- [Profile](https://vital-sync.replit.app/profile)
