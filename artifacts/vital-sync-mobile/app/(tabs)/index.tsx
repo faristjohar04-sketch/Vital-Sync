@@ -37,6 +37,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
+import { LoopingHeartbeat } from "@/components/LoopingHeartbeat";
 
 function getTodayKey() {
   const d = new Date();
@@ -721,6 +722,7 @@ export default function MissionScreen() {
               </View>
             )}
           </View>
+          <LoopingHeartbeat width={240} opacity={0.30} />
           <Text style={styles.greetingTagline}>KEEP THE PROMISE.</Text>
         </View>
 

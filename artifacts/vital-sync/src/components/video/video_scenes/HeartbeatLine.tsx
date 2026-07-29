@@ -10,17 +10,23 @@ export function HeartbeatLine() {
         <img src={`${import.meta.env.BASE_URL}heartbeat.png`} alt="Heartbeat" className="w-full h-full object-cover" />
       </div>
 
-      {/* The drawing mask */}
-      <motion.div 
+      {/* The drawing mask — wrapped in an opacity envelope so the reset is invisible */}
+      <motion.div
         className="absolute inset-0 flex items-center justify-center"
-        initial={{ clipPath: 'inset(0 100% 0 0)' }}
-        animate={{ clipPath: ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'] }}
-        transition={{ duration: 2.0, ease: "linear", repeat: Infinity }}
+        animate={{ opacity: [1, 1, 0] }}
+        transition={{ duration: 2.5, times: [0, 0.8, 1], ease: "easeIn", repeat: Infinity }}
       >
-        <img src={`${import.meta.env.BASE_URL}heartbeat.png`} alt="Heartbeat Active" className="w-full h-full object-cover" />
-        
-        {/* Glow layer */}
-        <img src={`${import.meta.env.BASE_URL}heartbeat.png`} alt="Heartbeat Glow" className="absolute w-full h-full object-cover blur-[20px] brightness-[2]" />
+        <motion.div 
+          className="absolute inset-0 flex items-center justify-center"
+          initial={{ clipPath: 'inset(0 100% 0 0)' }}
+          animate={{ clipPath: ['inset(0 100% 0 0)', 'inset(0 0% 0 0)'] }}
+          transition={{ duration: 2.0, ease: "linear", repeat: Infinity, repeatDelay: 0.5 }}
+        >
+          <img src={`${import.meta.env.BASE_URL}heartbeat.png`} alt="Heartbeat Active" className="w-full h-full object-cover" />
+          
+          {/* Glow layer */}
+          <img src={`${import.meta.env.BASE_URL}heartbeat.png`} alt="Heartbeat Glow" className="absolute w-full h-full object-cover blur-[20px] brightness-[2]" />
+        </motion.div>
       </motion.div>
 
       {/* Leading Edge Glow (the "scan line" point) */}

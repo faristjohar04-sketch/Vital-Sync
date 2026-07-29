@@ -27,7 +27,7 @@ import { RecoveryPage } from "@/pages/recovery";
 import { SquadPage } from "@/pages/squad";
 import { EvidencePage } from "@/pages/evidence";
 import { CheckoutSuccessPage } from "@/pages/checkout-success";
-import VideoTemplate from "@/components/video/VideoTemplate";
+import VideoPage from "@/components/video/VideoPage";
 import { ActionRewardProvider } from "@/hooks/use-action-reward";
 import { ActionRewardSheet } from "@/components/action-reward-sheet";
 import { ProStatusProvider } from "@/hooks/use-pro-status";
@@ -202,7 +202,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={HomeRedirect} />
-      <Route path="/video" component={VideoTemplate} />
+      <Route path="/video" component={VideoPage} />
       <Route path="/login/*?" component={SignInPage} />
       <Route path="/signup/*?" component={SignUpPage} />
       <Route path="/dashboard">{() => <ProtectedPage component={DashboardPage} />}</Route>

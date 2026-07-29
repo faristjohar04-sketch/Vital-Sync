@@ -1,0 +1,237 @@
+/**
+ * Canvas-based pulse animation renderer + MediaRecorder export.
+ *
+ * Redraws the HeartbeatLine animation frame-by-frame into a 2D canvas,
+ * captures the stream via MediaRecorder, and returns a downloadable Blob.
+ * Produces a true video file without any screen-capture permission dialogs.
+ */
+
+export interface ExportOptions {
+  width?: number;
+  height?: number;
+  fps?: number;
+  onProgress?: (progress: number) => void;
+}
+
+// ── helpers ───────────────────────────────────────────────────────────────────
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`Failed to load image: ${src}`));
+    img.src = src;
+  });
+}
+
+function pickMimeType(): string {
+  const candidates = [
+    'video/mp4;codecs=avc1.42E01E',   // H.264 MP4 — Safari
+    'video/webm;codecs=vp9',           // VP9 WebM — Chrome/Firefox
+    'video/webm;codecs=vp8',
+    'video/webm',
+  ];
+  for (const t of candidates) {
+    if (MediaRecorder.isTypeSupported(t)) return t;
+  }
+  return '';
+}
+
+// ── per-frame renderer ────────────────────────────────────────────────────────
+
+function renderFrame(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  t: number,   // current time in seconds (0 … DURATION)
+  W: number,
+  H: number,
+) {
+  const SWEEP = 2; // seconds per sweep cycle
+
+  // ── Background ──────────────────────────────────────────────────────────────
+  ctx.fillStyle = '#080A0D';
+  ctx.fillRect(0, 0, W, H);
+
+  // ── Ambient radial glow (slow pulse ~5 s cycle) ──────────────────────────
+  const glowAlpha = 0.03 + 0.025 * (0.5 + 0.5 * Math.sin((t / 5) * Math.PI * 2));
+  const bg = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, H * 0.6);
+  bg.addColorStop(0, `rgba(87,245,66,${glowAlpha})`);
+  bg.addColorStop(1, 'rgba(87,245,66,0)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // ── Dim background heartbeat (grayscale, screen blend) ──────────────────
+  ctx.globalCompositeOperation = 'screen';
+  ctx.globalAlpha = 0.05;
+  ctx.drawImage(img, 0, 0, W, H);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+
+  // ── Sweep position ────────────────────────────────────────────────────────
+  const sweepT = (t % SWEEP) / SWEEP;   // 0 → 1 each cycle
+  const headX = W * sweepT;
+
+  // ── Revealed heartbeat (clip to left of scan head) ───────────────────────
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, headX, H);
+  ctx.clip();
+
+  // Main image — screen blend for neon look
+  ctx.globalCompositeOperation = 'screen';
+  ctx.drawImage(img, 0, 0, W, H);
+
+  // Glow duplicate: shadow acts as blur glow
+  ctx.shadowColor = '#57F542';
+  ctx.shadowBlur = 28;
+  ctx.globalAlpha = 0.65;
+  ctx.drawImage(img, 0, 0, W, H);
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
+
+  // ── Trailing gradient behind scan head ───────────────────────────────────
+  const tailW = W * 0.3;
+  const tail = ctx.createLinearGradient(headX - tailW, 0, headX, 0);
+  tail.addColorStop(0,   'rgba(87,245,66,0)');
+  tail.addColorStop(0.6, 'rgba(87,245,66,0.025)');
+  tail.addColorStop(1,   'rgba(87,245,66,0.35)');
+  ctx.fillStyle = tail;
+  ctx.fillRect(headX - tailW, 0, tailW, H);
+
+  // ── Scan-head line ────────────────────────────────────────────────────────
+  ctx.fillStyle = '#57F542';
+  ctx.shadowColor = '#57F542';
+  ctx.shadowBlur = 6;
+  ctx.fillRect(headX - 2, 0, 4, H);
+  ctx.shadowBlur = 0;
+
+  // ── Head bloom ────────────────────────────────────────────────────────────
+  const bloom = ctx.createRadialGradient(headX, H / 2, 0, headX, H / 2, H * 0.28);
+  bloom.addColorStop(0,   'rgba(87,245,66,0.55)');
+  bloom.addColorStop(0.4, 'rgba(87,245,66,0.12)');
+  bloom.addColorStop(1,   'rgba(87,245,66,0)');
+  ctx.fillStyle = bloom;
+  ctx.fillRect(headX - H * 0.28, 0, H * 0.56, H);
+
+  // ── Vignette ──────────────────────────────────────────────────────────────
+  const radius = Math.hypot(W / 2, H / 2);
+  const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, radius);
+  vig.addColorStop(0, 'rgba(8,10,13,0)');
+  vig.addColorStop(1, 'rgba(8,10,13,0.82)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+
+  // ── Typography ────────────────────────────────────────────────────────────
+  // Matches Scene1.tsx keyframes: opacity [0,0,1,1,0] at times [0,2,3,9,10]
+  if (t >= 2) {
+    const fadeIn  = Math.min(1, (t - 2) / 0.8);
+    const fadeOut = t >= 9 ? Math.max(0, 1 - (t - 9)) : 1;
+    const alpha   = fadeIn * fadeOut;
+
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.globalAlpha  = alpha;
+
+    const titleSize = Math.round(W * 0.07);
+    const titleY    = H * 0.72;
+
+    // "Vital" — white
+    ctx.font      = `900 ${titleSize}px Outfit, sans-serif`;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText('Vital', W * 0.43, titleY);
+
+    // "Sync" — green with glow
+    ctx.shadowColor = 'rgba(87,245,66,0.45)';
+    ctx.shadowBlur  = 22;
+    ctx.fillStyle   = '#57F542';
+    ctx.fillText('Sync', W * 0.57, titleY);
+    ctx.shadowBlur = 0;
+
+    // Tagline — fades in one second after title
+    if (t >= 3) {
+      const tagAlpha = Math.min(1, (t - 3) / 0.8) * fadeOut;
+      ctx.globalAlpha = tagAlpha;
+      ctx.font        = `500 ${Math.round(W * 0.018)}px Outfit, sans-serif`;
+      ctx.fillStyle   = 'rgba(87,245,66,0.7)';
+
+      // Manually space "STAY IN SYNC." since letterSpacing support varies
+      const tagText   = 'STAY IN SYNC.';
+      const tagSize   = Math.round(W * 0.018);
+      const spacing   = tagSize * 0.55;
+      const totalW    = tagText.length * (tagSize * 0.6 + spacing);
+      let charX       = W / 2 - totalW / 2;
+      for (const ch of tagText) {
+        ctx.fillText(ch, charX, H * 0.8);
+        charX += tagSize * 0.6 + spacing;
+      }
+    }
+
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ── main export function ──────────────────────────────────────────────────────
+
+export async function exportPulseVideo(options: ExportOptions = {}): Promise<Blob> {
+  const {
+    width    = 1920,
+    height   = 1080,
+    fps      = 30,
+    onProgress,
+  } = options;
+
+  // Load heartbeat asset
+  const img = await loadImage(`${import.meta.env.BASE_URL}heartbeat.png`);
+
+  const canvas = document.createElement('canvas');
+  canvas.width  = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { alpha: false })!;
+
+  const mimeType = pickMimeType();
+  if (!mimeType) throw new Error('MediaRecorder: no supported video mime type found');
+
+  const stream   = canvas.captureStream(fps);
+  const recorder = new MediaRecorder(stream, {
+    mimeType,
+    videoBitsPerSecond: 10_000_000,
+  });
+
+  const chunks: Blob[] = [];
+  recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+  const DURATION_S    = 10;
+  const TOTAL_FRAMES  = Math.ceil(DURATION_S * fps);
+  const FRAME_MS      = 1000 / fps;
+
+  return new Promise((resolve, reject) => {
+    recorder.onstop = () => {
+      const fileType = mimeType.startsWith('video/mp4') ? 'video/mp4' : 'video/webm';
+      resolve(new Blob(chunks, { type: fileType }));
+    };
+    recorder.onerror = (e) => reject((e as any).error ?? new Error('MediaRecorder error'));
+
+    recorder.start(200); // collect data every 200 ms
+
+    let frame = 0;
+
+    function tick() {
+      if (frame >= TOTAL_FRAMES) {
+        recorder.stop();
+        return;
+      }
+
+      const t = (frame * FRAME_MS) / 1000;
+      renderFrame(ctx, img, t, width, height);
+      onProgress?.(frame / TOTAL_FRAMES);
+      frame++;
+
+      setTimeout(tick, FRAME_MS);
+    }
+
+    tick();
+  });
+}

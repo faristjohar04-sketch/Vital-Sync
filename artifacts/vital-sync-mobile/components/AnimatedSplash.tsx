@@ -128,21 +128,6 @@ export function AnimatedSplash({ onComplete }: Props) {
         </AnimatedSvgText>
       </Svg>
 
-      {/* Tagline */}
-      <Svg width={260} height={24} viewBox="0 0 260 24" style={styles.tagline}>
-        <AnimatedSvgText
-          x="130"
-          y="16"
-          textAnchor="middle"
-          fontSize="11"
-          fontWeight="400"
-          letterSpacing="3"
-          fill="#86efac"
-          animatedProps={wordmarkProps}
-        >
-          LIVE YOUR BEST
-        </AnimatedSvgText>
-      </Svg>
     </Animated.View>
   );
 }
