@@ -1,0 +1,502 @@
+Redesign the existing Vital Sync mobile login and registration screen.
+
+Do not rebuild the entire app.
+Do not change the app’s authentication logic unless necessary.
+Keep the current Google sign-in, email login, password login, and registration functionality working.
+
+The current screen feels too much like a military terminal or tactical interface. Vital Sync should feel like a premium modern fitness and performance app.
+
+The redesign should communicate:
+
+- Fitness
+- Recovery
+- Nutrition
+- Performance
+- Consistency
+- Premium technology
+- Calm confidence
+
+The screen should feel closer to a polished health-tech or sports-performance app, not a gaming interface, military dashboard, or cyberpunk terminal.
+
+==================================================
+CORE BRAND DIRECTION
+==================================================
+
+Brand:
+Vital Sync
+
+Tagline:
+Stay in Sync.
+
+Brand purpose:
+Help users bring training, nutrition, recovery, and consistency into one connected system.
+
+Tone:
+- Premium
+- Athletic
+- Clean
+- Modern
+- Calm
+- Confident
+- Motivating without being aggressive
+
+Avoid:
+- “Access Terminal”
+- “Operative”
+- “Mission”
+- Military language
+- Tactical language
+- Excessive all-caps
+- Harsh neon effects
+- Glowing borders everywhere
+- Hacker-style visuals
+- Overly dark, intimidating design
+
+==================================================
+NEW SCREEN COPY
+==================================================
+
+Replace the existing headline:
+
+ACCESS TERMINAL
+
+with:
+
+Welcome to Vital Sync
+
+Replace:
+
+Sign in to continue your mission
+
+with:
+
+Sign in to keep your training, recovery, and progress in sync.
+
+Replace:
+
+REGISTER OPERATIVE
+
+with:
+
+Create an account
+
+Replace the bottom text with:
+
+New to Vital Sync? Create an account
+
+For the registration screen, use:
+
+Create your Vital Sync account
+
+Supporting text:
+
+Build a system for your training, nutrition, recovery, and consistency.
+
+Primary button:
+
+Create Account
+
+Secondary footer:
+
+Already have an account? Sign in
+
+Keep the tagline visible in a subtle way:
+
+Stay in Sync.
+
+==================================================
+VISUAL STYLE
+==================================================
+
+Use a premium dark fitness-tech interface.
+
+Background:
+- Deep charcoal or near-black
+- Subtle gradient
+- Very light texture or soft abstract glow
+- No busy background graphics
+
+Suggested background tones:
+- #080A0D
+- #0D1117
+- #11161C
+
+Primary accent:
+- Neon green used carefully
+- Use it for buttons, active states, small highlights, and progress accents
+- Do not apply a glow to every element
+
+Suggested accent:
+- #57F542
+or a slightly softer premium green
+
+Supporting colors:
+- White for major text
+- Soft grey for supporting text
+- Dark grey for input fields
+- Optional subtle green gradient for the main button
+
+==================================================
+LOGO AREA
+==================================================
+
+Use the Vital Sync pulse logo or pulse icon as the primary visual.
+
+Do not rely on a generic square containing “VS” unless it is part of the official app icon.
+
+Preferred header structure:
+
+[Pulse logo]
+
+VITAL SYNC
+
+Stay in Sync.
+
+The pulse icon should speak for the brand.
+
+Keep the logo area clean and centered.
+
+Do not make it oversized.
+
+==================================================
+LAYOUT
+==================================================
+
+Use a vertically centered, mobile-first layout.
+
+Recommended structure:
+
+1. Safe-area spacing
+2. Vital Sync logo
+3. Brand name
+4. Small tagline
+5. Welcome headline
+6. Supporting sentence
+7. Continue with Google button
+8. Divider with “or”
+9. Email field
+10. Password field
+11. Forgot password link
+12. Main sign-in button
+13. Create-account footer
+14. Small privacy or terms note if already supported
+
+The content should fit comfortably on standard mobile screens without feeling cramped.
+
+Allow scrolling on smaller devices.
+
+==================================================
+INPUT FIELDS
+==================================================
+
+Redesign the email and password fields.
+
+Requirements:
+- Rounded corners
+- Comfortable height
+- Strong contrast
+- Clear labels
+- Visible focus state
+- Proper keyboard type for email
+- Secure password entry
+- Show/hide password control
+- Helpful validation messages
+- No overly faint text
+
+Suggested field height:
+52–56px
+
+Suggested radius:
+14–16px
+
+Input background:
+Dark grey with subtle border
+
+Focused state:
+Green border or soft green shadow
+
+Use sentence case:
+
+Email address
+Password
+
+Placeholder example:
+
+name@example.com
+
+==================================================
+GOOGLE SIGN-IN BUTTON
+==================================================
+
+Use a polished secondary button.
+
+Text:
+
+Continue with Google
+
+Requirements:
+- Google icon
+- Clear contrast
+- White or soft neutral surface
+- Dark text
+- Full-width
+- Rounded corners
+- Comfortable height
+- Proper spacing
+
+Do not make it look like plain text.
+
+==================================================
+PRIMARY BUTTON
+==================================================
+
+Text:
+
+Sign In
+
+Style:
+- Full width
+- Green background
+- Dark text
+- Bold but not aggressive
+- Rounded corners
+- Clear pressed and disabled states
+
+Suggested height:
+54–58px
+
+Use a subtle gradient only if it improves the premium look.
+
+Do not use excessive glowing animation.
+
+==================================================
+TYPOGRAPHY
+==================================================
+
+Use a modern, readable sans-serif.
+
+Preferred options:
+- Inter
+- Manrope
+- Plus Jakarta Sans
+- Space Grotesk for limited heading use
+
+Use:
+- Strong but clean headline
+- Sentence case for interface labels
+- Limited all-caps only for the small brand wordmark if needed
+- Comfortable line spacing
+- Clear visual hierarchy
+
+Do not use a military stencil or terminal-style font.
+
+==================================================
+MICRO-INTERACTIONS
+==================================================
+
+Add subtle premium interactions:
+
+- Smooth focus animation on input fields
+- Gentle button press feedback
+- Small loading spinner inside Sign In button
+- Shake or inline error message for invalid fields
+- Soft fade-in when the screen loads
+- Password visibility toggle
+- Keyboard-aware layout
+- Dismiss keyboard when tapping outside
+- Disable the primary button while submitting
+
+Keep animations fast and subtle.
+
+==================================================
+LOGIN STATES
+==================================================
+
+Design and support these states:
+
+Default
+Focused input
+Invalid email
+Incorrect password
+Loading
+Google sign-in loading
+Network error
+Disabled button
+Successful sign-in transition
+
+Error messages should be human and clear.
+
+Examples:
+
+Enter a valid email address.
+
+Your email or password is incorrect.
+
+We couldn’t sign you in. Check your connection and try again.
+
+Do not display raw backend errors to the user.
+
+==================================================
+REGISTRATION SCREEN
+==================================================
+
+Create a matching registration screen using the same visual system.
+
+Fields:
+- Full name
+- Email address
+- Password
+- Confirm password
+
+Optional if already supported:
+- Fitness goal
+- Terms agreement
+
+Primary button:
+Create Account
+
+Google option:
+Continue with Google
+
+Footer:
+Already have an account? Sign in
+
+Password guidance should be short and clear.
+
+Example:
+
+Use at least 8 characters.
+
+==================================================
+FORGOT PASSWORD
+==================================================
+
+Add or refine the forgot-password flow.
+
+Use:
+
+Forgot password?
+
+Screen title:
+
+Reset your password
+
+Supporting text:
+
+Enter your email and we’ll send you a reset link.
+
+Button:
+
+Send Reset Link
+
+Success message:
+
+Check your email for a password reset link.
+
+==================================================
+ACCESSIBILITY
+==================================================
+
+Ensure:
+
+- Text contrast meets accessibility standards
+- Tap targets are at least 44px
+- Inputs have proper labels
+- Buttons have accessible names
+- Screen-reader support
+- Focus order is logical
+- Error messages are announced
+- Color is not the only indicator of error
+- Font sizes remain readable
+
+==================================================
+RESPONSIVE BEHAVIOR
+==================================================
+
+Optimize for:
+
+- iPhone
+- Android phones
+- Small screens
+- Large phones
+- Web preview
+
+Keep the form centered with a sensible maximum width on web.
+
+Do not stretch the form excessively on desktop.
+
+==================================================
+TECHNICAL REQUIREMENTS
+==================================================
+
+Preserve all existing authentication functionality.
+
+Do not remove:
+- Google login
+- Email login
+- Password login
+- Registration
+- Existing backend connections
+- Existing navigation after successful login
+
+Refactor only where needed.
+
+Use reusable components for:
+- Auth header
+- Social sign-in button
+- Text input
+- Password input
+- Primary button
+- Divider
+- Auth footer
+- Error message
+
+Keep styling organized.
+
+Do not hardcode repeated values.
+
+Create a reusable theme for:
+- Colors
+- Spacing
+- Radius
+- Typography
+- Shadows
+
+Use safe-area handling.
+
+Use keyboard-avoiding behavior.
+
+Test both light keyboard and dark keyboard appearances if supported.
+
+==================================================
+FINAL DESIGN TARGET
+==================================================
+
+The result should feel like a premium fitness-performance app that could sit between:
+
+- a sports brand
+- a health tracking platform
+- a recovery app
+- a modern coaching product
+
+It should immediately feel trustworthy, clear, and polished.
+
+The first impression should be:
+
+“This app will help me organize my training, recovery, nutrition, and progress.”
+
+Not:
+
+“This is a military terminal.”
+
+After making the redesign, verify:
+
+- Sign in still works
+- Google sign-in still works
+- Registration still works
+- Password visibility works
+- Keyboard does not cover inputs
+- Validation works
+- Loading states work
+- Navigation after login still works
+- Layout works on mobile and web preview
