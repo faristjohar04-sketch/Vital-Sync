@@ -1,133 +1,119 @@
 /**
- * LoopingHeartbeat — continuously animating ECG line for the home screen.
- * Same authentic PQRST path and 3-layer neon glow as AnimatedSplash.
- * Cycle: draw-on → hold → fade-out → invisible reset.
+ * LoopingHeartbeat — premium ECG background for auth screens & home.
  *
- * When the user has Reduce Motion enabled the component renders the full
- * completed path statically (no loop, no animation).
+ * Matches the web HeartbeatLine pattern exactly:
+ *   • Permanent dim ghost track (always visible — like web's background heartbeat.png)
+ *   • Smooth left-to-right scan via withRepeat + linear Easing (no container opacity cycling)
+ *   • 3-layer neon glow on the sweep line
+ *   • Instant reset between sweeps — no visible gap
  */
 
 import React, { useEffect } from "react";
 import Animated, {
   Easing,
   useAnimatedProps,
-  useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
-  withDelay,
+  withRepeat,
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-// Authentic ECG: flat baseline → P wave → QRS complex → T wave → flat baseline
+// Authentic PQRST ECG with baselines — matches AnimatedSplash exactly
 const ECG_PATH =
   "M0,50 L90,50 L105,38 L120,50 L130,58 L145,3 L160,82 L175,50 L185,50 L200,28 L225,50 L320,50";
-
 const PATH_LENGTH = 550;
-const DRAW_MS  = 1000;
-const HOLD_MS  = 500;
-const FADE_MS  = 500;
-const CYCLE_MS = DRAW_MS + HOLD_MS + FADE_MS + 200; // ~2200 ms
+const SWEEP_MS = 2200; // one full left-to-right pass
 
 interface Props {
+  /** Rendered pixel width; SVG height scales from 320×100 viewBox ratio */
   width?: number;
+  /**
+   * Opacity of the bright sweep layers (0–1).
+   * Home screen default: 0.30  |  Auth background: 0.20
+   */
   opacity?: number;
+  /**
+   * Opacity of the always-on ghost track (0–1).
+   * Keeps the line subtly present between sweeps, like the web's dim background.
+   */
+  trackOpacity?: number;
 }
 
-export function LoopingHeartbeat({ width = 320, opacity = 0.30 }: Props) {
-  const reducedMotion = useReducedMotion();
+export function LoopingHeartbeat({
+  width = 320,
+  opacity = 0.30,
+  trackOpacity = 0.05,
+}: Props) {
   const svgHeight = Math.round(width * (100 / 320));
-
-  const dashOffset       = useSharedValue(PATH_LENGTH);
-  const containerOpacity = useSharedValue(0);
+  const dashOffset = useSharedValue(PATH_LENGTH);
 
   useEffect(() => {
-    if (reducedMotion) {
-      // Static display: full path visible at the requested opacity, no loop.
-      dashOffset.value       = 0;
-      containerOpacity.value = opacity;
-      return;
-    }
-
-    function runCycle() {
-      dashOffset.value       = PATH_LENGTH;
-      containerOpacity.value = 0;
-
-      // Fade container in
-      containerOpacity.value = withTiming(opacity, {
-        duration: 120,
-        easing: Easing.out(Easing.ease),
-      });
-
-      // Draw the line
-      dashOffset.value = withDelay(
-        80,
-        withTiming(0, { duration: DRAW_MS, easing: Easing.out(Easing.quad) })
-      );
-
-      // Fade out after hold
-      containerOpacity.value = withDelay(
-        80 + DRAW_MS + HOLD_MS,
-        withTiming(0, { duration: FADE_MS, easing: Easing.in(Easing.ease) })
-      );
-    }
-
-    runCycle();
-    const id = setInterval(runCycle, CYCLE_MS);
-    return () => clearInterval(id);
+    // Linear infinite sweep — instant reset between passes (1 frame, invisible)
+    dashOffset.value = withRepeat(
+      withTiming(0, { duration: SWEEP_MS, easing: Easing.linear }),
+      -1,
+      false
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const containerStyle = useAnimatedStyle(() => ({
-    opacity: containerOpacity.value,
-  }));
 
   const pathProps = useAnimatedProps(() => ({
     strokeDashoffset: dashOffset.value,
   }));
 
   return (
-    <Animated.View style={[{ alignItems: "center" }, containerStyle]}>
-      <Svg width={width} height={svgHeight} viewBox="0 0 320 100">
-        {/* Wide ambient glow */}
-        <AnimatedPath
-          d={ECG_PATH}
-          stroke="#57F542"
-          strokeWidth={18}
-          strokeOpacity={0.07}
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeDasharray={[PATH_LENGTH, PATH_LENGTH]}
-          animatedProps={pathProps}
-        />
-        {/* Soft inner glow */}
-        <AnimatedPath
-          d={ECG_PATH}
-          stroke="#57F542"
-          strokeWidth={7}
-          strokeOpacity={0.28}
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeDasharray={[PATH_LENGTH, PATH_LENGTH]}
-          animatedProps={pathProps}
-        />
-        {/* Sharp center line */}
-        <AnimatedPath
-          d={ECG_PATH}
-          stroke="#57F542"
-          strokeWidth={2}
-          strokeOpacity={1}
-          fill="none"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeDasharray={[PATH_LENGTH, PATH_LENGTH]}
-          animatedProps={pathProps}
-        />
-      </Svg>
-    </Animated.View>
+    <Svg width={width} height={svgHeight} viewBox="0 0 320 100">
+      {/* Ghost track — always on, very dim (web's background heartbeat.png equivalent) */}
+      <Path
+        d={ECG_PATH}
+        stroke="#57F542"
+        strokeWidth={1.5}
+        strokeOpacity={trackOpacity}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Wide ambient glow — sweeps with the line */}
+      <AnimatedPath
+        d={ECG_PATH}
+        stroke="#57F542"
+        strokeWidth={18}
+        strokeOpacity={opacity * 0.22}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray={[PATH_LENGTH, PATH_LENGTH]}
+        animatedProps={pathProps}
+      />
+
+      {/* Soft inner glow */}
+      <AnimatedPath
+        d={ECG_PATH}
+        stroke="#57F542"
+        strokeWidth={7}
+        strokeOpacity={opacity * 0.55}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray={[PATH_LENGTH, PATH_LENGTH]}
+        animatedProps={pathProps}
+      />
+
+      {/* Sharp bright center line */}
+      <AnimatedPath
+        d={ECG_PATH}
+        stroke="#57F542"
+        strokeWidth={2}
+        strokeOpacity={opacity}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray={[PATH_LENGTH, PATH_LENGTH]}
+        animatedProps={pathProps}
+      />
+    </Svg>
   );
 }

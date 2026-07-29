@@ -66,7 +66,7 @@ export default function ForgotPasswordPage() {
     <SafeAreaView style={s.safe}>
       {/* Full-screen background pulse */}
       <View style={s.bgPulse} pointerEvents="none">
-        <LoopingHeartbeat width={SCREEN_W} opacity={0.14} />
+        <LoopingHeartbeat width={SCREEN_W} opacity={0.11} trackOpacity={0.025} />
       </View>
 
       <KeyboardAvoidingView
@@ -163,9 +163,10 @@ const s = StyleSheet.create({
   },
   bgPulse: {
     position: "absolute",
-    top: 0, left: 0, right: 0, bottom: 0,
+    top: "42%",
+    left: 0,
+    right: 0,
     alignItems: "center",
-    justifyContent: "center",
     zIndex: 0,
   },
   scroll: {

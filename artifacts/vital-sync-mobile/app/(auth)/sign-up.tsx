@@ -124,7 +124,6 @@ export default function SignUpPage() {
       <SafeAreaView style={s.safe}>
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <View style={s.centeredContainer}>
-            <AuthHeader />
             <Text style={s.headline}>Verify your email</Text>
             <Text style={s.support}>
               Enter the 6-digit code sent to{"\n"}
@@ -170,7 +169,7 @@ export default function SignUpPage() {
     <SafeAreaView style={s.safe}>
       {/* Full-screen background pulse */}
       <View style={s.bgPulse} pointerEvents="none">
-        <LoopingHeartbeat width={SCREEN_W} opacity={0.14} />
+        <LoopingHeartbeat width={SCREEN_W} opacity={0.11} trackOpacity={0.025} />
       </View>
 
       <KeyboardAvoidingView
@@ -183,10 +182,8 @@ export default function SignUpPage() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <AuthHeader />
-
             <Animated.View style={formStyle}>
-              <Text style={s.headline}>Create your Vital Sync account</Text>
+              <Text style={s.headline}>WELCOME TO{"\n"}VITAL SYNC</Text>
               <Text style={s.support}>
                 Build a system for your training, nutrition, recovery, and consistency.
               </Text>
@@ -252,9 +249,10 @@ const s = StyleSheet.create({
   },
   bgPulse: {
     position: "absolute",
-    top: 0, left: 0, right: 0, bottom: 0,
+    top: "42%",
+    left: 0,
+    right: 0,
     alignItems: "center",
-    justifyContent: "center",
     zIndex: 0,
   },
   scroll: {
@@ -278,9 +276,9 @@ const s = StyleSheet.create({
   headline: {
     color: T.WHITE,
     fontFamily: "Inter_700Bold",
-    fontSize: 26,
-    letterSpacing: -0.4,
-    marginBottom: 10,
+    fontSize: 20,
+    letterSpacing: 6,
+    marginBottom: 6,
     textAlign: "center",
   },
   support: {
