@@ -19,7 +19,7 @@ interface Scene1Props {
 export function Scene1({ animTime, titleWords, tagline }: Scene1Props) {
   const word1 = titleWords?.[0] || 'Vital';
   const word2 = titleWords?.[1] || 'Sync';
-  const taglineText = tagline || 'Stay in Sync.';
+  const taglineText = tagline || 'STAY IN SYNC.';
   // Normalised progress 0 → 1
   const p = useTransform(animTime, (t) => t / 10);
 

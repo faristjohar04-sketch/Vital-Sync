@@ -30,6 +30,9 @@ const FORMAT_CONFIG: Record<Format, { width: number; height: number; label: stri
 
 const TOTAL_DURATION_S = 10;
 
+/** Canonical fallback tagline — used by the live preview, thumbnail, and export path. */
+const DEFAULT_TAGLINE = 'STAY IN SYNC.';
+
 export default function VideoPage() {
   const [exportState, setExportState] = useState<ExportState>('idle');
   const [progress, setProgress]       = useState(0);
@@ -40,7 +43,7 @@ export default function VideoPage() {
   /** Custom branding fields — initialised from localStorage */
   const [word1, setWord1]     = useState(() => localStorage.getItem('vsBrandWord1')   ?? 'Vital');
   const [word2, setWord2]     = useState(() => localStorage.getItem('vsBrandWord2')   ?? 'Sync');
-  const [tagline, setTagline] = useState(() => localStorage.getItem('vsBrandTagline') ?? 'STAY IN SYNC.');
+  const [tagline, setTagline] = useState(() => localStorage.getItem('vsBrandTagline') ?? DEFAULT_TAGLINE);
 
   /** Persist branding fields to localStorage whenever they change. */
   useEffect(() => { localStorage.setItem('vsBrandWord1',   word1);   }, [word1]);
@@ -53,7 +56,7 @@ export default function VideoPage() {
     localStorage.removeItem('vsBrandTagline');
     setWord1('Vital');
     setWord2('Sync');
-    setTagline('STAY IN SYNC.');
+    setTagline(DEFAULT_TAGLINE);
   }, []);
 
   // ── Single timeline source of truth ─────────────────────────────────────────
@@ -110,7 +113,7 @@ export default function VideoPage() {
         const ctx = canvas.getContext('2d', { alpha: false });
         if (ctx) {
           const words: [string, string] = [word1 || 'Vital', word2 || 'Sync'];
-          const tag = tagline || 'STAY IN SYNC.';
+          const tag = tagline || DEFAULT_TAGLINE;
           renderFrame(ctx, img, t, 1080, 1920, words, tag);
         }
       }
@@ -162,7 +165,7 @@ export default function VideoPage() {
         const t    = animTime.get();
         const img  = thumbImgRef.current;
         const words: [string, string] = [word1 || 'Vital', word2 || 'Sync'];
-        const tag  = tagline || 'STAY IN SYNC.';
+        const tag  = tagline || DEFAULT_TAGLINE;
         if (img) renderFrame(ctx!, img, t, 1080, 1920, words, tag);
       }
       thumbRafRef.current = requestAnimationFrame(loop);
@@ -216,7 +219,7 @@ export default function VideoPage() {
           fps: 30,
           onProgress: setProgress,
           titleWords: [word1.trim() || 'Vital', word2.trim() || 'Sync'],
-          tagline: tagline.trim() || 'STAY IN SYNC.',
+          tagline: tagline.trim() || DEFAULT_TAGLINE,
         },
         baseName,
       );
@@ -253,7 +256,7 @@ export default function VideoPage() {
         scrubTime={scrubTime}
         onScrub={handleScrub}
         titleWords={[word1 || 'Vital', word2 || 'Sync']}
-        tagline={tagline || 'Stay in Sync.'}
+        tagline={tagline || DEFAULT_TAGLINE}
         scrubberBottomOffset={exportPanelHeight}
       />
 
