@@ -19,9 +19,9 @@ const { width, height } = Dimensions.get("window");
 
 // ECG-style heartbeat path centred in a 320×100 viewBox
 const HEARTBEAT_PATH =
-  "M0,50 L60,50 L72,50 L80,20 L88,80 L96,10 L104,90 L112,50 L124,50 L136,38 L148,62 L160,50 L320,50";
+  "M60,50 L80,20 L88,80 L96,10 L104,90 L112,50 L124,50 L136,38 L148,62 L160,50";
 
-const PATH_LENGTH = 520; // slightly over-estimated; dashoffset starts here
+const PATH_LENGTH = 340; // slightly over-estimated; dashoffset starts here
 
 interface Props {
   onComplete: () => void;
