@@ -34,7 +34,7 @@ interface Props {
 
 async function triggerQRSHaptic() {
   if (Platform.OS !== "web") {
-    const available = await Haptics.isAvailableAsync();
+    const available = await (Haptics as unknown as { isAvailableAsync: () => Promise<boolean> }).isAvailableAsync();
     if (available) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }

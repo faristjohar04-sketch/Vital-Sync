@@ -12,6 +12,7 @@ import React, { useEffect } from "react";
 import Animated, {
   Easing,
   useAnimatedProps,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
@@ -47,9 +48,16 @@ export function LoopingHeartbeat({
   trackOpacity = 0.05,
 }: Props) {
   const svgHeight = Math.round(width * (100 / 320));
-  const dashOffset = useSharedValue(PATH_LENGTH);
+  const reducedMotion = useReducedMotion();
+  // Start fully drawn (offset=0) when motion is reduced; otherwise hidden ready to sweep.
+  const dashOffset = useSharedValue(reducedMotion ? 0 : PATH_LENGTH);
 
   useEffect(() => {
+    if (reducedMotion) {
+      // Static render — show the complete line, no sweep animation.
+      dashOffset.value = 0;
+      return;
+    }
     // Linear infinite sweep — instant reset between passes (1 frame, invisible)
     dashOffset.value = withRepeat(
       withTiming(0, { duration: SWEEP_MS, easing: Easing.linear }),
