@@ -13,6 +13,14 @@ export interface ExportOptions {
   onProgress?: (progress: number) => void;
 }
 
+export interface ExportResult {
+  blob: Blob;
+  /** Actual container reported by MediaRecorder — 'mp4' or 'webm'. */
+  container: 'mp4' | 'webm';
+  /** Suggested download filename including the correct extension. */
+  filename: string;
+}
+
 // ── helpers ───────────────────────────────────────────────────────────────────
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -40,6 +48,18 @@ function pickMimeType(): string {
 
 // ── per-frame renderer ────────────────────────────────────────────────────────
 
+/**
+ * Compute where to draw the heartbeat image so it fills the canvas width and
+ * is centered vertically. In landscape this covers the full canvas; in portrait
+ * the image occupies a centred band (preserving its natural aspect ratio).
+ */
+function getImageRect(img: HTMLImageElement, W: number, H: number) {
+  const scale = W / img.naturalWidth;
+  const drawH = img.naturalHeight * scale;
+  const drawY = (H - drawH) / 2;
+  return { x: 0, y: drawY, w: W, h: drawH };
+}
+
 function renderFrame(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -47,7 +67,13 @@ function renderFrame(
   W: number,
   H: number,
 ) {
-  const SWEEP = 2; // seconds per sweep cycle
+  const SWEEP    = 2; // seconds per sweep cycle
+  const portrait = H > W;
+
+  // Image rect — fills width, vertically centred (handles portrait canvas)
+  const ir = getImageRect(img, W, H);
+  // Vertical mid-point of the image band (used for bloom, glow gradients)
+  const imgCY = ir.y + ir.h / 2;
 
   // ── Background ──────────────────────────────────────────────────────────────
   ctx.fillStyle = '#080A0D';
@@ -55,7 +81,7 @@ function renderFrame(
 
   // ── Ambient radial glow (slow pulse ~5 s cycle) ──────────────────────────
   const glowAlpha = 0.03 + 0.025 * (0.5 + 0.5 * Math.sin((t / 5) * Math.PI * 2));
-  const bg = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, H * 0.6);
+  const bg = ctx.createRadialGradient(W / 2, imgCY, 0, W / 2, imgCY, Math.max(W, H) * 0.6);
   bg.addColorStop(0, `rgba(87,245,66,${glowAlpha})`);
   bg.addColorStop(1, 'rgba(87,245,66,0)');
   ctx.fillStyle = bg;
@@ -64,7 +90,7 @@ function renderFrame(
   // ── Dim background heartbeat (grayscale, screen blend) ──────────────────
   ctx.globalCompositeOperation = 'screen';
   ctx.globalAlpha = 0.05;
-  ctx.drawImage(img, 0, 0, W, H);
+  ctx.drawImage(img, ir.x, ir.y, ir.w, ir.h);
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
 
@@ -80,13 +106,13 @@ function renderFrame(
 
   // Main image — screen blend for neon look
   ctx.globalCompositeOperation = 'screen';
-  ctx.drawImage(img, 0, 0, W, H);
+  ctx.drawImage(img, ir.x, ir.y, ir.w, ir.h);
 
   // Glow duplicate: shadow acts as blur glow
   ctx.shadowColor = '#57F542';
   ctx.shadowBlur = 28;
   ctx.globalAlpha = 0.65;
-  ctx.drawImage(img, 0, 0, W, H);
+  ctx.drawImage(img, ir.x, ir.y, ir.w, ir.h);
   ctx.shadowBlur = 0;
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
@@ -108,19 +134,21 @@ function renderFrame(
   ctx.fillRect(headX - 2, 0, 4, H);
   ctx.shadowBlur = 0;
 
-  // ── Head bloom ────────────────────────────────────────────────────────────
-  const bloom = ctx.createRadialGradient(headX, H / 2, 0, headX, H / 2, H * 0.28);
+  // ── Head bloom (centred on the image band) ────────────────────────────────
+  const bloomR = ir.h * 0.28;
+  const bloom  = ctx.createRadialGradient(headX, imgCY, 0, headX, imgCY, bloomR);
   bloom.addColorStop(0,   'rgba(87,245,66,0.55)');
   bloom.addColorStop(0.4, 'rgba(87,245,66,0.12)');
   bloom.addColorStop(1,   'rgba(87,245,66,0)');
   ctx.fillStyle = bloom;
-  ctx.fillRect(headX - H * 0.28, 0, H * 0.56, H);
+  ctx.fillRect(headX - bloomR, imgCY - bloomR, bloomR * 2, bloomR * 2);
 
   // ── Vignette ──────────────────────────────────────────────────────────────
   const radius = Math.hypot(W / 2, H / 2);
-  const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, radius);
+  const vigR0  = portrait ? H * 0.2 : H * 0.35;
+  const vig = ctx.createRadialGradient(W / 2, H / 2, vigR0, W / 2, H / 2, radius);
   vig.addColorStop(0, 'rgba(8,10,13,0)');
-  vig.addColorStop(1, 'rgba(8,10,13,0.82)');
+  vig.addColorStop(1, 'rgba(8,10,13,0.85)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, W, H);
 
@@ -135,8 +163,9 @@ function renderFrame(
     ctx.textBaseline = 'middle';
     ctx.globalAlpha  = alpha;
 
-    const titleSize = Math.round(W * 0.07);
-    const titleY    = H * 0.72;
+    // Portrait: title sits below the image band; landscape: H * 0.72 as before
+    const titleSize = portrait ? Math.round(W * 0.12) : Math.round(W * 0.07);
+    const titleY    = portrait ? ir.y + ir.h + (H - ir.y - ir.h) * 0.28 : H * 0.72;
 
     // "Vital" — white
     ctx.font      = `900 ${titleSize}px Outfit, sans-serif`;
@@ -152,19 +181,22 @@ function renderFrame(
 
     // Tagline — fades in one second after title
     if (t >= 3) {
-      const tagAlpha = Math.min(1, (t - 3) / 0.8) * fadeOut;
-      ctx.globalAlpha = tagAlpha;
-      ctx.font        = `500 ${Math.round(W * 0.018)}px Outfit, sans-serif`;
-      ctx.fillStyle   = 'rgba(87,245,66,0.7)';
+      const tagAlpha    = Math.min(1, (t - 3) / 0.8) * fadeOut;
+      ctx.globalAlpha   = tagAlpha;
+      const tagFontSize = portrait ? Math.round(W * 0.028) : Math.round(W * 0.018);
+      ctx.font          = `500 ${tagFontSize}px Outfit, sans-serif`;
+      ctx.fillStyle     = 'rgba(87,245,66,0.7)';
+
+      const tagY = portrait ? titleY + titleSize * 1.6 : H * 0.8;
 
       // Manually space "STAY IN SYNC." since letterSpacing support varies
       const tagText   = 'STAY IN SYNC.';
-      const tagSize   = Math.round(W * 0.018);
+      const tagSize   = tagFontSize;
       const spacing   = tagSize * 0.55;
-      const totalW    = tagText.length * (tagSize * 0.6 + spacing);
-      let charX       = W / 2 - totalW / 2;
+      const totalTagW = tagText.length * (tagSize * 0.6 + spacing);
+      let charX       = W / 2 - totalTagW / 2;
       for (const ch of tagText) {
-        ctx.fillText(ch, charX, H * 0.8);
+        ctx.fillText(ch, charX, tagY);
         charX += tagSize * 0.6 + spacing;
       }
     }
@@ -175,7 +207,11 @@ function renderFrame(
 
 // ── main export function ──────────────────────────────────────────────────────
 
-export async function exportPulseVideo(options: ExportOptions = {}): Promise<Blob> {
+export async function exportPulseVideo(
+  options: ExportOptions = {},
+  /** Base filename WITHOUT extension, e.g. "vital-sync-pulse-portrait" */
+  baseName = 'vital-sync-pulse',
+): Promise<ExportResult> {
   const {
     width    = 1920,
     height   = 1080,
@@ -194,6 +230,12 @@ export async function exportPulseVideo(options: ExportOptions = {}): Promise<Blo
   const mimeType = pickMimeType();
   if (!mimeType) throw new Error('MediaRecorder: no supported video mime type found');
 
+  // Determine actual container from the selected MIME type
+  const isMp4     = mimeType.startsWith('video/mp4');
+  const container = isMp4 ? ('mp4' as const) : ('webm' as const);
+  const fileType  = isMp4 ? 'video/mp4' : 'video/webm';
+  const filename  = `${baseName}.${container}`;
+
   const stream   = canvas.captureStream(fps);
   const recorder = new MediaRecorder(stream, {
     mimeType,
@@ -209,8 +251,8 @@ export async function exportPulseVideo(options: ExportOptions = {}): Promise<Blo
 
   return new Promise((resolve, reject) => {
     recorder.onstop = () => {
-      const fileType = mimeType.startsWith('video/mp4') ? 'video/mp4' : 'video/webm';
-      resolve(new Blob(chunks, { type: fileType }));
+      const blob = new Blob(chunks, { type: fileType });
+      resolve({ blob, container, filename });
     };
     recorder.onerror = (e) => reject((e as any).error ?? new Error('MediaRecorder error'));
 
