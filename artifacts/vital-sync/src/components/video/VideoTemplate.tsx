@@ -187,14 +187,17 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
           </div>
 
           {/* Time label while scrubbing */}
-          {isScrubbing && (
-            <div
-              className="absolute bottom-full mb-2 -translate-x-1/2 px-2 py-0.5 rounded text-[10px] font-semibold tabular-nums text-[#57F542] bg-[#080A0D]/80 border border-[#57F542]/30 backdrop-blur-sm pointer-events-none"
-              style={{ left: `calc(12px + ${(scrubTime / TOTAL_DURATION_S) * 100}% * (100% - 24px) / 100)` }}
-            >
-              {scrubTime.toFixed(1)}s
-            </div>
-          )}
+          {isScrubbing && (() => {
+            const snapLabel = SNAP_POINTS.find(({ t }) => Math.abs(scrubTime - t) < 0.01)?.label;
+            return (
+              <div
+                className="absolute bottom-full mb-2 -translate-x-1/2 px-2 py-0.5 rounded text-[10px] font-semibold tabular-nums text-[#57F542] bg-[#080A0D]/80 border border-[#57F542]/30 backdrop-blur-sm pointer-events-none whitespace-nowrap"
+                style={{ left: `calc(12px + ${(scrubTime / TOTAL_DURATION_S) * 100}% * (100% - 24px) / 100)` }}
+              >
+                {scrubTime.toFixed(1)}s{snapLabel ? ` · ${snapLabel}` : ''}
+              </div>
+            );
+          })()}
         </div>
 
         {/* 0s / 10s end labels */}
