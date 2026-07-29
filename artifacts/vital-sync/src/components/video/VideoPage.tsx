@@ -209,7 +209,15 @@ export default function VideoPage() {
     setProgress(0);
     setErrorMsg('');
 
-    const { width, height, baseName } = FORMAT_CONFIG[format];
+    const { width, height } = FORMAT_CONFIG[format];
+
+    /** Slugify: lowercase, spaces → hyphens, strip non-alphanumeric (except hyphens). */
+    const slugify = (s: string) =>
+      s.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
+
+    const slug1 = slugify(word1.trim()) || 'vital';
+    const slug2 = slugify(word2.trim()) || 'sync';
+    const baseName = `${slug1}-${slug2}-pulse-${format}`;
 
     try {
       const result = await exportPulseVideo(
