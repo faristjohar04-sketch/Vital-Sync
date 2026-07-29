@@ -1,0 +1,331 @@
+Create a premium animated splash screen for the Vital Sync mobile app.
+
+Use the uploaded neon-green pulse image as the visual reference for the animation style.
+
+The splash screen should appear immediately when the user opens the app, before the login screen or main dashboard loads.
+
+Do not rebuild the app.
+Do not break existing navigation, authentication, or loading logic.
+Add the splash screen as the first visual experience when the app launches.
+
+==================================================
+CORE ANIMATION CONCEPT
+==================================================
+
+The animation should look like a living pulse or heartbeat impulse traveling across the screen.
+
+It should begin as a thin horizontal neon-green line.
+
+The line should then animate from left to right and form a heartbeat waveform similar to the uploaded reference image:
+
+- flat line
+- small upward pulse
+- short downward dip
+- large central peak
+- deep downward drop
+- recovery rise
+- smaller final pulse
+- return to a flat line
+
+The waveform should feel smooth, controlled, and premium.
+
+Do not make it look like a medical emergency monitor.
+
+It should feel like:
+
+- energy activating
+- the system coming online
+- performance waking up
+- the user syncing with the app
+
+==================================================
+VISUAL STYLE
+==================================================
+
+Background:
+
+- Pure black or near-black
+- Minimal
+- No extra graphics
+- No buttons
+- No text at the beginning
+
+Pulse line:
+
+- Bright Vital Sync green
+- Thin and sharp center line
+- Soft outer glow
+- Smooth rounded corners
+- Clean vector appearance
+- No pixelation
+
+Suggested green:
+
+#57F542
+
+Use a layered glow effect:
+
+- bright solid line in the center
+- soft green blur around it
+- very subtle wider ambient glow
+
+Do not make the glow overpower the line.
+
+==================================================
+ANIMATION SEQUENCE
+==================================================
+
+Total splash duration:
+
+Approximately 2.0 to 2.8 seconds.
+
+Sequence:
+
+1. Black screen appears instantly.
+
+2. A small green dot or short line appears near the left side of the screen.
+
+3. The pulse line begins drawing horizontally from left to right.
+
+4. As it reaches the center, it forms the full Vital Sync heartbeat waveform.
+
+5. The central peak briefly glows slightly brighter.
+
+6. The waveform finishes and settles back into a flat line.
+
+7. The complete pulse remains visible for approximately 300–500 milliseconds.
+
+8. The pulse line smoothly compresses, fades, or transforms into the Vital Sync pulse logo.
+
+9. Reveal:
+
+VITAL SYNC
+
+Stay in Sync.
+
+10. Hold the logo and text briefly.
+
+11. Fade smoothly into the login screen or authenticated home screen.
+
+==================================================
+MOTION STYLE
+==================================================
+
+The line should animate as though it is being drawn in real time.
+
+Use:
+
+- SVG path animation
+- strokeDasharray
+- strokeDashoffset
+- React Native Reanimated
+- Animated API
+- or another performant native animation method
+
+Prefer SVG so the pulse remains sharp on every screen size.
+
+Use easing that feels fast and controlled.
+
+Recommended motion:
+
+- quick start
+- smooth central pulse
+- clean finish
+- soft fade transition
+
+Avoid:
+
+- bouncing
+- shaking
+- aggressive flashing
+- constant looping
+- exaggerated glow
+- slow cinematic delays
+
+The splash should play once per app launch.
+
+==================================================
+SOUND AND HAPTICS
+==================================================
+
+Do not automatically play loud audio.
+
+Optional:
+
+Add one very subtle haptic pulse when the central peak appears.
+
+Only use haptics if supported.
+
+Keep it gentle.
+
+Respect user accessibility and device settings.
+
+Do not use haptics on web.
+
+==================================================
+RESPONSIVE DESIGN
+==================================================
+
+The pulse must scale correctly on:
+
+- Small iPhones
+- Large iPhones
+- Android phones
+- Tablets
+- Web preview
+
+Use responsive SVG dimensions.
+
+Recommended sizing:
+
+- Width: approximately 75–85% of screen width
+- Height: approximately 20–30% of screen height
+- Centered horizontally and vertically
+
+Keep safe-area handling.
+
+Do not crop the pulse on narrow screens.
+
+==================================================
+BRAND REVEAL
+==================================================
+
+After the pulse finishes, display:
+
+VITAL SYNC
+
+Stay in Sync.
+
+Style:
+
+VITAL SYNC:
+- White
+- Uppercase
+- Clean letter spacing
+- Bold or semibold
+- Premium modern sans-serif
+
+Stay in Sync.:
+- Smaller
+- Soft grey or green
+- Centered beneath the wordmark
+
+Optionally keep the pulse icon above the wordmark.
+
+Do not add:
+
+- Access Terminal
+- Mission language
+- Operative language
+- Military terminology
+
+==================================================
+LOADING LOGIC
+==================================================
+
+The splash screen should run while the app performs its normal startup checks.
+
+During the splash:
+
+- Load fonts
+- Restore authentication state
+- Check saved session
+- Initialize required services
+- Prepare navigation
+
+After both conditions are complete:
+
+1. Splash animation finishes
+2. App initialization finishes
+
+Then navigate to:
+
+- Main app if the user is already authenticated
+- Login screen if the user is not authenticated
+
+Do not navigate before the animation finishes.
+
+Do not keep the user waiting unnecessarily if initialization finishes early.
+
+If initialization takes longer, hold the final Vital Sync logo state until loading completes.
+
+==================================================
+PERFORMANCE
+==================================================
+
+The animation must remain smooth at approximately 60 FPS.
+
+Avoid large raster animations where possible.
+
+Use the uploaded image only as a design reference unless it can be optimized appropriately.
+
+Prefer recreating the waveform as an SVG path rather than displaying the full image as a static background.
+
+Do not introduce heavy animation libraries unless already installed.
+
+Avoid unnecessary rerenders.
+
+==================================================
+ACCESSIBILITY
+==================================================
+
+Respect reduced-motion settings.
+
+When reduced motion is enabled:
+
+- Skip the full path-drawing sequence
+- Fade in the pulse logo
+- Show VITAL SYNC
+- Show Stay in Sync.
+- Continue after a shorter delay
+
+Do not flash rapidly.
+
+Maintain strong contrast.
+
+==================================================
+FINAL EXPERIENCE
+==================================================
+
+The app-opening sequence should communicate:
+
+Vital Sync is activating.
+
+The user’s training, recovery, nutrition, and performance are coming into alignment.
+
+The pulse should feel alive, but controlled.
+
+The final impression should be:
+
+Premium.
+Athletic.
+Modern.
+Focused.
+Alive.
+
+Not:
+
+Medical emergency.
+Hospital monitor.
+Gaming intro.
+Cyberpunk terminal.
+Military interface.
+
+==================================================
+FINAL VERIFICATION
+==================================================
+
+After implementation, verify:
+
+- Splash appears immediately at app launch
+- Pulse draws smoothly from left to right
+- Animation does not repeat unexpectedly
+- Logo reveal is clean
+- Authentication state still restores correctly
+- Logged-in users reach the main app
+- Logged-out users reach the login screen
+- No blank white screen appears
+- Animation scales correctly on different devices
+- Reduced-motion mode works
+- Web preview works
+- Existing app functionality remains unchanged
