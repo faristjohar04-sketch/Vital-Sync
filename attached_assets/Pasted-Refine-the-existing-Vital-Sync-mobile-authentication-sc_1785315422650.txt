@@ -1,0 +1,433 @@
+Refine the existing Vital Sync mobile authentication screen.
+
+Do not rebuild the app.
+Do not remove or break the current authentication logic.
+Keep Google sign-in, email/password sign-in, registration, forgot-password flow, validation, and navigation working.
+
+The current redesign is much better and should remain the foundation. Keep the premium dark fitness-tech visual direction, green accent, pulse logo, layout structure, and existing form functionality.
+
+Make the following visual and UX improvements.
+
+==================================================
+1. IMPROVE THE HERO SECTION
+==================================================
+
+The top area currently feels slightly empty.
+
+Keep the pulse logo, Vital Sync wordmark, and “Stay in Sync.” tagline.
+
+Refine the hero structure to:
+
+[Subtle animated pulse icon]
+
+VITAL SYNC
+
+Train.
+Recover.
+Perform.
+
+Stay in Sync.
+
+Do not make this section too tall.
+
+Use clear hierarchy:
+
+- Pulse icon at the top
+- Vital Sync wordmark beneath it
+- “Train. Recover. Perform.” as the main short brand statement
+- “Stay in Sync.” as the smaller supporting tagline
+
+Keep the wording concise and premium.
+
+Do not use military, tactical, gaming, or cyberpunk language.
+
+==================================================
+2. ADD SUBTLE VISUAL DEPTH
+==================================================
+
+The current background feels slightly flat.
+
+Add:
+
+- A subtle radial gradient behind the logo area
+- A very soft green ambient glow
+- Slight tonal variation between the upper and lower parts of the screen
+- A faint premium texture only if it remains almost invisible
+
+Do not add:
+
+- Strong neon borders
+- Busy patterns
+- Excessive glow
+- Large graphic elements
+- Distracting animations
+
+Use a near-black and charcoal palette.
+
+Suggested colors:
+
+Background:
+#080A0D
+#0D1117
+#11161C
+
+Accent green:
+#57F542
+
+Primary text:
+#FFFFFF
+
+Secondary text:
+Muted cool grey
+
+==================================================
+3. IMPROVE INPUT FIELDS
+==================================================
+
+Increase the height of the email and password input fields to approximately 56–60px.
+
+Use:
+
+- Rounded corners between 14px and 16px
+- Comfortable internal padding
+- Strong text contrast
+- A subtle border
+- A clear green focus state
+- Smooth focus animation
+
+Add icons:
+
+- Email icon inside the email input
+- Lock icon inside the password input
+- Eye icon for show/hide password
+
+Keep the labels:
+
+Email address
+Password
+
+Use the placeholder:
+
+name@example.com
+
+Do not make labels or placeholder text too faint.
+
+==================================================
+4. IMPROVE SPACING
+==================================================
+
+Increase vertical spacing slightly between:
+
+- Hero section and welcome heading
+- Supporting text and Google sign-in button
+- Google button and divider
+- Divider and email field
+- Password field and forgot-password link
+- Sign-in button and account-creation footer
+
+Add approximately 20–30px more breathing room before the Google button, but ensure the entire screen still fits comfortably on standard phones.
+
+Allow scrolling on smaller screens.
+
+Use safe-area support.
+
+==================================================
+5. IMPROVE THE WELCOME COPY
+==================================================
+
+Keep:
+
+Welcome to Vital Sync
+
+Replace the current supporting sentence with:
+
+Track your training.
+Optimize recovery.
+Stay consistent.
+
+Everything in one place.
+
+Present this as a concise multi-line message.
+
+Keep the text centered, readable, and visually balanced.
+
+Do not use emojis.
+
+==================================================
+6. REFINE TYPOGRAPHY
+==================================================
+
+Make “Welcome to Vital Sync” slightly larger and stronger.
+
+Target approximately:
+
+- 30–36px depending on screen width
+- Bold or semibold
+- Tight but readable line height
+
+Supporting text should be:
+
+- Smaller
+- Softer grey
+- Comfortable line spacing
+- Clearly secondary
+
+Use a clean font such as:
+
+- Inter
+- Manrope
+- Plus Jakarta Sans
+
+Use Space Grotesk only for limited brand headings if already available.
+
+Do not use terminal or stencil fonts.
+
+==================================================
+7. REFINE THE GOOGLE BUTTON
+==================================================
+
+Keep the full-width Google sign-in button.
+
+Improve it with:
+
+- Correct Google icon
+- White or soft off-white surface
+- Dark readable text
+- Rounded corners matching the inputs
+- Height around 54–58px
+- Light shadow
+- Clear pressed state
+- Loading indicator during authentication
+
+Text:
+
+Continue with Google
+
+Do not make the button look flat or unfinished.
+
+==================================================
+8. REFINE THE PRIMARY SIGN-IN BUTTON
+==================================================
+
+Keep the green full-width Sign In button.
+
+Add:
+
+- A subtle green gradient
+- A soft shadow
+- Gentle pressed-state animation
+- Small scale or opacity feedback when tapped
+- Loading spinner inside the button
+- Disabled state while submitting
+- Smooth transition after successful sign-in
+
+Do not add a strong neon glow.
+
+Target height:
+
+54–58px
+
+Use dark text on the green button.
+
+==================================================
+9. ADD SUBTLE MICRO-ANIMATIONS
+==================================================
+
+Add a short premium screen-entry sequence:
+
+1. Pulse logo fades in
+2. The pulse animates once
+3. Brand text fades in
+4. Welcome text fades in
+5. Form elements rise slightly into place
+6. Sign-in button appears
+
+Total animation duration:
+
+Approximately 600–700 milliseconds
+
+Animations should be:
+
+- Smooth
+- Minimal
+- Fast
+- Non-distracting
+- Respectful of reduced-motion accessibility settings
+
+Also add a subtle pulse animation every few seconds.
+
+Do not animate continuously in a distracting way.
+
+==================================================
+10. ADD A PREMIUM PULSE VISUAL
+==================================================
+
+Use the pulse mark as the main brand visual.
+
+Add a very subtle ECG-style movement or pulse effect near the logo.
+
+It should softly animate approximately once every 3–4 seconds.
+
+The animation must:
+
+- Stay small
+- Remain smooth
+- Use the green brand accent
+- Avoid excessive glow
+- Stop or simplify when reduced-motion mode is enabled
+
+Do not add a second large heartbeat graphic that competes with the logo.
+
+==================================================
+11. IMPROVE ERROR AND LOADING STATES
+==================================================
+
+Support these states clearly:
+
+- Default
+- Focused input
+- Invalid email
+- Incorrect password
+- Loading
+- Google login loading
+- Network error
+- Disabled button
+- Successful sign-in transition
+
+Use clear messages such as:
+
+Enter a valid email address.
+
+Your email or password is incorrect.
+
+We couldn’t sign you in. Check your connection and try again.
+
+Do not show raw backend errors.
+
+Show validation below the relevant field.
+
+Use more than just color to indicate errors.
+
+==================================================
+12. KEEP THE FOOTER CLEAN
+==================================================
+
+Keep:
+
+New to Vital Sync? Create an account
+
+Make “Create an account” green and tappable.
+
+Ensure the text has sufficient contrast and spacing.
+
+Do not use:
+
+Register Operative
+
+or any military language.
+
+==================================================
+13. ACCESSIBILITY
+==================================================
+
+Ensure:
+
+- Tap targets are at least 44px
+- Text has strong contrast
+- Inputs have accessible labels
+- Buttons have accessible names
+- Focus order is correct
+- Error messages are announced to screen readers
+- Keyboard does not cover inputs
+- Tapping outside dismisses the keyboard
+- Reduced-motion preferences are respected
+- Font scaling does not break the layout
+
+==================================================
+14. RESPONSIVE BEHAVIOR
+==================================================
+
+Optimize the screen for:
+
+- Small iPhones
+- Large iPhones
+- Android phones
+- Web preview
+- Devices with display notches
+- Devices using larger accessibility text
+
+On web:
+
+- Keep the form centered
+- Use a sensible maximum width
+- Do not stretch the login form across the full page
+
+==================================================
+15. TECHNICAL REQUIREMENTS
+==================================================
+
+Preserve all existing authentication functions.
+
+Do not remove:
+
+- Google login
+- Email login
+- Password login
+- Forgot password
+- Registration
+- Existing backend integration
+- Existing authenticated navigation
+
+Use reusable components for:
+
+- AuthHeader
+- SocialLoginButton
+- AuthInput
+- PasswordInput
+- PrimaryButton
+- AuthDivider
+- AuthFooter
+- ValidationMessage
+
+Keep colors, spacing, radius, shadows, typography, and animations inside a reusable theme.
+
+Do not hardcode repeated styling values.
+
+==================================================
+FINAL TARGET
+==================================================
+
+The final screen should feel like a polished premium fitness-performance product.
+
+The user should immediately understand that Vital Sync helps them:
+
+- Track training
+- Improve recovery
+- Stay consistent
+- Keep progress organized
+
+The screen should feel calm, professional, athletic, trustworthy, and modern.
+
+Keep the current design foundation, but improve:
+
+- Hero messaging
+- Visual depth
+- Input size
+- Spacing
+- Typography
+- Button quality
+- Micro-animations
+- Brand clarity
+
+After making the changes, verify:
+
+- Email sign-in works
+- Google sign-in works
+- Registration works
+- Forgot password works
+- Password visibility works
+- Validation works
+- Loading states work
+- Keyboard does not cover fields
+- Successful login navigation works
+- Mobile and web layouts remain responsive
