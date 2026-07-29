@@ -23,7 +23,7 @@ export interface ExportResult {
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
-function loadImage(src: string): Promise<HTMLImageElement> {
+export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -60,7 +60,7 @@ function getImageRect(img: HTMLImageElement, W: number, H: number) {
   return { x: 0, y: drawY, w: W, h: drawH };
 }
 
-function renderFrame(
+export function renderFrame(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
   t: number,   // current time in seconds (0 … DURATION)
@@ -203,6 +203,26 @@ function renderFrame(
 
     ctx.globalAlpha = 1;
   }
+}
+
+// ── thumbnail helper ──────────────────────────────────────────────────────────
+
+/**
+ * Renders a single static keyframe (t = 5 s, so title + tagline are visible)
+ * onto the provided canvas element.  The canvas is resized to `width × height`.
+ * Call this whenever you want to refresh the portrait preview thumbnail.
+ */
+export async function renderThumbnail(
+  canvas: HTMLCanvasElement,
+  width  = 1080,
+  height = 1920,
+  t      = 5,   // keyframe time (seconds)
+): Promise<void> {
+  canvas.width  = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { alpha: false })!;
+  const img = await loadImage(`${import.meta.env.BASE_URL}heartbeat.png`);
+  renderFrame(ctx, img, t, width, height);
 }
 
 // ── main export function ──────────────────────────────────────────────────────

@@ -4,10 +4,10 @@
  * and downloads the result as a video file named vital-sync-pulse.mp4.
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { Download, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import VideoTemplate from './VideoTemplate';
-import { exportPulseVideo } from '@/lib/video/canvasExporter';
+import { exportPulseVideo, renderThumbnail } from '@/lib/video/canvasExporter';
 
 /** Detect the container this browser will actually produce. */
 function detectContainer(): 'mp4' | 'webm' | null {
@@ -34,6 +34,16 @@ export default function VideoPage() {
   const [format, setFormat]           = useState<Format>('landscape');
   /** Actual container resolved after export — 'mp4' | 'webm' */
   const [container, setContainer]     = useState<'mp4' | 'webm'>('mp4');
+
+  /** Portrait thumbnail canvas ref */
+  const thumbRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (format !== 'portrait') return;
+    const canvas = thumbRef.current;
+    if (!canvas) return;
+    renderThumbnail(canvas, 1080, 1920, 5).catch(() => {/* silent — preview is non-critical */});
+  }, [format]);
 
   /** Container this browser will produce — used to label the idle button accurately. */
   const detectedContainer = useMemo(() => detectContainer(), []);
@@ -83,6 +93,27 @@ export default function VideoPage() {
     <div className="relative w-full h-screen overflow-hidden bg-[#080A0D]">
       {/* Live animation */}
       <VideoTemplate />
+
+      {/* Portrait preview thumbnail — bottom-right inset, visible only when Portrait selected */}
+      <div
+        className={[
+          'absolute bottom-10 right-6 z-40 flex flex-col items-center gap-1.5 transition-all duration-300',
+          format === 'portrait' ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-2 pointer-events-none',
+        ].join(' ')}
+        aria-hidden={format !== 'portrait'}
+      >
+        {/* Label */}
+        <p className="text-[9px] font-semibold tracking-widest uppercase text-white/30">9:16 Preview</p>
+
+        {/* Canvas thumbnail — 1080×1920 rendered at 1/14 scale ≈ 77×137 */}
+        <div className="rounded-xl overflow-hidden border border-white/10 shadow-[0_0_20px_rgba(87,245,66,0.12)]"
+             style={{ width: 77, height: 137 }}>
+          <canvas
+            ref={thumbRef}
+            style={{ width: '100%', height: '100%', display: 'block' }}
+          />
+        </div>
+      </div>
 
       {/* Export overlay — bottom-center */}
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-3">
