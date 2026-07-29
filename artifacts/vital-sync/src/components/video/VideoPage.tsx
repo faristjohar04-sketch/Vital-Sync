@@ -7,7 +7,7 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { Download, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import VideoTemplate from './VideoTemplate';
-import { exportPulseVideo, renderThumbnail } from '@/lib/video/canvasExporter';
+import { exportPulseVideo, loadImage, renderFrame } from '@/lib/video/canvasExporter';
 
 /** Detect the container this browser will actually produce. */
 function detectContainer(): 'mp4' | 'webm' | null {
@@ -41,14 +41,72 @@ export default function VideoPage() {
   const [tagline, setTagline] = useState('STAY IN SYNC.');
 
   /** Portrait thumbnail canvas ref */
-  const thumbRef = useRef<HTMLCanvasElement>(null);
+  const thumbRef    = useRef<HTMLCanvasElement>(null);
+  /** Cached heartbeat image so we only fetch it once */
+  const thumbImgRef = useRef<HTMLImageElement | null>(null);
+  /** Active rAF handle — 0 means no loop running */
+  const thumbRafRef = useRef<number>(0);
 
   useEffect(() => {
-    if (format !== 'portrait') return;
+    // Stop any running loop immediately when leaving portrait
+    if (format !== 'portrait') {
+      cancelAnimationFrame(thumbRafRef.current);
+      thumbRafRef.current = 0;
+      return;
+    }
+
     const canvas = thumbRef.current;
     if (!canvas) return;
-    renderThumbnail(canvas, 1080, 1920, 5, [word1 || 'Vital', word2 || 'Sync'], tagline || 'STAY IN SYNC.')
-      .catch(() => {/* silent — preview is non-critical */});
+
+    canvas.width  = 1080;
+    canvas.height = 1920;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) return;
+
+    // Capture branding at loop-start time (effect re-runs on changes)
+    const words: [string, string] = [word1 || 'Vital', word2 || 'Sync'];
+    const tag = tagline || 'STAY IN SYNC.';
+
+    const TARGET_MS = 1000 / 12; // ~12 fps
+    let animStart: number | null = null;
+    let lastDraw = 0;
+
+    function loop(now: number) {
+      if (animStart === null) animStart = now;
+      if (now - lastDraw >= TARGET_MS) {
+        lastDraw = now;
+        const t = ((now - animStart) / 1000) % 10; // 10 s loop
+        const img = thumbImgRef.current;
+        if (img) renderFrame(ctx!, img, t, 1080, 1920, words, tag);
+      }
+      thumbRafRef.current = requestAnimationFrame(loop);
+    }
+
+    function startLoop() {
+      cancelAnimationFrame(thumbRafRef.current);
+      thumbRafRef.current = requestAnimationFrame(loop);
+    }
+
+    // cancelled is set true by the cleanup; guards the async image-load path
+    let cancelled = false;
+
+    if (thumbImgRef.current) {
+      startLoop();
+    } else {
+      loadImage(`${import.meta.env.BASE_URL}heartbeat.png`)
+        .then((img) => {
+          thumbImgRef.current = img;
+          // Guard: user may have switched to Landscape before the image loaded
+          if (!cancelled) startLoop();
+        })
+        .catch(() => {/* silent — preview is non-critical */});
+    }
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(thumbRafRef.current);
+      thumbRafRef.current = 0;
+    };
   }, [format, word1, word2, tagline]);
 
   /** Container this browser will produce — used to label the idle button accurately. */
