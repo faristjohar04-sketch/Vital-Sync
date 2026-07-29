@@ -12,12 +12,13 @@ import { setBaseUrl } from "@workspace/api-client-react";
 import * as Notifications from "expo-notifications";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { scheduleStreakNotification, scheduleMorningBriefing, getNotificationPermissionStatus } from "@/hooks/useStreakNotifications";
 
@@ -50,8 +51,12 @@ export default function RootLayout() {
     Inter_700Bold,
   });
 
+  // Show the custom animated splash until it signals completion
+  const [showAnimatedSplash, setShowAnimatedSplash] = useState(true);
+
   useEffect(() => {
     if (fontsLoaded || fontError) {
+      // Hide the native OS splash screen; our animated overlay takes over
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded, fontError]);
@@ -63,6 +68,10 @@ export default function RootLayout() {
         scheduleMorningBriefing();
       }
     });
+  }, []);
+
+  const handleSplashComplete = useCallback(() => {
+    setShowAnimatedSplash(false);
   }, []);
 
   if (!fontsLoaded && !fontError) return null;
@@ -90,6 +99,9 @@ export default function RootLayout() {
                     <Stack.Screen name="recovery" options={{ headerShown: false }} />
                     <Stack.Screen name="challenges" options={{ headerShown: false }} />
                   </Stack>
+                  {showAnimatedSplash && (
+                    <AnimatedSplash onComplete={handleSplashComplete} />
+                  )}
                 </KeyboardProvider>
               </GestureHandlerRootView>
             </QueryClientProvider>
