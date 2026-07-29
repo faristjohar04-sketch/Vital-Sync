@@ -37,10 +37,24 @@ export default function VideoPage() {
   const [format, setFormat]           = useState<Format>('landscape');
   const [container, setContainer]     = useState<'mp4' | 'webm'>('mp4');
 
-  /** Custom branding fields */
-  const [word1, setWord1]     = useState('Vital');
-  const [word2, setWord2]     = useState('Sync');
-  const [tagline, setTagline] = useState('STAY IN SYNC.');
+  /** Custom branding fields — initialised from localStorage */
+  const [word1, setWord1]     = useState(() => localStorage.getItem('vsBrandWord1')   ?? 'Vital');
+  const [word2, setWord2]     = useState(() => localStorage.getItem('vsBrandWord2')   ?? 'Sync');
+  const [tagline, setTagline] = useState(() => localStorage.getItem('vsBrandTagline') ?? 'STAY IN SYNC.');
+
+  /** Persist branding fields to localStorage whenever they change. */
+  useEffect(() => { localStorage.setItem('vsBrandWord1',   word1);   }, [word1]);
+  useEffect(() => { localStorage.setItem('vsBrandWord2',   word2);   }, [word2]);
+  useEffect(() => { localStorage.setItem('vsBrandTagline', tagline); }, [tagline]);
+
+  const handleResetBranding = useCallback(() => {
+    localStorage.removeItem('vsBrandWord1');
+    localStorage.removeItem('vsBrandWord2');
+    localStorage.removeItem('vsBrandTagline');
+    setWord1('Vital');
+    setWord2('Sync');
+    setTagline('STAY IN SYNC.');
+  }, []);
 
   // ── Single timeline source of truth ─────────────────────────────────────────
   /**
@@ -235,9 +249,17 @@ export default function VideoPage() {
         {/* Branding inputs */}
         {(exportState === 'idle' || exportState === 'done') && (
           <div className="flex flex-col gap-2 w-72 p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
-            <p className="text-[9px] font-semibold tracking-widest uppercase text-white/30 text-center">
-              App Branding
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="text-[9px] font-semibold tracking-widest uppercase text-white/30">
+                App Branding
+              </p>
+              <button
+                onClick={handleResetBranding}
+                className="text-[9px] font-semibold tracking-widest uppercase text-white/25 hover:text-white/50 transition-colors"
+              >
+                Reset
+              </button>
+            </div>
             <div className="flex gap-2">
               <div className="flex-1 flex flex-col gap-1">
                 <label className="text-[9px] font-semibold tracking-widest uppercase text-white/30">Word 1</label>
