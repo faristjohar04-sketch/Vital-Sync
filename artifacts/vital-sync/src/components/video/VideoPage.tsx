@@ -1,10 +1,11 @@
 /**
  * VideoPage — wraps VideoTemplate with a floating export button.
- * The export button triggers a canvas-based re-render of the animation
- * and downloads the result as a video file named vital-sync-pulse.mp4.
+ * Owns the single animTime MotionValue that drives all scene animations,
+ * so scrubbing and resuming are seamless with no restarts.
  */
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { useMotionValue } from 'framer-motion';
 import { Download, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import VideoTemplate from './VideoTemplate';
 import { exportPulseVideo, loadImage, renderFrame } from '@/lib/video/canvasExporter';
@@ -27,12 +28,13 @@ const FORMAT_CONFIG: Record<Format, { width: number; height: number; label: stri
   portrait:  { width: 1080, height: 1920, label: 'Portrait 9:16',  dims: '1080 × 1920', baseName: 'vital-sync-pulse-portrait'  },
 };
 
+const TOTAL_DURATION_S = 10;
+
 export default function VideoPage() {
   const [exportState, setExportState] = useState<ExportState>('idle');
   const [progress, setProgress]       = useState(0);
   const [errorMsg, setErrorMsg]       = useState('');
   const [format, setFormat]           = useState<Format>('landscape');
-  /** Actual container resolved after export — 'mp4' | 'webm' */
   const [container, setContainer]     = useState<'mp4' | 'webm'>('mp4');
 
   /** Custom branding fields */
@@ -40,15 +42,59 @@ export default function VideoPage() {
   const [word2, setWord2]     = useState('Sync');
   const [tagline, setTagline] = useState('STAY IN SYNC.');
 
-  /** Portrait thumbnail canvas ref */
+  // ── Single timeline source of truth ─────────────────────────────────────────
+  /**
+   * animTime drives ALL scene animations.
+   * • Not scrubbing: advances at wall-clock speed, loops at 10 s.
+   * • Scrubbing: locked to the scrubber position.
+   * Using a MotionValue means scene components update without React re-renders.
+   */
+  const animTime = useMotionValue(0);
+
+  /** scrubTime as a ref so the rAF loop always sees the latest value. */
+  const scrubTimeRef = useRef<number | null>(null);
+  const [scrubTime, _setScrubTime] = useState<number | null>(null);
+
+  const setScrubTime = useCallback((t: number | null) => {
+    scrubTimeRef.current = t;
+    _setScrubTime(t);
+  }, []);
+
+  /** Drive animTime from a single rAF loop (mounted once). */
+  useEffect(() => {
+    let rafId: number;
+    let lastNow: number | null = null;
+
+    function tick(now: number) {
+      const scrub = scrubTimeRef.current;
+      if (scrub !== null) {
+        // Scrub mode: lock to scrubber position
+        animTime.set(scrub);
+        lastNow = null; // re-anchor when scrub ends so there's no time jump
+      } else {
+        // Play mode: advance clock continuously, loop at 10 s
+        if (lastNow === null) lastNow = now;
+        const delta = (now - lastNow) / 1000;
+        lastNow = now;
+        animTime.set((animTime.get() + delta) % TOTAL_DURATION_S);
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [animTime]); // runs once on mount
+
+  const handleScrub = useCallback((t: number | null) => {
+    setScrubTime(t);
+  }, [setScrubTime]);
+
+  // ── Portrait thumbnail ───────────────────────────────────────────────────────
   const thumbRef    = useRef<HTMLCanvasElement>(null);
-  /** Cached heartbeat image so we only fetch it once */
   const thumbImgRef = useRef<HTMLImageElement | null>(null);
-  /** Active rAF handle — 0 means no loop running */
   const thumbRafRef = useRef<number>(0);
 
   useEffect(() => {
-    // Stop any running loop immediately when leaving portrait
     if (format !== 'portrait') {
       cancelAnimationFrame(thumbRafRef.current);
       thumbRafRef.current = 0;
@@ -57,26 +103,22 @@ export default function VideoPage() {
 
     const canvas = thumbRef.current;
     if (!canvas) return;
-
     canvas.width  = 1080;
     canvas.height = 1920;
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) return;
 
-    // Capture branding at loop-start time (effect re-runs on changes)
-    const words: [string, string] = [word1 || 'Vital', word2 || 'Sync'];
-    const tag = tagline || 'STAY IN SYNC.';
-
     const TARGET_MS = 1000 / 12; // ~12 fps
-    let animStart: number | null = null;
     let lastDraw = 0;
 
     function loop(now: number) {
-      if (animStart === null) animStart = now;
       if (now - lastDraw >= TARGET_MS) {
         lastDraw = now;
-        const t = ((now - animStart) / 1000) % 10; // 10 s loop
-        const img = thumbImgRef.current;
+        // Read animTime directly — always current, no closure staleness
+        const t    = animTime.get();
+        const img  = thumbImgRef.current;
+        const words: [string, string] = [word1 || 'Vital', word2 || 'Sync'];
+        const tag  = tagline || 'STAY IN SYNC.';
         if (img) renderFrame(ctx!, img, t, 1080, 1920, words, tag);
       }
       thumbRafRef.current = requestAnimationFrame(loop);
@@ -87,7 +129,6 @@ export default function VideoPage() {
       thumbRafRef.current = requestAnimationFrame(loop);
     }
 
-    // cancelled is set true by the cleanup; guards the async image-load path
     let cancelled = false;
 
     if (thumbImgRef.current) {
@@ -96,10 +137,9 @@ export default function VideoPage() {
       loadImage(`${import.meta.env.BASE_URL}heartbeat.png`)
         .then((img) => {
           thumbImgRef.current = img;
-          // Guard: user may have switched to Landscape before the image loaded
           if (!cancelled) startLoop();
         })
-        .catch(() => {/* silent — preview is non-critical */});
+        .catch(() => {/* non-critical */});
     }
 
     return () => {
@@ -107,15 +147,17 @@ export default function VideoPage() {
       cancelAnimationFrame(thumbRafRef.current);
       thumbRafRef.current = 0;
     };
-  }, [format, word1, word2, tagline]);
+  // Re-run when format or branding changes.
+  // animTime is a stable MotionValue ref; word1/word2/tagline are read fresh
+  // each frame inside the loop, so we restart the loop when they change.
+  }, [format, word1, word2, tagline, animTime]);
 
-  /** Container this browser will produce — used to label the idle button accurately. */
+  // ── Export ───────────────────────────────────────────────────────────────────
   const detectedContainer = useMemo(() => detectContainer(), []);
   const exportLabel = detectedContainer ? detectedContainer.toUpperCase() : 'Video';
 
   const handleExport = useCallback(async () => {
     if (exportState === 'exporting') return;
-
     setExportState('exporting');
     setProgress(0);
     setErrorMsg('');
@@ -137,7 +179,6 @@ export default function VideoPage() {
 
       setContainer(result.container);
 
-      // Trigger browser download — filename includes the correct extension
       const url = URL.createObjectURL(result.blob);
       const a   = document.createElement('a');
       a.href     = url;
@@ -162,10 +203,14 @@ export default function VideoPage() {
 
   return (
     <div className="relative w-full h-screen overflow-hidden bg-[#080A0D]">
-      {/* Live animation */}
-      <VideoTemplate />
+      {/* Live animation + scrubber */}
+      <VideoTemplate
+        animTime={animTime}
+        scrubTime={scrubTime}
+        onScrub={handleScrub}
+      />
 
-      {/* Portrait preview thumbnail — bottom-right inset, visible only when Portrait selected */}
+      {/* Portrait preview thumbnail */}
       <div
         className={[
           'absolute bottom-10 right-6 z-40 flex flex-col items-center gap-1.5 transition-all duration-300',
@@ -173,36 +218,27 @@ export default function VideoPage() {
         ].join(' ')}
         aria-hidden={format !== 'portrait'}
       >
-        {/* Label */}
         <p className="text-[9px] font-semibold tracking-widest uppercase text-white/30">9:16 Preview</p>
-
-        {/* Canvas thumbnail — 1080×1920 rendered at 1/14 scale ≈ 77×137 */}
-        <div className="rounded-xl overflow-hidden border border-white/10 shadow-[0_0_20px_rgba(87,245,66,0.12)]"
-             style={{ width: 77, height: 137 }}>
-          <canvas
-            ref={thumbRef}
-            style={{ width: '100%', height: '100%', display: 'block' }}
-          />
+        <div
+          className="rounded-xl overflow-hidden border border-white/10 shadow-[0_0_20px_rgba(87,245,66,0.12)]"
+          style={{ width: 77, height: 137 }}
+        >
+          <canvas ref={thumbRef} style={{ width: '100%', height: '100%', display: 'block' }} />
         </div>
       </div>
 
       {/* Export overlay — bottom-center */}
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-3">
 
-        {/* Branding inputs — only visible when idle or done */}
+        {/* Branding inputs */}
         {(exportState === 'idle' || exportState === 'done') && (
           <div className="flex flex-col gap-2 w-72 p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
-            {/* Label row */}
             <p className="text-[9px] font-semibold tracking-widest uppercase text-white/30 text-center">
               App Branding
             </p>
-
-            {/* App name — two words side by side */}
             <div className="flex gap-2">
               <div className="flex-1 flex flex-col gap-1">
-                <label className="text-[9px] font-semibold tracking-widest uppercase text-white/30">
-                  Word 1
-                </label>
+                <label className="text-[9px] font-semibold tracking-widest uppercase text-white/30">Word 1</label>
                 <input
                   type="text"
                   value={word1}
@@ -226,12 +262,8 @@ export default function VideoPage() {
                 />
               </div>
             </div>
-
-            {/* Tagline */}
             <div className="flex flex-col gap-1">
-              <label className="text-[9px] font-semibold tracking-widest uppercase text-white/30">
-                Tagline
-              </label>
+              <label className="text-[9px] font-semibold tracking-widest uppercase text-white/30">Tagline</label>
               <input
                 type="text"
                 value={tagline}
@@ -244,7 +276,7 @@ export default function VideoPage() {
           </div>
         )}
 
-        {/* Format selector — only visible when idle or done */}
+        {/* Format selector */}
         {(exportState === 'idle' || exportState === 'done') && (
           <div className="flex gap-1 p-1 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md">
             {(Object.keys(FORMAT_CONFIG) as Format[]).map((f) => (
@@ -270,9 +302,7 @@ export default function VideoPage() {
           disabled={exportState === 'exporting'}
           aria-label={`Export pulse animation as ${exportLabel}`}
           className={[
-            'flex items-center gap-2.5 px-6 py-3 rounded-2xl',
-            'font-bold text-sm tracking-wide uppercase transition-all duration-200',
-            'border backdrop-blur-md',
+            'flex items-center gap-2.5 px-6 py-3 rounded-2xl font-bold text-sm tracking-wide uppercase transition-all duration-200 border backdrop-blur-md',
             exportState === 'idle'
               ? 'bg-[#57F542]/10 border-[#57F542]/30 text-[#57F542] hover:bg-[#57F542]/20 hover:border-[#57F542]/60 hover:shadow-[0_0_24px_rgba(87,245,66,0.25)]'
               : exportState === 'exporting'
@@ -282,18 +312,10 @@ export default function VideoPage() {
               : 'bg-red-500/10 border-red-500/30 text-red-400',
           ].join(' ')}
         >
-          {exportState === 'idle' && (
-            <><Download className="w-4 h-4" /> Export {exportLabel}</>
-          )}
-          {exportState === 'exporting' && (
-            <><Loader2 className="w-4 h-4 animate-spin" /> Rendering… {pct}%</>
-          )}
-          {exportState === 'done' && (
-            <><CheckCircle2 className="w-4 h-4" /> Downloaded</>
-          )}
-          {exportState === 'error' && (
-            <><AlertCircle className="w-4 h-4" /> Failed — try again</>
-          )}
+          {exportState === 'idle'      && <><Download    className="w-4 h-4" /> Export {exportLabel}</>}
+          {exportState === 'exporting' && <><Loader2      className="w-4 h-4 animate-spin" /> Rendering… {pct}%</>}
+          {exportState === 'done'      && <><CheckCircle2 className="w-4 h-4" /> Downloaded</>}
+          {exportState === 'error'     && <><AlertCircle  className="w-4 h-4" /> Failed — try again</>}
         </button>
 
         {/* Progress bar */}

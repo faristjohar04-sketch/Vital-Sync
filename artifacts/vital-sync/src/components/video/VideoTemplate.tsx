@@ -1,5 +1,7 @@
-// Video Template - Replace ReplitLoadingScene with your scenes
+// Video Template — driven by a shared animTime MotionValue from VideoPage.
 
+import { useRef, useEffect, useCallback } from 'react';
+import { motion, MotionValue, useTransform } from 'framer-motion';
 import { useVideoPlayer } from '@/lib/video';
 import { AnimatePresence } from 'framer-motion';
 
@@ -9,10 +11,79 @@ const SCENE_DURATIONS = {
   main: 10000,
 };
 
-export default function VideoTemplate() {
-  const { currentScene } = useVideoPlayer({
-    durations: SCENE_DURATIONS,
-  });
+const TOTAL_DURATION_S = 10;
+
+interface VideoTemplateProps {
+  /** Shared timeline (0–10 s). Advances automatically; locked to scrubTime when scrubbing. */
+  animTime: MotionValue<number>;
+  /** null = auto-play; 0–10 = user is holding scrubber at this position */
+  scrubTime: number | null;
+  /** Called with new scrub position while dragging, or null on pointer-up/release. */
+  onScrub: (t: number | null) => void;
+}
+
+export default function VideoTemplate({ animTime, scrubTime, onScrub }: VideoTemplateProps) {
+  const { currentScene } = useVideoPlayer({ durations: SCENE_DURATIONS });
+
+  const barRef   = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+
+  /* ── Resolve pointer X → 0–10 s ── */
+  const timeFromClientX = useCallback((clientX: number): number => {
+    const bar = barRef.current;
+    if (!bar) return 0;
+    const { left, width } = bar.getBoundingClientRect();
+    return Math.max(0, Math.min(TOTAL_DURATION_S, ((clientX - left) / width) * TOTAL_DURATION_S));
+  }, []);
+
+  /* ── Pointer/mouse handlers ── */
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    dragging.current = true;
+    onScrub(timeFromClientX(e.clientX));
+  }, [onScrub, timeFromClientX]);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!dragging.current) return;
+    onScrub(timeFromClientX(e.clientX));
+  }, [onScrub, timeFromClientX]);
+
+  const handleMouseUp = useCallback(() => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    onScrub(null);
+  }, [onScrub]);
+
+  /* ── Global mouseup so release outside the bar still fires ── */
+  useEffect(() => {
+    const up = () => {
+      if (!dragging.current) return;
+      dragging.current = false;
+      onScrub(null);
+    };
+    window.addEventListener('mouseup', up);
+    return () => window.removeEventListener('mouseup', up);
+  }, [onScrub]);
+
+  /* ── Touch handlers ── */
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    dragging.current = true;
+    onScrub(timeFromClientX(e.touches[0].clientX));
+  }, [onScrub, timeFromClientX]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    onScrub(timeFromClientX(e.touches[0].clientX));
+  }, [onScrub, timeFromClientX]);
+
+  const handleTouchEnd = useCallback(() => {
+    dragging.current = false;
+    onScrub(null);
+  }, [onScrub]);
+
+  /* ── Playhead MotionValues (never triggers React re-render) ── */
+  const fillWidth  = useTransform(animTime, (t) => `${(t / TOTAL_DURATION_S) * 100}%`);
+  const thumbLeft  = useTransform(animTime, (t) => `${(t / TOTAL_DURATION_S) * 100}%`);
+
+  const isScrubbing = scrubTime !== null;
 
   return (
     <div
@@ -20,8 +91,71 @@ export default function VideoTemplate() {
       style={{ backgroundColor: '#080A0D' }}
     >
       <AnimatePresence mode="popLayout">
-        {currentScene === 0 && <Scene1 key="main" />}
+        {currentScene === 0 && <Scene1 key="main" animTime={animTime} />}
       </AnimatePresence>
+
+      {/* ── Scrubber bar ── */}
+      <div
+        className="absolute bottom-0 left-0 right-0 z-50 flex flex-col justify-end"
+        style={{ height: 28 }}
+      >
+        {/* Full-height drag target */}
+        <div
+          ref={barRef}
+          className="relative w-full flex items-center cursor-pointer select-none"
+          style={{ height: 28, padding: '0 12px' }}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
+          {/* Track background */}
+          <div className="relative w-full h-[3px] rounded-full bg-white/10 overflow-visible">
+            {/* Filled portion — width updated via MotionValue, no re-renders */}
+            <motion.div
+              className="absolute inset-y-0 left-0 rounded-full"
+              style={{
+                width: fillWidth,
+                backgroundColor: isScrubbing ? '#57F542' : 'rgba(87,245,66,0.45)',
+              }}
+            />
+            {/* Playhead thumb */}
+            <motion.div
+              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full"
+              style={{
+                left: thumbLeft,
+                width:  isScrubbing ? 12 : 7,
+                height: isScrubbing ? 12 : 7,
+                backgroundColor: '#57F542',
+                boxShadow: isScrubbing
+                  ? '0 0 10px rgba(87,245,66,0.7), 0 0 4px rgba(87,245,66,0.9)'
+                  : '0 0 4px rgba(87,245,66,0.4)',
+              }}
+            />
+          </div>
+
+          {/* Time label while scrubbing */}
+          {isScrubbing && (
+            <div
+              className="absolute bottom-full mb-2 -translate-x-1/2 px-2 py-0.5 rounded text-[10px] font-semibold tabular-nums text-[#57F542] bg-[#080A0D]/80 border border-[#57F542]/30 backdrop-blur-sm pointer-events-none"
+              style={{ left: `calc(12px + ${(scrubTime / TOTAL_DURATION_S) * 100}% * (100% - 24px) / 100)` }}
+            >
+              {scrubTime.toFixed(1)}s
+            </div>
+          )}
+        </div>
+
+        {/* 0s / 10s end labels */}
+        <div
+          className="flex justify-between pointer-events-none"
+          style={{ padding: '1px 12px 4px', opacity: 0.3 }}
+        >
+          <span className="text-[8px] font-medium text-white tracking-widest">0s</span>
+          <span className="text-[8px] font-medium text-white tracking-widest">10s</span>
+        </div>
+      </div>
     </div>
   );
 }
