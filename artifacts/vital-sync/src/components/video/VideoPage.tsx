@@ -9,6 +9,7 @@ import { useMotionValue } from 'framer-motion';
 import { Download, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import VideoTemplate from './VideoTemplate';
 import { exportPulseVideo, loadImage, renderFrame } from '@/lib/video/canvasExporter';
+import { DEFAULT_TAGLINE } from './videoConstants';
 
 /** Detect the container this browser will actually produce. */
 function detectContainer(): 'mp4' | 'webm' | null {
@@ -30,8 +31,7 @@ const FORMAT_CONFIG: Record<Format, { width: number; height: number; label: stri
 
 const TOTAL_DURATION_S = 10;
 
-/** Canonical fallback tagline — used by the live preview, thumbnail, and export path. */
-const DEFAULT_TAGLINE = 'STAY IN SYNC.';
+// DEFAULT_TAGLINE is imported from videoConstants — single source of truth.
 
 export default function VideoPage() {
   const [exportState, setExportState] = useState<ExportState>('idle');
