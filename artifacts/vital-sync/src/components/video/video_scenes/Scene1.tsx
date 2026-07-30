@@ -89,7 +89,7 @@ export function Scene1({ animTime, titleWords, tagline }: Scene1Props) {
           }}
         >
           <h1
-            className="text-white font-black tracking-[0.2em] leading-none mb-2 uppercase drop-shadow-lg"
+            className="text-white font-black tracking-[0.2em] leading-none mb-2 uppercase drop-shadow-lg whitespace-nowrap"
             style={{ fontFamily: 'Outfit, sans-serif', fontSize: titleFontSize(word1, word2) }}
           >
             {word1}
