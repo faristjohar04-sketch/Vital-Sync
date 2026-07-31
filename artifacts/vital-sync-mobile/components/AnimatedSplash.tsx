@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Dimensions, Platform, StyleSheet, Text, View } from "react-native";
 import Animated, {
+  cancelAnimation,
   Easing,
   runOnJS,
   useAnimatedProps,
@@ -81,6 +82,14 @@ export function AnimatedSplash({ onComplete, minDisplayMs = 1500 }: Props) {
 
   useEffect(() => {
     if (reducedMotion) {
+      // Cancel any in-progress animations from the full animation path so the
+      // transition to the static layout is immediate (handles mid-display toggle).
+      cancelAnimation(hapticTrigger);
+      cancelAnimation(dashOffset);
+      cancelAnimation(wordmarkOpacity);
+      cancelAnimation(taglineOpacity);
+      cancelAnimation(overlayOpacity);
+
       // Reduced-motion path: skip stroke-draw, show completed ECG immediately,
       // fade in wordmark + tagline, hold 800 ms, then fade out and call onComplete.
       dashOffset.value = 0;
@@ -151,8 +160,7 @@ export function AnimatedSplash({ onComplete, minDisplayMs = 1500 }: Props) {
         );
       }
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [reducedMotion]);
 
   const overlayStyle = useAnimatedStyle(() => ({
     opacity: overlayOpacity.value,
