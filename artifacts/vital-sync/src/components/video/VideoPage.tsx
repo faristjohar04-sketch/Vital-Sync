@@ -8,17 +8,15 @@ import { useState, useCallback, useMemo, useEffect, useRef, useLayoutEffect } fr
 import { useMotionValue } from 'framer-motion';
 import { Download, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import VideoTemplate from './VideoTemplate';
-import { exportPulseVideo, loadImage, renderFrame } from '@/lib/video/canvasExporter';
+import { exportPulseVideo, loadImage, renderFrame, pickMimeType } from '@/lib/video/canvasExporter';
 import { DEFAULT_TAGLINE } from './videoConstants';
 
-/** Detect the container this browser will actually produce. */
+/** Derive the container extension from the same MIME-selection logic the exporter uses. */
 function detectContainer(): 'mp4' | 'webm' | null {
   if (typeof MediaRecorder === 'undefined') return null;
-  const mp4Candidates = ['video/mp4;codecs=avc1.42E01E', 'video/mp4'];
-  for (const t of mp4Candidates) if (MediaRecorder.isTypeSupported(t)) return 'mp4';
-  const webmCandidates = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
-  for (const t of webmCandidates) if (MediaRecorder.isTypeSupported(t)) return 'webm';
-  return null;
+  const mime = pickMimeType();
+  if (!mime) return null;
+  return mime.startsWith('video/mp4') ? 'mp4' : 'webm';
 }
 
 type ExportState = 'idle' | 'exporting' | 'done' | 'error';
@@ -271,6 +269,21 @@ export default function VideoPage() {
   const pct = Math.round(progress * 100);
   const cfg = FORMAT_CONFIG[format];
 
+  /** Slugify helper — same logic used in handleExport. */
+  const slugify = useCallback(
+    (s: string) =>
+      s.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, ''),
+    [],
+  );
+
+  /** Live filename preview — updates as word1/word2/format/container change. */
+  const previewFilename = useMemo(() => {
+    const slug1 = slugify(word1.trim()) || 'vital';
+    const slug2 = slugify(word2.trim()) || 'sync';
+    const ext   = detectedContainer ?? 'mp4';
+    return `${slug1}-${slug2}-pulse-${format}.${ext}`;
+  }, [word1, word2, format, detectedContainer, slugify]);
+
   return (
     <div className="relative w-full h-screen overflow-hidden bg-[#080A0D]">
       {/* Live animation + scrubber */}
@@ -412,6 +425,13 @@ export default function VideoPage() {
         {/* Error detail */}
         {exportState === 'error' && errorMsg && (
           <p className="text-xs text-red-400/70 max-w-xs text-center">{errorMsg}</p>
+        )}
+
+        {/* Filename preview */}
+        {(exportState === 'idle' || exportState === 'done') && (
+          <p className="text-[10px] font-mono text-white/35 tracking-wide">
+            {previewFilename}
+          </p>
         )}
 
         {/* Helper text */}

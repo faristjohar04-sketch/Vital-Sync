@@ -39,7 +39,7 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function pickMimeType(): string {
+export function pickMimeType(): string {
   const candidates = [
     'video/mp4;codecs=avc1.42E01E',   // H.264 MP4 — Safari
     'video/webm;codecs=vp9',           // VP9 WebM — Chrome/Firefox
