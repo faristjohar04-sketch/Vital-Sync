@@ -6,6 +6,8 @@
  * Produces a true video file without any screen-capture permission dialogs.
  */
 
+import { DEFAULT_TAGLINE } from '../../components/video/videoConstants';
+
 export interface ExportOptions {
   width?: number;
   height?: number;
@@ -98,6 +100,9 @@ export function renderFrame(
   titleWords: [string, string] = ['Vital', 'Sync'],
   tagline = 'STAY IN SYNC.',
 ) {
+  // Apply fallback before any size calculation so an empty string doesn't
+  // produce the maximum font size (same behaviour as Scene1.tsx).
+  const resolvedTagline = tagline || DEFAULT_TAGLINE;
   const SWEEP    = 2; // seconds per sweep cycle
   const portrait = H > W;
 
@@ -218,7 +223,7 @@ export function renderFrame(
     if (t >= 3) {
       const tagAlpha    = Math.min(1, (t - 3) / 0.8) * fadeOut;
       ctx.globalAlpha   = tagAlpha;
-      const tagMult     = taglineSizeMultiplier(tagline);
+      const tagMult     = taglineSizeMultiplier(resolvedTagline);
       const tagFontSize = portrait
         ? Math.round(W * 0.028 * tagMult)
         : Math.round(W * 0.018 * tagMult);
@@ -228,7 +233,7 @@ export function renderFrame(
       const tagY = portrait ? titleY + titleSize * 1.6 : H * 0.8;
 
       // Manually space tagline text since letterSpacing support varies
-      const tagText   = tagline.toUpperCase();
+      const tagText   = resolvedTagline.toUpperCase();
       const tagSize   = tagFontSize;
       const spacing   = tagSize * 0.55;
       const totalTagW = tagText.length * (tagSize * 0.6 + spacing);
