@@ -34,7 +34,8 @@ interface Props {
   minDisplayMs?: number;
 }
 
-async function triggerQRSHaptic() {
+async function triggerQRSHaptic(reducedMotion: boolean) {
+  if (reducedMotion) return;
   if (Platform.OS !== "web") {
     const available = await (Haptics as unknown as { isAvailableAsync: () => Promise<boolean> }).isAvailableAsync();
     if (available) {
@@ -114,7 +115,7 @@ export function AnimatedSplash({ onComplete, minDisplayMs = 1500 }: Props) {
     hapticTrigger.value = withDelay(
       540,
       withTiming(1, { duration: 1 }, () => {
-        runOnJS(triggerQRSHaptic)();
+        runOnJS(triggerQRSHaptic)(reducedMotion);
       })
     );
 
