@@ -226,7 +226,12 @@ export function DashboardPage() {
     try { localStorage.setItem("vs_reminderBannerDismissed", "1"); } catch { /* ignore */ }
     setReminderBannerDismissed(true);
   };
+  // Top banner: only before mission completion — post-completion prompt takes over
   const showReminderPrompt =
+    pushSupported && pushPermission === "default" && !pushSubscribed && !reminderBannerDismissed && !todayCompleted;
+
+  // In-card prompt: surfaces at peak engagement right after completing the mission
+  const showPostMissionReminderPrompt =
     pushSupported && pushPermission === "default" && !pushSubscribed && !reminderBannerDismissed;
 
   const showStreakWarning =
@@ -849,6 +854,37 @@ export function DashboardPage() {
                     </div>
                   );
                 })()}
+
+                {/* ── MISSION ALERT — notification ask at peak engagement ── */}
+                {showPostMissionReminderPrompt && (
+                  <div className="bg-black/60 border border-primary/20 rounded-xl p-3 flex items-center gap-3 animate-in fade-in-0 slide-in-from-bottom-2 duration-500 delay-700">
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 border border-primary/25 flex items-center justify-center shrink-0">
+                      <BellRing className="w-3.5 h-3.5 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[10px] font-black uppercase tracking-widest text-primary">Alert me when it drops</div>
+                      <div className="text-[10px] text-muted-foreground mt-0.5 leading-relaxed">
+                        Get pinged the moment tomorrow's directive unlocks.
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Button
+                        size="sm"
+                        onClick={subscribeToPush}
+                        disabled={pushLoading}
+                        className="h-7 px-2.5 font-bold uppercase tracking-wider text-[10px] bg-primary text-black hover:bg-primary/90"
+                      >
+                        {pushLoading ? "…" : "Enable"}
+                      </Button>
+                      <button
+                        onClick={dismissReminderBanner}
+                        className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground hover:text-white transition-colors"
+                      >
+                        Skip
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* ── STACK MORE XP ── */}
                 <div className="space-y-3 pt-1">
