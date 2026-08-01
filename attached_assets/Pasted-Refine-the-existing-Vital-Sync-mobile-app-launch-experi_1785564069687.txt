@@ -1,0 +1,591 @@
+Refine the existing Vital Sync mobile app launch experience and dashboard layout.
+
+Do not rebuild the app.
+Do not change the core navigation structure.
+Do not remove existing workout, nutrition, recovery, streak, XP, rank, login reward, or mission functionality.
+Preserve authentication and user data.
+
+There are three problems to fix:
+
+1. The startup pulse animation does not look like a realistic pulse.
+2. The dashboard content only occupies a small part of the screen instead of using the full mobile display properly.
+3. Signing out takes too long and feels unresponsive.
+
+Also fix the current haptics runtime error:
+
+TypeError: Haptics.isAvailableAsync is not a function
+
+==================================================
+1. REFINE THE STARTUP PULSE ANIMATION
+==================================================
+
+The current startup animation is too large, thick, and visually flat.
+
+It looks more like a graphic logo stretched across the screen than a real impulse being drawn.
+
+Redesign it so it feels like an actual living electrical pulse.
+
+The animation should communicate:
+
+- the app activating
+- the system coming online
+- energy moving through the interface
+- training, recovery, and performance syncing together
+
+Do not make it look like a hospital emergency monitor.
+
+Use the existing green Vital Sync identity.
+
+==================================================
+PULSE SHAPE
+==================================================
+
+Create a cleaner, more realistic waveform.
+
+Recommended waveform sequence:
+
+- long flat baseline
+- small upward pulse
+- short downward dip
+- sharp tall central peak
+- steep deep drop
+- controlled recovery rise
+- smaller secondary wave
+- smooth return to baseline
+
+The central peak should be the strongest point.
+
+The waveform should have natural proportions:
+
+- thinner line
+- sharper corners
+- more horizontal breathing room
+- less exaggerated outer glow
+- no oversized blocky sections
+
+The current waveform is too thick and heavy.
+
+Use a crisp SVG path rather than a raster image.
+
+==================================================
+PULSE ANIMATION
+==================================================
+
+Animate the waveform as if it is being drawn from left to right.
+
+Use:
+
+- SVG
+- strokeDasharray
+- strokeDashoffset
+- React Native Reanimated
+- or the existing performant animation system
+
+Recommended animation:
+
+1. Start with a black screen.
+2. A thin green line appears from the left edge.
+3. The line draws the pulse in real time.
+4. The central peak briefly becomes slightly brighter.
+5. The line settles into a flat baseline.
+6. The pulse contracts into the Vital Sync icon.
+7. Reveal:
+
+VITAL SYNC
+
+Stay in Sync.
+
+8. Transition smoothly into the dashboard or login screen.
+
+Total animation duration:
+
+Approximately 1.8–2.4 seconds.
+
+Do not make the user wait longer than necessary.
+
+If app initialization finishes early, still complete the short animation.
+
+If app initialization takes longer, hold the final logo state until loading finishes.
+
+==================================================
+PULSE VISUAL STYLE
+==================================================
+
+Background:
+
+- Pure black or near-black
+- Full screen
+- No visible container or card
+- No grey background
+- No white flash
+
+Pulse:
+
+- Thin bright green center stroke
+- Subtle darker green outer stroke
+- Soft glow only
+- Crisp edges
+- Smooth scaling
+- No pixelation
+
+Suggested colors:
+
+Main pulse:
+#57F542
+
+Outer pulse:
+rgba(87, 245, 66, 0.18)
+
+Background:
+#050607
+
+The pulse should use approximately:
+
+- 78–88% of screen width
+- 16–24% of screen height
+
+Center it both horizontally and vertically.
+
+Do not crop the left or right sides.
+
+==================================================
+HAPTICS ERROR FIX
+==================================================
+
+The current app throws this runtime error:
+
+TypeError: Haptics.isAvailableAsync is not a function
+
+Fix the haptic implementation.
+
+Do not call unsupported Expo Haptics methods.
+
+Use supported functions such as:
+
+- Haptics.impactAsync(...)
+- Haptics.notificationAsync(...)
+- Haptics.selectionAsync(...)
+
+Wrap haptic calls safely.
+
+Example behavior:
+
+- Use haptics only on iOS or Android.
+- Do not call haptics on web.
+- Catch haptic errors silently.
+- Do not allow a haptic failure to interrupt navigation.
+- Respect reduced-motion and accessibility settings.
+
+Use one gentle haptic impact at the central pulse peak.
+
+The pulse animation must still work if haptics are unavailable.
+
+==================================================
+2. MAKE THE DASHBOARD USE THE FULL SCREEN
+==================================================
+
+The current dashboard content is compressed into the upper-left section of the screen.
+
+It leaves a large amount of unused black space on the right and below.
+
+This makes the mobile app feel like a desktop layout rendered inside a tablet screen rather than a properly designed responsive mobile experience.
+
+Rebuild the dashboard layout to fill the available screen width and height.
+
+Do not simply enlarge every component.
+
+Use responsive composition.
+
+==================================================
+DASHBOARD LAYOUT
+==================================================
+
+The main screen should use:
+
+- Full device width
+- Safe-area padding
+- Responsive horizontal spacing
+- Responsive cards
+- Proper vertical rhythm
+- Scrollable content
+- No fixed narrow desktop container
+
+Remove or override any desktop-style max-width that causes the dashboard to stay narrow.
+
+Check for properties such as:
+
+- maxWidth
+- fixed width
+- alignSelf: flex-start
+- desktop-only grid widths
+- absolute positioning
+- hardcoded pixel dimensions
+
+Use:
+
+width: "100%"
+
+for main containers where appropriate.
+
+Use horizontal padding around:
+
+16–24px on phones
+
+24–32px on tablets
+
+==================================================
+HEADER
+==================================================
+
+The greeting, rank, day, XP, and pulse visual should occupy the full upper section more intentionally.
+
+Recommended structure:
+
+Top row:
+
+GOOD MORNING
+
+User rank or identity
+
+Second row:
+
+Day streak
+
+Current XP
+
+Level progress
+
+Then:
+
+Responsive pulse visual or compact Vital Sync identity element
+
+Do not leave the pulse graphic sitting inside a tiny left-aligned block.
+
+Either:
+
+- center the pulse across the available width
+- or integrate it into a full-width progress header
+
+==================================================
+NAVIGATION
+==================================================
+
+The top navigation currently floats near the center and feels detached from the rest of the screen.
+
+Refine it into a full-width segmented navigation component.
+
+Current items:
+
+Mission
+Train
+Fuel
+Viper
+Record
+
+Requirements:
+
+- Use most of the available screen width
+- Maintain even spacing
+- Keep a clear active state
+- Allow horizontal scrolling on narrow phones
+- Do not allow clipping
+- Use a consistent mobile-safe height
+- Keep touch targets at least 44px
+
+On tablet, center it with a reasonable maximum width.
+
+On phones, use the full width minus page padding.
+
+==================================================
+CARDS
+==================================================
+
+Make these sections full-width:
+
+- Login Rewards
+- Streak Chain
+- Today’s Directive
+- Mission Cards
+- Training Cards
+- Recovery Cards
+- Nutrition Cards
+
+Each section should use:
+
+width: 100%
+
+Avoid narrow left-aligned cards.
+
+Use:
+
+- consistent spacing
+- consistent border radius
+- consistent card padding
+- better hierarchy
+- readable text sizes
+- full-width progress bars
+
+The login reward card should stretch across the available content width.
+
+The streak chain should also fill the width and place each day evenly.
+
+==================================================
+TABLET LAYOUT
+==================================================
+
+The screenshot appears to be from a tablet-sized display.
+
+For tablets:
+
+- Use a wider responsive layout
+- Consider a two-column layout only where it improves readability
+- Keep major progress sections full-width
+- Avoid leaving large dead space
+- Keep the experience mobile-first
+
+Possible tablet arrangement:
+
+Row 1:
+Identity and XP summary
+
+Row 2:
+Login Rewards full width
+
+Row 3:
+Streak Chain full width
+
+Row 4:
+Today’s Directive and Recovery Insight side by side
+
+Do not use a tiny phone column inside the tablet screen.
+
+==================================================
+PHONE LAYOUT
+==================================================
+
+For phones:
+
+- Use one column
+- Full-width cards
+- Horizontal padding
+- Vertical scrolling
+- Sticky or compact navigation where appropriate
+
+Ensure:
+
+- No horizontal overflow
+- No clipped cards
+- No text overflowing
+- No fixed tablet dimensions
+
+==================================================
+VISUAL BALANCE
+==================================================
+
+My recommendation is to keep the dashboard dark and disciplined, but reduce the empty black space.
+
+Do not fill empty space with random decoration.
+
+Use the space for:
+
+- progress
+- missions
+- streaks
+- recovery
+- training data
+- nutrition data
+- next action
+- user status
+
+The goal is not to make the screen busier.
+
+The goal is to make it feel intentional and complete.
+
+==================================================
+3. SPEED UP SIGN OUT
+==================================================
+
+The current sign-out process takes too long.
+
+It should feel nearly immediate.
+
+When the user presses Sign Out:
+
+1. Immediately disable the button.
+2. Show a small loading indicator.
+3. Clear local authentication state.
+4. Clear sensitive cached user data.
+5. Navigate to the login screen promptly.
+6. Complete remote session cleanup in the background where safe.
+7. Prevent double taps.
+8. Do not leave the user staring at the current screen.
+
+Target perceived sign-out time:
+
+Under 500 milliseconds.
+
+Target maximum total duration:
+
+Under 1.5 seconds in normal network conditions.
+
+==================================================
+SIGN-OUT LOGIC
+==================================================
+
+Review the current sign-out flow for unnecessary blocking operations.
+
+Do not wait synchronously for:
+
+- analytics uploads
+- nonessential API calls
+- cache cleanup that can run afterward
+- telemetry
+- animation completion
+- full data refetch
+- unrelated network requests
+
+Critical operations before navigation:
+
+- revoke or clear active auth state
+- clear local token/session data
+- remove sensitive cached data
+
+Noncritical operations may run after navigation or fail silently.
+
+If the server sign-out request fails:
+
+- still clear the local session
+- still return the user to login
+- log the failure
+- do not trap the user inside the app
+
+==================================================
+SIGN-OUT UX
+==================================================
+
+When the user taps Sign Out:
+
+- Give immediate pressed feedback
+- Show “Signing out…” briefly
+- Transition quickly to the login screen
+- Prevent the previous authenticated screen from flashing again
+- Reset the navigation stack so the back button cannot return to the dashboard
+
+On completion, the login screen should appear cleanly.
+
+Do not show a long blocking spinner.
+
+==================================================
+4. PERFORMANCE AND RESPONSIVENESS
+==================================================
+
+Audit the dashboard for:
+
+- unnecessary rerenders
+- hardcoded sizes
+- slow animations
+- blocking startup logic
+- oversized images
+- redundant API calls
+- expensive calculations during render
+- unnecessary data refetches
+
+Memoize expensive components where appropriate.
+
+Lazy-load noncritical dashboard sections.
+
+Do not delay the initial dashboard screen for secondary information.
+
+Show the essential dashboard first, then load less important content.
+
+==================================================
+5. ACCESSIBILITY
+==================================================
+
+Support reduced motion.
+
+When reduced motion is enabled:
+
+- Replace the pulse drawing animation with a short fade-in
+- Do not animate the entire dashboard
+- Keep sign-out immediate
+
+Ensure:
+
+- Full-screen content remains usable with large text
+- Navigation labels remain visible
+- Tap targets are at least 44px
+- Progress is not communicated by color alone
+- Screen readers can identify buttons and status elements
+
+==================================================
+6. FINAL DESIGN TARGET
+==================================================
+
+The startup should feel like:
+
+Vital Sync is activating.
+
+The dashboard should feel like:
+
+A complete fitness-performance command center designed for the actual device screen.
+
+The dashboard should not feel like:
+
+- A narrow website embedded inside a tablet
+- A small left-aligned desktop layout
+- Empty black space with content trapped in one corner
+- A military terminal
+- An unfinished prototype
+
+Keep the strong parts:
+
+- Dark interface
+- Green Vital Sync identity
+- XP
+- Streaks
+- Login rewards
+- Missions
+- Level progression
+- Pulse branding
+
+Refine the structure so the product feels premium, intentional, and complete.
+
+==================================================
+7. VERIFICATION
+==================================================
+
+After implementation, verify:
+
+Startup:
+
+- Pulse looks like a realistic impulse
+- Pulse line is thinner and sharper
+- Animation draws left to right
+- Central peak feels natural
+- Haptics error is gone
+- No white flash appears
+- Animation does not loop unintentionally
+- Reduced-motion mode works
+
+Dashboard:
+
+- Main dashboard uses the full screen width
+- No content is trapped in the upper-left corner
+- Tablet layout uses available space
+- Phone layout remains one-column and readable
+- Navigation does not clip
+- Cards fill the content width
+- Progress bars fill the width
+- No horizontal scrolling occurs unintentionally
+
+Sign out:
+
+- Button responds immediately
+- Sign out feels fast
+- Navigation resets correctly
+- User cannot return to authenticated screens
+- Network failures do not trap the user
+- Sign-out duration is below the intended target
+
+Do not remove existing business logic while making these changes.
