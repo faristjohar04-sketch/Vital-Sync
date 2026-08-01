@@ -40,6 +40,12 @@ if (!global.__rnaMocks) {
 
     // Return the original function — worklet callbacks call runOnJS(fn)().
     runOnJS: jest.fn((fn) => fn),
+
+    // No-op — tests don't need to track cancellations.
+    cancelAnimation: jest.fn(),
+
+    // Pass-through — compose inner animations transparently.
+    withSequence: jest.fn((...anims) => anims[anims.length - 1]),
   };
 }
 
@@ -63,6 +69,8 @@ module.exports = {
   withRepeat:        m.withRepeat,
   withDelay:         m.withDelay,
   runOnJS:           m.runOnJS,
+  cancelAnimation:   m.cancelAnimation,
+  withSequence:      m.withSequence,
   Easing: {
     linear: 'linear',
     ease:   'ease',

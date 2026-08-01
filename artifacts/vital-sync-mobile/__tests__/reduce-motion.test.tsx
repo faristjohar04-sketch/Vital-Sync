@@ -86,8 +86,11 @@ describe('AnimatedSplash — reduced motion OFF (full animation path)', () => {
   });
 
   it('calls onComplete exactly once via the animation chain', async () => {
+    jest.useFakeTimers();
     const onComplete = jest.fn();
     await render(<AnimatedSplash onComplete={onComplete} />);
+    jest.runAllTimers();
+    jest.useRealTimers();
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
@@ -132,8 +135,11 @@ describe('AnimatedSplash — reduced motion ON', () => {
   });
 
   it('calls onComplete exactly once — splash completes without the stroke animation', async () => {
+    jest.useFakeTimers();
     const onComplete = jest.fn();
     await render(<AnimatedSplash onComplete={onComplete} />);
+    jest.runAllTimers();
+    jest.useRealTimers();
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
@@ -188,5 +194,34 @@ describe('LoopingHeartbeat — reduced motion ON', () => {
     await render(<LoopingHeartbeat width={320} />);
     const sv = mocks.useSharedValue.mock.results[0]?.value as { value: number };
     expect(sv.value).toBe(0);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LoopingHeartbeat — auth-screen prop values, reduced motion ON (component unit)
+//
+// Locks in the static behaviour when the component is rendered with the exact
+// props the auth screens use (opacity=0.40, trackOpacity=0.10, full viewport
+// width).  Screen-level integration tests live in
+// auth-screens-reduce-motion.test.tsx and render the actual route components.
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('LoopingHeartbeat with auth-screen props — reduced motion ON', () => {
+  beforeEach(() => mocks.useReducedMotion.mockReturnValue(true));
+
+  it('withRepeat is NOT called — no sweep animation starts', async () => {
+    // auth screens render <LoopingHeartbeat width={SCREEN_W} opacity={0.40} trackOpacity={0.10} />
+    await render(<LoopingHeartbeat width={390} opacity={0.40} trackOpacity={0.10} />);
+    expect(mocks.withRepeat).not.toHaveBeenCalled();
+  });
+
+  it('withTiming is NOT called — the component is fully static', async () => {
+    await render(<LoopingHeartbeat width={390} opacity={0.40} trackOpacity={0.10} />);
+    expect(mocks.withTiming).not.toHaveBeenCalled();
+  });
+
+  it('dashOffset shared value is initialised at 0 — the full ECG line is visible immediately', async () => {
+    await render(<LoopingHeartbeat width={390} opacity={0.40} trackOpacity={0.10} />);
+    expect(mocks.useSharedValue.mock.calls[0]?.[0]).toBe(0);
   });
 });
