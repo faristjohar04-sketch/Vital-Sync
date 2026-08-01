@@ -37,10 +37,11 @@ interface Props {
 
 async function triggerQRSHaptic(reducedMotion: boolean) {
   if (reducedMotion) return;
-  if (Platform.OS !== "web") {
-    const available = await (Haptics as unknown as { isAvailableAsync: () => Promise<boolean> }).isAvailableAsync();
-    if (available) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  if (Platform.OS === "ios" || Platform.OS === "android") {
+    try {
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {
+      // Haptics unavailable on this device — silent fail
     }
   }
 }

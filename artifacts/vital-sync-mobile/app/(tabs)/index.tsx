@@ -32,6 +32,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -450,6 +451,7 @@ function DailyRewardCard({
 export default function MissionScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
   const queryClient = useQueryClient();
   const countdown = useCountdown();
 
@@ -710,6 +712,11 @@ export default function MissionScreen() {
       >
         {/* ── GREETING SECTION ── */}
         <View style={styles.greetingSection}>
+          {/* Full-width centered pulse — absolute background layer */}
+          <View style={styles.greetingPulseBg} pointerEvents="none">
+            <LoopingHeartbeat width={screenWidth} opacity={0.28} trackOpacity={0.06} />
+          </View>
+          {/* Foreground text */}
           <Text style={styles.greetingEyebrow}>{greeting}</Text>
           <Text style={styles.greetingName}>{firstName}</Text>
           <View style={styles.greetingDayRow}>
@@ -722,7 +729,6 @@ export default function MissionScreen() {
               </View>
             )}
           </View>
-          <LoopingHeartbeat width={320} opacity={0.30} />
           <Text style={styles.greetingTagline}>KEEP THE PROMISE.</Text>
         </View>
 
@@ -1156,7 +1162,20 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     // ── Greeting ──
     greetingSection: {
       paddingHorizontal: 20,
-      marginBottom: 24,
+      paddingTop: 16,
+      paddingBottom: 20,
+      marginBottom: 4,
+      position: "relative",
+      overflow: "hidden",
+    },
+    greetingPulseBg: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: "center",
+      justifyContent: "center",
     },
     greetingEyebrow: {
       fontFamily: "Inter_700Bold",
