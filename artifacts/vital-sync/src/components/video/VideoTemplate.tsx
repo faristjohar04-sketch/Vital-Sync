@@ -1,7 +1,7 @@
 // Video Template — driven by a shared animTime MotionValue from VideoPage.
 
 import { useRef, useEffect, useCallback } from 'react';
-import { motion, MotionValue, useTransform } from 'framer-motion';
+import { motion, MotionValue, useTransform, useMotionValueEvent, animate } from 'framer-motion';
 import { useVideoPlayer } from '@/lib/video';
 import { AnimatePresence } from 'framer-motion';
 
@@ -52,6 +52,40 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
 
   const barRef   = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
+
+  /* ── Tick-mark flash on playhead crossing ── */
+  const tickRefs  = useRef<Map<number, HTMLDivElement>>(new Map());
+  const prevTimeRef = useRef(0);
+
+  useMotionValueEvent(animTime, 'change', (t) => {
+    const prev = prevTimeRef.current;
+    prevTimeRef.current = t;
+
+    // Only flash during auto-play (not while scrubbing)
+    if (scrubTime !== null) return;
+
+    for (const { t: snapT } of SNAP_POINTS) {
+      // Forward crossing: prev was before snapT, now at or past it (within 0.4 s window)
+      if (prev < snapT && t >= snapT && t - snapT < 0.4) {
+        const el = tickRefs.current.get(snapT);
+        if (!el) continue;
+        // Brief brighten + grow then settle back
+        animate(
+          el,
+          {
+            height: [10, 10, 7],
+            backgroundColor: ['#57F542', '#57F542', 'rgba(255,255,255,0.45)'],
+            boxShadow: [
+              '0 0 6px rgba(87,245,66,0.9)',
+              '0 0 6px rgba(87,245,66,0.9)',
+              '0 0 0px rgba(87,245,66,0)',
+            ],
+          },
+          { duration: 0.28, ease: 'easeOut' },
+        );
+      }
+    }
+  });
 
   /* ── Resolve pointer X → 0–10 s (with snap) ── */
   const timeFromClientX = useCallback((clientX: number): number => {
@@ -178,6 +212,10 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
                 >
                   {/* Visual tick mark — non-interactive, centered inside hit target */}
                   <div
+                    ref={(el) => {
+                      if (el) tickRefs.current.set(t, el);
+                      else tickRefs.current.delete(t);
+                    }}
                     style={{
                       width: 2,
                       height: isActive ? 10 : 7,
