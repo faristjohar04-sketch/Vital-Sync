@@ -151,7 +151,7 @@ export function ProfilePage() {
                   </div>
                   <Progress value={profile.xpProgress} className="h-2 bg-white/[0.06]" indicatorClassName="bg-primary shadow-[0_0_12px_rgba(0,255,0,0.6)]" />
                   <div className="text-right text-[10px] text-muted-foreground uppercase tracking-widest">
-                    {profile.xpToNextLevel > 0
+                    {(profile.xpToNextLevel ?? 0) > 0
                       ? `${profile.xpToNextLevel} XP → ${(() => { const keys=[1,2,3,4,5,6,7,8,9,10,20,50]; const next=keys.find(k=>k>profile.level); return next?(LEVEL_NAMES[next]??`Lv.${next}`):"Max"; })()}`
                       : "Max Rank Achieved"}
                   </div>

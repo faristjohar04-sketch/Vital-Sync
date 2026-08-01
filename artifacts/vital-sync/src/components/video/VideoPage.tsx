@@ -9,7 +9,7 @@ import { useMotionValue } from 'framer-motion';
 import { Download, Loader2, CheckCircle2, AlertCircle, ChevronUp, ChevronDown } from 'lucide-react';
 import VideoTemplate from './VideoTemplate';
 import { exportPulseVideo, loadImage, renderFrame, pickMimeType } from '@/lib/video/canvasExporter';
-import { DEFAULT_TAGLINE } from './videoConstants';
+import { DEFAULT_TAGLINE, DEFAULT_TITLE_WORDS } from './videoConstants';
 
 /** Derive the container extension from the same MIME-selection logic the exporter uses. */
 function detectContainer(): 'mp4' | 'webm' | null {
@@ -39,8 +39,8 @@ export default function VideoPage() {
   const [container, setContainer]     = useState<'mp4' | 'webm'>('mp4');
 
   /** Custom branding fields — initialised from localStorage */
-  const [word1, setWord1]     = useState(() => localStorage.getItem('vsBrandWord1')   ?? 'Vital');
-  const [word2, setWord2]     = useState(() => localStorage.getItem('vsBrandWord2')   ?? 'Sync');
+  const [word1, setWord1]     = useState(() => localStorage.getItem('vsBrandWord1')   ?? DEFAULT_TITLE_WORDS[0]);
+  const [word2, setWord2]     = useState(() => localStorage.getItem('vsBrandWord2')   ?? DEFAULT_TITLE_WORDS[1]);
   const [tagline, setTagline] = useState(() => localStorage.getItem('vsBrandTagline') ?? DEFAULT_TAGLINE);
 
   /** Persist branding fields to localStorage whenever they change. */
@@ -52,8 +52,8 @@ export default function VideoPage() {
     localStorage.removeItem('vsBrandWord1');
     localStorage.removeItem('vsBrandWord2');
     localStorage.removeItem('vsBrandTagline');
-    setWord1('Vital');
-    setWord2('Sync');
+    setWord1(DEFAULT_TITLE_WORDS[0]);
+    setWord2(DEFAULT_TITLE_WORDS[1]);
     setTagline(DEFAULT_TAGLINE);
   }, []);
 
@@ -110,7 +110,7 @@ export default function VideoPage() {
       if (canvas && img) {
         const ctx = canvas.getContext('2d', { alpha: false });
         if (ctx) {
-          const words: [string, string] = [word1 || 'Vital', word2 || 'Sync'];
+          const words: [string, string] = [word1 || DEFAULT_TITLE_WORDS[0], word2 || DEFAULT_TITLE_WORDS[1]];
           const tag = tagline || DEFAULT_TAGLINE;
           renderFrame(ctx, img, t, 1080, 1920, words, tag);
         }
@@ -191,7 +191,7 @@ export default function VideoPage() {
         // Read animTime directly — always current, no closure staleness
         const t    = animTime.get();
         const img  = thumbImgRef.current;
-        const words: [string, string] = [word1 || 'Vital', word2 || 'Sync'];
+        const words: [string, string] = [word1 || DEFAULT_TITLE_WORDS[0], word2 || DEFAULT_TITLE_WORDS[1]];
         const tag  = tagline || DEFAULT_TAGLINE;
         if (img) renderFrame(ctx!, img, t, 1080, 1920, words, tag);
       }
@@ -253,7 +253,7 @@ export default function VideoPage() {
           height,
           fps: 30,
           onProgress: setProgress,
-          titleWords: [word1.trim() || 'Vital', word2.trim() || 'Sync'],
+          titleWords: [word1.trim() || DEFAULT_TITLE_WORDS[0], word2.trim() || DEFAULT_TITLE_WORDS[1]],
           tagline: tagline.trim() || DEFAULT_TAGLINE,
         },
         baseName,
@@ -305,7 +305,7 @@ export default function VideoPage() {
         animTime={animTime}
         scrubTime={scrubTime}
         onScrub={handleScrub}
-        titleWords={[word1 || 'Vital', word2 || 'Sync']}
+        titleWords={[word1 || DEFAULT_TITLE_WORDS[0], word2 || DEFAULT_TITLE_WORDS[1]]}
         tagline={tagline || DEFAULT_TAGLINE}
         scrubberBottomOffset={scrubberBottomOffset}
       />

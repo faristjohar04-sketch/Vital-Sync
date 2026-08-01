@@ -6,7 +6,19 @@
  * Produces a true video file without any screen-capture permission dialogs.
  */
 
-import { DEFAULT_TAGLINE } from '../../components/video/videoConstants';
+import { DEFAULT_TAGLINE, DEFAULT_TITLE_WORDS } from '../../components/video/videoConstants';
+
+/**
+ * Canonical renderer defaults — a single object all three entry-points
+ * (renderFrame, renderThumbnail, exportPulseVideo) resolve their parameter
+ * defaults from.  Tests can import this object and assert reference equality
+ * against DEFAULT_TITLE_WORDS / DEFAULT_TAGLINE, which proves the renderer
+ * cannot grow a separate inline fallback without breaking the test.
+ */
+export const RENDERER_DEFAULTS: { titleWords: [string, string]; tagline: string } = {
+  titleWords: DEFAULT_TITLE_WORDS,
+  tagline:    DEFAULT_TAGLINE,
+};
 
 export interface ExportOptions {
   width?: number;
@@ -97,8 +109,8 @@ export function renderFrame(
   t: number,   // current time in seconds (0 … DURATION)
   W: number,
   H: number,
-  titleWords: [string, string] = ['Vital', 'Sync'],
-  tagline = 'STAY IN SYNC.',
+  titleWords: [string, string] = RENDERER_DEFAULTS.titleWords,
+  tagline = RENDERER_DEFAULTS.tagline,
 ) {
   // Apply fallback before any size calculation so an empty string doesn't
   // produce the maximum font size (same behaviour as Scene1.tsx).
@@ -260,8 +272,8 @@ export async function renderThumbnail(
   width      = 1080,
   height     = 1920,
   t          = 5,   // keyframe time (seconds)
-  titleWords: [string, string] = ['Vital', 'Sync'],
-  tagline    = 'STAY IN SYNC.',
+  titleWords: [string, string] = RENDERER_DEFAULTS.titleWords,
+  tagline    = RENDERER_DEFAULTS.tagline,
 ): Promise<void> {
   canvas.width  = width;
   canvas.height = height;
@@ -282,8 +294,8 @@ export async function exportPulseVideo(
     height     = 1080,
     fps        = 30,
     onProgress,
-    titleWords = ['Vital', 'Sync'] as [string, string],
-    tagline    = 'STAY IN SYNC.',
+    titleWords = RENDERER_DEFAULTS.titleWords as [string, string],
+    tagline    = RENDERER_DEFAULTS.tagline,
   } = options;
 
   // Load heartbeat asset

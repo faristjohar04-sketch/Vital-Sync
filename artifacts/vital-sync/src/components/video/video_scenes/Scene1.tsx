@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, MotionValue, useTransform } from 'framer-motion';
 import { HeartbeatLine } from './HeartbeatLine';
-import { DEFAULT_TAGLINE } from '../videoConstants';
+import { DEFAULT_TAGLINE, DEFAULT_TITLE_WORDS } from '../videoConstants';
 
 interface Scene1Props {
   /** 0–10 s timeline driven externally. When scrubbing, locked to scrub position. */
@@ -43,8 +43,8 @@ function taglineFontSize(text: string): string {
  * on timeline ticks, and scrubbing / resuming are seamless.
  */
 export function Scene1({ animTime, titleWords, tagline }: Scene1Props) {
-  const word1 = titleWords?.[0] || 'Vital';
-  const word2 = titleWords?.[1] || 'Sync';
+  const word1 = titleWords?.[0] || DEFAULT_TITLE_WORDS[0];
+  const word2 = titleWords?.[1] || DEFAULT_TITLE_WORDS[1];
   const taglineText = tagline || DEFAULT_TAGLINE;
   // Normalised progress 0 → 1
   const p = useTransform(animTime, (t) => t / 10);
