@@ -6,7 +6,7 @@
 
 import { useState, useCallback, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
 import { useMotionValue } from 'framer-motion';
-import { Download, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Download, Loader2, CheckCircle2, AlertCircle, ChevronUp, ChevronDown } from 'lucide-react';
 import VideoTemplate from './VideoTemplate';
 import { exportPulseVideo, loadImage, renderFrame, pickMimeType } from '@/lib/video/canvasExporter';
 import { DEFAULT_TAGLINE } from './videoConstants';
@@ -141,6 +141,20 @@ export default function VideoPage() {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  // ── Compact panel mode (auto-collapse on short viewports) ────────────────────
+  /**
+   * Below 500 px the branding inputs and format selector auto-hide so the
+   * animation and scrubber remain fully visible.  The user can still reveal
+   * the full panel via the expand toggle.
+   */
+  const SHORT_VIEWPORT_PX = 500;
+  const [panelCollapsed, setPanelCollapsed] = useState(() => window.innerHeight < SHORT_VIEWPORT_PX);
+
+  /** Auto-collapse when the window shrinks below threshold; auto-expand otherwise. */
+  useEffect(() => {
+    setPanelCollapsed(viewportHeight < SHORT_VIEWPORT_PX);
+  }, [viewportHeight]);
 
   /**
    * Cap the offset so the scrubber never rises above 60% of the viewport height.
@@ -317,7 +331,7 @@ export default function VideoPage() {
       <div ref={exportPanelRef} className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-3">
 
         {/* Branding inputs */}
-        {(exportState === 'idle' || exportState === 'done') && (
+        {(exportState === 'idle' || exportState === 'done') && !panelCollapsed && (
           <div className="flex flex-col gap-2 w-72 p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
             <div className="flex items-center justify-between">
               <p className="text-[9px] font-semibold tracking-widest uppercase text-white/30">
@@ -371,7 +385,7 @@ export default function VideoPage() {
         )}
 
         {/* Format selector */}
-        {(exportState === 'idle' || exportState === 'done') && (
+        {(exportState === 'idle' || exportState === 'done') && !panelCollapsed && (
           <div className="flex gap-1 p-1 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md">
             {(Object.keys(FORMAT_CONFIG) as Format[]).map((f) => (
               <button
@@ -390,27 +404,41 @@ export default function VideoPage() {
           </div>
         )}
 
-        {/* Export button */}
-        <button
-          onClick={handleExport}
-          disabled={exportState === 'exporting'}
-          aria-label={`Export pulse animation as ${exportLabel}`}
-          className={[
-            'flex items-center gap-2.5 px-6 py-3 rounded-2xl font-bold text-sm tracking-wide uppercase transition-all duration-200 border backdrop-blur-md',
-            exportState === 'idle'
-              ? 'bg-[#57F542]/10 border-[#57F542]/30 text-[#57F542] hover:bg-[#57F542]/20 hover:border-[#57F542]/60 hover:shadow-[0_0_24px_rgba(87,245,66,0.25)]'
-              : exportState === 'exporting'
-              ? 'bg-[#57F542]/8 border-[#57F542]/20 text-[#57F542]/60 cursor-not-allowed'
-              : exportState === 'done'
-              ? 'bg-[#57F542]/15 border-[#57F542]/40 text-[#57F542]'
-              : 'bg-red-500/10 border-red-500/30 text-red-400',
-          ].join(' ')}
-        >
-          {exportState === 'idle'      && <><Download    className="w-4 h-4" /> Export {exportLabel}</>}
-          {exportState === 'exporting' && <><Loader2      className="w-4 h-4 animate-spin" /> Rendering… {pct}%</>}
-          {exportState === 'done'      && <><CheckCircle2 className="w-4 h-4" /> Downloaded</>}
-          {exportState === 'error'     && <><AlertCircle  className="w-4 h-4" /> Failed — try again</>}
-        </button>
+        {/* Export button + inline expand toggle (compact mode) */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExport}
+            disabled={exportState === 'exporting'}
+            aria-label={`Export pulse animation as ${exportLabel}`}
+            className={[
+              'flex items-center gap-2.5 px-6 py-3 rounded-2xl font-bold text-sm tracking-wide uppercase transition-all duration-200 border backdrop-blur-md',
+              exportState === 'idle'
+                ? 'bg-[#57F542]/10 border-[#57F542]/30 text-[#57F542] hover:bg-[#57F542]/20 hover:border-[#57F542]/60 hover:shadow-[0_0_24px_rgba(87,245,66,0.25)]'
+                : exportState === 'exporting'
+                ? 'bg-[#57F542]/8 border-[#57F542]/20 text-[#57F542]/60 cursor-not-allowed'
+                : exportState === 'done'
+                ? 'bg-[#57F542]/15 border-[#57F542]/40 text-[#57F542]'
+                : 'bg-red-500/10 border-red-500/30 text-red-400',
+            ].join(' ')}
+          >
+            {exportState === 'idle'      && <><Download    className="w-4 h-4" /> Export {exportLabel}</>}
+            {exportState === 'exporting' && <><Loader2      className="w-4 h-4 animate-spin" /> Rendering… {pct}%</>}
+            {exportState === 'done'      && <><CheckCircle2 className="w-4 h-4" /> Downloaded</>}
+            {exportState === 'error'     && <><AlertCircle  className="w-4 h-4" /> Failed — try again</>}
+          </button>
+
+          {/* Expand / collapse toggle — always visible so users can reveal the full panel */}
+          {(exportState === 'idle' || exportState === 'done') && (
+            <button
+              onClick={() => setPanelCollapsed((c) => !c)}
+              aria-label={panelCollapsed ? 'Expand export options' : 'Collapse export options'}
+              title={panelCollapsed ? 'Show branding & format options' : 'Hide branding & format options'}
+              className="flex items-center justify-center w-9 h-9 rounded-xl bg-white/5 border border-white/10 text-white/40 hover:text-white/70 hover:bg-white/10 transition-all duration-200 backdrop-blur-md"
+            >
+              {panelCollapsed ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+          )}
+        </div>
 
         {/* Progress bar */}
         {exportState === 'exporting' && (
@@ -428,14 +456,14 @@ export default function VideoPage() {
         )}
 
         {/* Filename preview */}
-        {(exportState === 'idle' || exportState === 'done') && (
+        {(exportState === 'idle' || exportState === 'done') && !panelCollapsed && (
           <p className="text-[10px] font-mono text-white/35 tracking-wide">
             {previewFilename}
           </p>
         )}
 
         {/* Helper text */}
-        {exportState === 'idle' && (
+        {exportState === 'idle' && !panelCollapsed && (
           <p className="text-[10px] font-medium text-white/25 tracking-widest uppercase">
             {cfg.dims} · 10 seconds · 30 fps
           </p>
