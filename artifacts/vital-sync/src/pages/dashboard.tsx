@@ -701,6 +701,14 @@ export function DashboardPage() {
                     </div>
                   )}
 
+                  {/* STREAK CHAIN — visual nodes at peak emotional moment */}
+                  <StreakChain
+                    compact
+                    missions={missions ?? []}
+                    streak={stats?.streak ?? 0}
+                    todayCompleted={todayCompleted}
+                  />
+
                   {/* Live countdown */}
                   <div className="flex items-center justify-between border-t border-white/5 pt-3">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">

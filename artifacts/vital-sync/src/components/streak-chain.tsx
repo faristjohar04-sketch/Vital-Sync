@@ -10,6 +10,8 @@ interface StreakChainProps {
   missions: Mission[];
   streak: number;
   todayCompleted: boolean;
+  /** Renders only the 7-node chain row — no card wrapper, header, urgency text, or milestone section */
+  compact?: boolean;
 }
 
 const DAY_LABELS = ["S", "M", "T", "W", "T", "F", "S"];
@@ -60,7 +62,7 @@ function getLast7Days(): string[] {
   });
 }
 
-export function StreakChain({ missions, streak, todayCompleted }: StreakChainProps) {
+export function StreakChain({ missions, streak, todayCompleted, compact }: StreakChainProps) {
   const days = useMemo(() => getLast7Days(), []);
   const today = new Date().toISOString().split("T")[0];
 
@@ -96,6 +98,57 @@ export function StreakChain({ missions, streak, todayCompleted }: StreakChainPro
 
   // Show "just hit milestone" celebration for 1 render cycle after completing at a milestone
   const justHitMilestone = todayCompleted && milestone.current !== null;
+
+  // ── COMPACT MODE — nodes only, no wrapper chrome ──────────────────────────
+  if (compact) {
+    return (
+      <div className="flex items-center justify-between gap-1 py-1">
+        {streakStatus.map((day, i) => {
+          const isActive = day.isDone;
+          const isToday = day.isToday;
+          const dayOfWeek = new Date(day.date + "T12:00:00").getDay();
+          return (
+            <div key={day.date} className="flex-1 flex flex-col items-center gap-1 relative">
+              {i < streakStatus.length - 1 && (
+                <div
+                  className={`absolute top-[13px] left-[calc(50%+10px)] right-0 h-px transition-colors duration-500 ${
+                    isActive && streakStatus[i + 1].isDone
+                      ? "bg-primary shadow-[0_0_4px_rgba(0,255,0,0.6)]"
+                      : "bg-border"
+                  }`}
+                  style={{ width: "calc(100% - 20px)" }}
+                />
+              )}
+              <div
+                className={`
+                  relative w-6 h-6 rounded-full flex items-center justify-center transition-all duration-500 z-10 shrink-0
+                  ${isActive
+                    ? "bg-primary/20 border-2 border-primary shadow-[0_0_10px_rgba(0,255,0,0.45)]"
+                    : isToday && !day.isDone
+                    ? "border-2 border-orange-500/60 bg-orange-500/10 animate-pulse"
+                    : "bg-background border-2 border-border opacity-40"
+                  }
+                `}
+              >
+                {isActive ? (
+                  <div className="w-2 h-2 rounded-full bg-primary shadow-[0_0_6px_rgba(0,255,0,0.8)]" />
+                ) : isToday ? (
+                  <div className="w-1.5 h-1.5 rounded-full bg-orange-500/60" />
+                ) : (
+                  <div className="w-1 h-1 rounded-full bg-border" />
+                )}
+              </div>
+              <span className={`text-[8px] font-bold uppercase tracking-wider ${
+                isToday ? (day.isDone ? "text-primary" : "text-orange-400") : isActive ? "text-primary/70" : "text-muted-foreground/40"
+              }`}>
+                {isToday ? "NOW" : DAY_LABELS[dayOfWeek]}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div className="bg-card border border-card-border rounded-2xl p-5 space-y-4">
