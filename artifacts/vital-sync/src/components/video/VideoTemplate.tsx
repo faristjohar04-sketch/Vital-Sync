@@ -212,7 +212,9 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
             return (
               <div
                 className="absolute bottom-full mb-2 -translate-x-1/2 px-2 py-0.5 rounded text-[10px] font-semibold tabular-nums text-[#57F542] bg-[#080A0D]/80 border border-[#57F542]/30 backdrop-blur-sm pointer-events-none whitespace-nowrap"
-                style={{ left: `calc(12px + ${(scrubTime / TOTAL_DURATION_S) * 100}% * (100% - 24px) / 100)` }}
+                style={{
+                  left: `clamp(56px, calc(12px + ${(scrubTime / TOTAL_DURATION_S) * 100}% * (100% - 24px) / 100), calc(100% - 56px))`,
+                }}
               >
                 {scrubTime.toFixed(1)}s{snapLabel ? ` · ${snapLabel}` : ''}
               </div>
