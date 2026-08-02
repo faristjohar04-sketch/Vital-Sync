@@ -709,6 +709,71 @@ export function DashboardPage() {
                     todayCompleted={todayCompleted}
                   />
 
+                  {/* 7-DAY STREAK FORECAST — shows what's at stake over the next week */}
+                  {(() => {
+                    const streak = stats?.streak ?? 0;
+                    // Build 7 nodes: today + next 6 days
+                    const today = new Date();
+                    const nodes = Array.from({ length: 7 }, (_, i) => {
+                      const d = new Date(today);
+                      d.setDate(today.getDate() + i);
+                      const dayLabel = ["SUN","MON","TUE","WED","THU","FRI","SAT"][d.getDay()];
+                      return { dayLabel, isToday: i === 0, isFuture: i > 0 };
+                    });
+                    const nextMilestone = [3, 7, 14, 21, 30, 50, 75, 100].find(m => m > streak);
+                    const daysToMilestone = nextMilestone != null ? nextMilestone - streak : null;
+                    return (
+                      <div className="border-t border-white/5 pt-3 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">
+                            7-Day Forecast
+                          </span>
+                          {daysToMilestone != null && daysToMilestone <= 7 && (
+                            <span className="text-[9px] font-black uppercase tracking-widest text-primary/70">
+                              {daysToMilestone === 1 ? "milestone tomorrow →" : `milestone in ${daysToMilestone}d →`}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-between gap-1">
+                          {nodes.map((node, i) => (
+                            <div key={i} className="flex-1 flex flex-col items-center gap-1 relative">
+                              {/* connector */}
+                              {i < nodes.length - 1 && (
+                                <div
+                                  className={`absolute top-[11px] left-[calc(50%+8px)] right-0 h-px ${
+                                    node.isToday ? "bg-primary/30" : "bg-border/30"
+                                  }`}
+                                  style={{ width: "calc(100% - 16px)" }}
+                                />
+                              )}
+                              <div className={`
+                                relative w-5 h-5 rounded-full flex items-center justify-center z-10 shrink-0
+                                ${node.isToday
+                                  ? "bg-primary/20 border-2 border-primary shadow-[0_0_8px_rgba(0,255,0,0.4)]"
+                                  : "bg-background border border-border/40 opacity-35"
+                                }
+                              `}>
+                                {node.isToday && (
+                                  <div className="w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_5px_rgba(0,255,0,0.8)]" />
+                                )}
+                              </div>
+                              <span className={`text-[7px] font-bold uppercase tracking-wide ${
+                                node.isToday ? "text-primary" : "text-muted-foreground/30"
+                              }`}>
+                                {node.isToday ? "NOW" : node.dayLabel}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="text-[9px] text-muted-foreground/60 uppercase tracking-widest font-bold text-center">
+                          {streak > 0
+                            ? `${streak}-day streak — return tomorrow or it resets`
+                            : "return tomorrow to build your chain"}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* Live countdown */}
                   <div className="flex items-center justify-between border-t border-white/5 pt-3">
                     <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
