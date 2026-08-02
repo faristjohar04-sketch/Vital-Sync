@@ -1,0 +1,479 @@
+Refine the existing Vital Sync website and mobile product experience so the entire brand is clearly positioned around fitness performance.
+
+Do not rebuild the application from scratch.
+Do not break authentication, user data, workout tracking, nutrition, recovery, XP, streaks, missions, or working features.
+Preserve the strong black-and-green visual identity, but remove any language or design choices that make Vital Sync feel like Astra OS, a productivity system, or an identity-coaching product.
+
+Vital Sync should own this territory:
+
+TRAINING
+NUTRITION
+RECOVERY
+PERFORMANCE
+STRENGTH
+MOBILITY
+CARDIO
+SLEEP
+BODY COMPOSITION
+FITNESS CONSISTENCY
+MEASURABLE PROGRESS
+
+The product should help the user understand and improve how their body performs.
+
+The user should not leave thinking:
+
+“This is a self-improvement philosophy app.”
+
+The user should leave thinking:
+
+“This system helps me train, recover, fuel, and perform better.”
+
+==================================================
+CORE POSITIONING
+==================================================
+
+Brand:
+
+Vital Sync
+
+Primary category:
+
+Fitness performance system
+
+Catchphrase:
+
+STAY IN SYNC.
+
+Core promise:
+
+Bring training, nutrition, recovery, and progress into one connected system.
+
+Vital Sync helps users:
+
+- Track training
+- Improve recovery
+- Build better nutrition habits
+- Monitor consistency
+- Understand performance
+- Complete daily fitness missions
+- Build streaks
+- Earn XP
+- Progress through levels
+- Make better fitness decisions
+
+Do not describe Vital Sync primarily as:
+
+- An identity system
+- A life operating system
+- A productivity tool
+- A discipline philosophy
+- A task manager
+
+Consistency matters, but it should support physical progress.
+
+==================================================
+BRAND TONE
+==================================================
+
+Use a tone that is:
+
+- Athletic
+- Energetic
+- Practical
+- Modern
+- Confident
+- Clear
+- Performance-oriented
+- Useful
+- Evidence-aware
+
+Avoid:
+
+- Vague motivation
+- Deep identity language
+- Life-coaching language
+- Corporate SaaS language
+- Bro-science
+- Guaranteed physical results
+- Medical claims
+- Military language
+- Excessive aggression
+
+==================================================
+HOMEPAGE HERO
+==================================================
+
+Use this structure:
+
+Eyebrow:
+
+PERFORMANCE, CONNECTED.
+
+Primary headline:
+
+STAY IN SYNC.
+
+Supporting copy:
+
+Bring your training, nutrition, recovery, and daily performance into one connected system.
+
+Primary CTA:
+
+START YOUR TRAINING
+
+Secondary CTA:
+
+SEE HOW IT WORKS
+
+Optional supporting line:
+
+Train.
+Fuel.
+Recover.
+Progress.
+
+Do not lead with philosophy.
+
+Lead with physical performance and measurable progress.
+
+==================================================
+PROBLEM SECTION
+==================================================
+
+Section label:
+
+THE REAL PROBLEM
+
+Headline:
+
+YOUR FITNESS IS SCATTERED.
+
+Body:
+
+Your workouts live in one place.
+
+Your nutrition lives somewhere else.
+
+Your recovery is mostly guessed.
+
+Your consistency is difficult to measure.
+
+Vital Sync brings the entire fitness process together.
+
+End with:
+
+When everything works together, progress stops feeling random.
+
+==================================================
+PERFORMANCE SYSTEM SECTION
+==================================================
+
+Section label:
+
+THE VITAL SYNC SYSTEM
+
+Headline:
+
+EVERY PART OF PERFORMANCE, CONNECTED.
+
+Create a clear flow:
+
+1. TRAIN
+
+Track sessions, exercises, intensity, and progression.
+
+2. FUEL
+
+Support performance with better nutrition habits.
+
+3. RECOVER
+
+Monitor sleep, soreness, hydration, and readiness.
+
+4. CONSISTENCY
+
+Build repeatable habits, missions, and streaks.
+
+5. PROGRESS
+
+See measurable changes over time.
+
+Use fitness-specific icons and motion.
+
+Do not use identity or productivity diagrams.
+
+==================================================
+CORE FEATURES
+==================================================
+
+Rewrite features around physical outcomes.
+
+TRAINING SYSTEM
+
+Know what to train and track whether performance is improving.
+
+RECOVERY INSIGHTS
+
+Understand whether your body is ready to push, maintain, or recover.
+
+NUTRITION HABITS
+
+Keep the food and hydration habits that support your goals visible.
+
+DAILY FITNESS MISSIONS
+
+Complete focused actions that support physical progress.
+
+XP AND LEVELS
+
+Turn consistent fitness behavior into visible progression.
+
+STREAKS
+
+Build continuity without treating one missed day as total failure.
+
+PERFORMANCE RECORD
+
+Track strength, conditioning, mobility, recovery, and body metrics over time.
+
+Lead with the benefit, then explain the feature.
+
+==================================================
+DASHBOARD DIRECTION
+==================================================
+
+The main dashboard should prioritize:
+
+- Today’s training or recovery directive
+- Readiness or recovery status
+- XP and level progress
+- Current streak
+- Training history
+- Nutrition habits
+- Hydration
+- Sleep
+- Upcoming mission
+- Performance trends
+
+Use the full device screen.
+
+Do not leave large dead areas.
+
+Use responsive layouts for phones and tablets.
+
+The dashboard should feel like a fitness-performance center, not a productivity dashboard.
+
+==================================================
+AI COACH DIRECTION
+==================================================
+
+When AI features are implemented, position them around fitness decisions.
+
+Examples:
+
+- Recovery is lower today. Reduce training intensity.
+- You completed four sessions this week.
+- Your pulling strength is improving.
+- Hydration has been inconsistent for three days.
+- You may be ready to progress this movement.
+- Your sleep trend is affecting recovery.
+
+Do not let the AI coach give diagnoses.
+
+Do not invent recommendations without user data.
+
+Clearly mark planned features as coming soon until functional.
+
+==================================================
+EMOTIONAL BRAND SECTION
+==================================================
+
+Use a cinematic full-width section.
+
+Copy:
+
+PROGRESS IS NOT ONE WORKOUT.
+
+IT IS WHAT YOU TRAIN.
+
+WHAT YOU FUEL.
+
+HOW YOU RECOVER.
+
+AND WHETHER YOU RETURN READY.
+
+End with:
+
+VITAL SYNC
+
+STAY IN SYNC.
+
+Keep it physical and performance-focused.
+
+Do not turn it into identity philosophy.
+
+==================================================
+CONTENT DIRECTION
+==================================================
+
+Prepare the website and content system around these pillars:
+
+- Strength
+- Muscle growth
+- Fat loss
+- Conditioning
+- Boxing performance
+- Mobility
+- Recovery
+- Sleep
+- Hydration
+- Nutrition
+- Supplements
+- Cardio
+- Body composition
+- Fitness consistency
+
+Example content hooks:
+
+- Why are you stronger but not growing?
+- How many rest days do you really need?
+- Cardio before or after weights?
+- Why do your legs feel heavy?
+- Does eating late actually cause fat gain?
+- How much protein do you really need?
+- Why are you still tired after eight hours?
+- Walking versus running for fat loss.
+- What does HRV actually tell you?
+- Why does your performance drop after poor sleep?
+
+Product mentions should connect to the topic:
+
+“Track the pattern inside Vital Sync.”
+
+“Keep your training and recovery in sync.”
+
+“Use Vital Sync to see whether the habit is actually improving.”
+
+Do not force a promotion into every post.
+
+==================================================
+CTA SYSTEM
+==================================================
+
+Use Vital Sync-specific CTAs:
+
+- Stay in Sync
+- Start Training
+- Track Your Progress
+- Recover Better
+- Fuel Performance
+- Build Your Streak
+- Start Your Mission
+- See Your Performance
+
+Avoid:
+
+- Start Becoming
+- Build Your Identity
+- Become Who You Said You’d Be
+- Life-system language
+
+==================================================
+VISUAL DIRECTION
+==================================================
+
+Vital Sync should feel:
+
+- Alive
+- Athletic
+- Measurable
+- Modern
+- Energetic
+- Premium
+- Performance-driven
+
+Use:
+
+- Black and deep charcoal
+- Neon or electric green selectively
+- White typography
+- Orange for rewards or warnings
+- Pulse graphics
+- Fitness data
+- Progress bars
+- Movement
+- Subtle glow
+- Strong visual hierarchy
+
+Avoid:
+
+- Flat empty screens
+- Excessive neon everywhere
+- Military terminal language
+- Identity journaling visuals
+- Productivity interfaces
+- Generic stock fitness imagery
+- Overly polished influencer aesthetics
+
+==================================================
+SOCIAL PROOF
+==================================================
+
+When real product data exists, show:
+
+- Workouts completed
+- Active fitness streaks
+- Recovery missions completed
+- XP earned
+- Weekly consistency
+- Strength improvements
+- Community challenges completed
+
+Do not invent user counts, testimonials, or performance claims.
+
+==================================================
+SEO DIRECTION
+==================================================
+
+Build Vital Sync around search intent such as:
+
+- how many days should I workout
+- why am I not gaining muscle
+- cardio before or after weights
+- how many rest days do I need
+- how to recover faster
+- why am I always sore
+- how much protein do I need
+- does eating late make you gain weight
+- best workout split
+- how to improve mobility
+- why am I tired after sleeping
+- how to improve fitness consistency
+
+Metadata:
+
+Title:
+
+Vital Sync — Training, Nutrition, Recovery and Performance
+
+Meta description:
+
+Vital Sync connects training, nutrition, recovery, habits, and performance in one fitness system. Track progress, build streaks, and stay in sync.
+
+==================================================
+FINAL OBJECTIVE
+==================================================
+
+After the refinement, the product must clearly communicate:
+
+Vital Sync is not about becoming a different person through philosophy.
+
+It is about helping the user’s body perform better through connected fitness actions.
+
+The entire website, app interface, CTAs, copy, content system, and product presentation should reinforce:
+
+TRAIN → FUEL → RECOVER → TRACK → PERFORM
+
+Verify that the final experience does not blur into Astra OS.
+
+If the message is about how the body performs, it belongs to Vital Sync.

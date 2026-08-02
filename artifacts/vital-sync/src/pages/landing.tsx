@@ -20,46 +20,46 @@ function cn(...classes: (string | undefined | null | false)[]) {
 
 /* ─── data ─── */
 const LOOP_STEPS = [
-  { icon: Target,   label: "Receive Mission" },
-  { icon: Zap,      label: "Complete It"     },
-  { icon: Star,     label: "Earn XP"         },
-  { icon: Flame,    label: "Build Streak"    },
-  { icon: Shield,   label: "Rank Up"         },
+  { icon: Dumbbell,   label: "Train"       },
+  { icon: Salad,      label: "Fuel"        },
+  { icon: Moon,       label: "Recover"     },
+  { icon: BarChart3,  label: "Track"       },
+  { icon: TrendingUp, label: "Progress"    },
 ];
 
 const FEATURES = [
   {
     icon: Target,
     tag:  "Daily Missions",
-    title: "KNOW WHAT TO DO TODAY.",
-    desc:  "Receive clear fitness actions that keep you moving without overthinking your next step.",
+    title: "KNOW WHAT TO TRAIN TODAY.",
+    desc:  "Receive focused fitness actions covering training, nutrition, and recovery — no guesswork about what to do next.",
   },
   {
     icon: BarChart3,
-    tag:  "Discipline Score",
+    tag:  "Consistency Score",
     title: "SEE YOUR CONSISTENCY GROW.",
-    desc:  "Track the actions you complete and build a score that reflects how reliably you follow through.",
+    desc:  "Track completed actions and build a score that shows how reliably you follow through on your training and recovery.",
   },
   {
     icon: Skull,
     tag:  "Boss Battles",
-    title: "PROVE IT UNDER PRESSURE.",
-    desc:  "Take on focused seven-day challenges designed to test your habits, effort and follow-through.",
+    title: "TEST YOURSELF UNDER PRESSURE.",
+    desc:  "Take on focused seven-day challenges designed to push a specific fitness habit, training quality, or recovery behaviour.",
   },
   {
     icon: Award,
-    tag:  "Badge System",
+    tag:  "Performance Badges",
     title: "EARN PROOF OF PROGRESS.",
-    desc:  "Unlock badges that represent completed milestones, stronger habits and real consistency.",
+    desc:  "Unlock badges that mark real milestones — training streaks, workout counts, recovery habits, and consistency over time.",
   },
 ];
 
 const OUTCOMES = [
-  { icon: RefreshCw,    title: "Build a routine you can repeat",    body: "Missions create daily momentum that compounds over weeks." },
-  { icon: TrendingUp,   title: "Track progress without guessing",   body: "Every action lands in your Discipline Score and XP record." },
-  { icon: Moon,         title: "Recover with more intention",       body: "Recovery missions make rest part of the system, not an afterthought." },
-  { icon: Shield,       title: "Stay accountable on difficult days", body: "Streak stakes and daily briefings keep the chain visible." },
-  { icon: Brain,        title: "Turn consistency into identity",    body: "Rank up through ranks that reflect who you are becoming." },
+  { icon: RefreshCw,    title: "Build a training routine you can repeat",  body: "Daily missions create momentum that compounds into real physical progress over weeks." },
+  { icon: TrendingUp,   title: "Track progress without guessing",          body: "Every action lands in your Consistency Score and XP record — so you can see what's working." },
+  { icon: Moon,         title: "Recover with more intention",              body: "Recovery missions make rest, sleep, and hydration part of the system, not an afterthought." },
+  { icon: Shield,       title: "Stay on track on difficult days",          body: "Streak tracking and daily missions keep your fitness habit visible when motivation is low." },
+  { icon: TrendingUp,   title: "Turn consistency into measurable progress", body: "XP, streaks, and levels reflect how consistently you show up — not just how hard you trained once." },
 ];
 
 const COACH_CARDS = [
@@ -135,8 +135,8 @@ export function LandingPage() {
   return (
     <>
       <Helmet>
-        <title>Vital Sync — Training, Nutrition, Recovery and Consistency</title>
-        <meta name="description" content="Vital Sync brings training, nutrition, recovery and daily habits into one gamified fitness system. Complete missions, build streaks and stay in sync." />
+        <title>Vital Sync — Training, Nutrition, Recovery and Performance</title>
+        <meta name="description" content="Vital Sync connects training, nutrition, recovery, habits, and performance in one fitness system. Track progress, build streaks, and stay in sync." />
         <meta name="robots" content="index, follow" />
         <link rel="canonical" href={`${origin}/`} />
         <meta property="og:title" content="Vital Sync — Training, Nutrition, Recovery and Consistency" />
@@ -179,7 +179,7 @@ export function LandingPage() {
             </div>
             <Link href="/signup">
               <Button size="sm" className="h-8 px-4 text-[11px] font-black bg-primary text-black hover:bg-primary/90 uppercase tracking-widest shrink-0 hover:shadow-[0_0_20px_rgba(0,255,0,0.3)] transition-all">
-                Start Your Mission
+                Start Training
               </Button>
             </Link>
           </div>
@@ -210,7 +210,7 @@ export function LandingPage() {
           <div className="relative z-10 max-w-3xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-1000">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/30 bg-primary/10 text-primary text-[11px] font-black tracking-widest uppercase shadow-[0_0_20px_rgba(0,255,0,0.15)]">
               <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-              Performance Driven Fitness
+              Performance, Connected.
             </div>
 
             <h1 id="hero-heading" className="text-5xl md:text-7xl font-black tracking-tight leading-tight uppercase">
@@ -220,25 +220,24 @@ export function LandingPage() {
             </h1>
 
             <p className="text-2xl md:text-3xl font-black tracking-tight text-white uppercase leading-tight">
-              Train With Purpose.<br />
-              Recover With Intention.
+              Train. Fuel. Recover. Progress.
             </p>
 
             <p className="text-base md:text-lg text-muted-foreground max-w-xl mx-auto leading-relaxed">
-              Bring your training, nutrition, recovery and daily habits into one system.
+              Bring your training, nutrition, recovery, and daily performance into one connected system.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
               <Link href="/signup">
                 <Button size="lg" className="w-full sm:w-auto h-14 px-10 text-base font-black bg-primary text-black hover:bg-primary/90 hover:shadow-[0_0_40px_rgba(0,255,0,0.4)] transition-all uppercase tracking-wider rounded-xl">
-                  Start Your Mission
+                  Start Training
                 </Button>
               </Link>
-              <Link href="/login">
+              <a href="#why">
                 <Button size="lg" variant="outline" className="w-full sm:w-auto h-14 px-10 text-base font-black border-white/20 hover:bg-white/[0.05] transition-all uppercase tracking-wider rounded-xl">
-                  Log In
+                  See How It Works
                 </Button>
-              </Link>
+              </a>
             </div>
           </div>
         </section>
@@ -283,17 +282,18 @@ export function LandingPage() {
             <div>
               <p className="text-[10px] font-black text-primary/70 uppercase tracking-[0.4em] mb-3">The Real Problem</p>
               <h2 id="problem-heading" className="text-3xl md:text-4xl font-black uppercase tracking-tight text-white leading-tight">
-                You Do Not Need<br />Another Fitness Plan.
+                Your Fitness<br />Is Scattered.
               </h2>
             </div>
             <div className="space-y-2 text-muted-foreground text-base leading-relaxed">
-              <p>You already know you should train.</p>
-              <p>You already know you should eat better.</p>
-              <p>You already know recovery matters.</p>
-              <p className="pt-2 text-white/80">The problem is doing it consistently long enough to see results.</p>
+              <p>Your workouts live in one place.</p>
+              <p>Your nutrition lives somewhere else.</p>
+              <p>Your recovery is mostly guessed.</p>
+              <p>Your consistency is difficult to measure.</p>
+              <p className="pt-2 text-white/80">Vital Sync brings the entire fitness process together.</p>
             </div>
             <div className="inline-block px-5 py-3 rounded-2xl border border-primary/30 bg-primary/10 text-primary font-black uppercase tracking-wide text-sm shadow-[0_0_20px_rgba(0,255,0,0.1)]">
-              Vital Sync turns the right actions into a system you can repeat.
+              When everything works together, progress stops feeling random.
             </div>
           </div>
         </section>
@@ -302,9 +302,9 @@ export function LandingPage() {
         <section id="loop" className="py-20 px-6 border-t border-white/[0.06]" aria-labelledby="loop-heading">
           <div className="max-w-4xl mx-auto text-center space-y-8">
             <div>
-              <p className="text-[10px] font-black text-primary uppercase tracking-[0.4em] mb-3">The Core Loop</p>
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.4em] mb-3">The Vital Sync System</p>
               <h2 id="loop-heading" className="text-3xl md:text-4xl font-black uppercase tracking-tight text-white">
-                One System. Repeatable Daily.
+                Every Part Of Performance,<br />Connected.
               </h2>
             </div>
             <div className="flex items-center justify-center gap-1 flex-wrap">
@@ -323,7 +323,7 @@ export function LandingPage() {
               ))}
             </div>
             <p className="text-sm text-muted-foreground font-bold uppercase tracking-widest">
-              Every completed action moves your fitness identity forward.
+              Training, fuelling, and recovery — working together, every day.
             </p>
           </div>
         </section>
@@ -463,10 +463,10 @@ export function LandingPage() {
               <p>It Is What You Train.</p>
               <p>What You Fuel.</p>
               <p>How You Recover.</p>
-              <p className="text-white">And Whether You Return Tomorrow.</p>
+              <p className="text-white">And Whether You Return Ready.</p>
             </div>
             <div className="pt-6 space-y-1">
-              <p className="text-xl font-black uppercase tracking-widest text-white">Keep It Together.</p>
+              <p className="text-xl font-black uppercase tracking-widest text-white">Vital Sync.</p>
               <p className="text-2xl font-black uppercase tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/60 drop-shadow-[0_0_20px_rgba(0,255,0,0.4)]">
                 Stay In Sync.
               </p>
@@ -544,24 +544,24 @@ export function LandingPage() {
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[300px] bg-primary/10 blur-[100px] rounded-full pointer-events-none" />
           <div className="max-w-2xl mx-auto text-center space-y-6 relative z-10">
             <h2 id="cta-heading" className="text-4xl md:text-5xl font-black uppercase tracking-tight leading-tight">
-              Your Next Level Is Not Found.
+              Train. Fuel. Recover.
               <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/60 drop-shadow-[0_0_20px_rgba(0,255,0,0.4)]">
-                It Is Built.
+                Track Your Progress.
               </span>
             </h2>
             <p className="text-muted-foreground text-base leading-relaxed">
-              One mission. One action. One day at a time.
+              One connected system. Every part of performance, working together.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
               <Link href="/signup">
                 <Button size="lg" className="w-full sm:w-auto h-14 px-10 text-base font-black bg-primary text-black hover:bg-primary/90 hover:shadow-[0_0_40px_rgba(0,255,0,0.4)] transition-all uppercase tracking-wider rounded-xl">
-                  Start Your Mission
+                  Start Training
                 </Button>
               </Link>
               <a href="#why">
                 <Button size="lg" variant="outline" className="w-full sm:w-auto h-14 px-10 text-base font-black border-white/20 hover:bg-white/[0.05] transition-all uppercase tracking-wider rounded-xl">
-                  Explore The System
+                  See How It Works
                 </Button>
               </a>
             </div>

@@ -648,8 +648,8 @@ export default function OnboardingScreen() {
         ];
         return (
           <View>
-            <Text style={styles.eyebrow}>MISSION BRIEF</Text>
-            <Text style={styles.bigTitle}>{"TODAY'S STARTING\nPLAN"}</Text>
+            <Text style={styles.eyebrow}>TODAY'S PLAN</Text>
+            <Text style={styles.bigTitle}>{"YOUR STARTING\nPLAN"}</Text>
             {items.map((item) => (
               <View key={item.label} style={styles.planCard}>
                 <View style={styles.planCardHeader}>
@@ -672,7 +672,7 @@ export default function OnboardingScreen() {
         return (
           <View>
             <Text style={styles.eyebrow}>FIRST WEEK</Text>
-            <Text style={styles.bigTitle}>{"YOUR 7-DAY\nSYNC PROTOCOL"}</Text>
+            <Text style={styles.bigTitle}>{"YOUR FIRST\n7 DAYS"}</Text>
             <Text style={styles.protocolIntro}>
               {"Week 1 is not about doing everything.\nIt is about proving what you can repeat."}
             </Text>
@@ -699,8 +699,8 @@ export default function OnboardingScreen() {
         return (
           <View style={styles.activationWrap}>
             <View style={styles.activationGlow} pointerEvents="none" />
-            <Text style={[styles.eyebrow, { color: G }]}>VITAL SYNC COMMAND</Text>
-            <Text style={styles.activationTitle}>{"YOUR SYSTEM\nIS READY."}</Text>
+            <Text style={[styles.eyebrow, { color: G }]}>VITAL SYNC</Text>
+            <Text style={styles.activationTitle}>{"YOUR PLAN\nIS READY."}</Text>
             <View style={styles.activationCard}>
               <View style={styles.activationRow}>
                 <Text style={styles.activationLabel}>Profile</Text>
@@ -713,7 +713,7 @@ export default function OnboardingScreen() {
               </View>
               <View style={styles.divider} />
               <View style={styles.activationRow}>
-                <Text style={styles.activationLabel}>First Protocol</Text>
+                <Text style={styles.activationLabel}>Week 1 Plan</Text>
                 <Text style={styles.activationValue}>7 days</Text>
               </View>
             </View>
