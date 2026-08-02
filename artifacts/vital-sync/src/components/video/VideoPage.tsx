@@ -456,7 +456,7 @@ export default function VideoPage() {
         )}
 
         {/* Filename preview */}
-        {(exportState === 'idle' || exportState === 'done') && !panelCollapsed && (
+        {(exportState === 'idle' || exportState === 'exporting' || exportState === 'done') && !panelCollapsed && (
           <p className="text-[10px] font-mono text-white/35 tracking-wide">
             {previewFilename}
           </p>
