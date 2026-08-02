@@ -27,6 +27,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -47,6 +48,7 @@ function getTodayKey() {
 
 const REMINDER_BANNER_DISMISSED_KEY = "reminder_banner_dismissed";
 const LAST_STREAK_KEY = "vs_lastStreak";
+const NOTIF_NUDGE_SHOWN_KEY = "notif_nudge_shown";
 
 const LEVEL_NAMES: Record<number, string> = {
   1: "Rookie", 2: "Rookie II", 3: "Rookie III",
@@ -480,14 +482,18 @@ export default function MissionScreen() {
   const [reminderStatus, setReminderStatus] = useState<NotificationPermissionStatus | null>(null);
   const [reminderDismissed, setReminderDismissed] = useState(true);
   const [reminderEnabling, setReminderEnabling] = useState(false);
+  const [showNotifNudge, setShowNotifNudge] = useState(false);
+  const nudgeShownRef = useRef(false);
 
   useEffect(() => {
     Promise.all([
       getNotificationPermissionStatus(),
       AsyncStorage.getItem(REMINDER_BANNER_DISMISSED_KEY),
-    ]).then(([status, dismissed]) => {
+      AsyncStorage.getItem(NOTIF_NUDGE_SHOWN_KEY),
+    ]).then(([status, dismissed, nudgeShown]) => {
       setReminderStatus(status);
       setReminderDismissed(!!dismissed);
+      nudgeShownRef.current = !!nudgeShown;
     });
   }, []);
 
@@ -512,6 +518,32 @@ export default function MissionScreen() {
   const handleDismissReminderBanner = () => {
     setReminderDismissed(true);
     AsyncStorage.setItem(REMINDER_BANNER_DISMISSED_KEY, "1");
+  };
+
+  const handleNudgeDismiss = () => {
+    setShowNotifNudge(false);
+  };
+
+  const handleNudgeEnable = () => {
+    setReminderEnabling(true);
+    const ctx = {
+      streak: stats?.streak ?? 0,
+      missionTitle: mission?.title,
+      missionCategory: mission?.category,
+    };
+    Promise.all([
+      scheduleStreakNotification(ctx),
+      scheduleMorningBriefing(ctx),
+    ])
+      .then(() => getNotificationPermissionStatus())
+      .then((status) => {
+        setReminderStatus(status);
+        setReminderEnabling(false);
+        setShowNotifNudge(false);
+        // Also mark the persistent banner as dismissed since user already acted
+        setReminderDismissed(true);
+        AsyncStorage.setItem(REMINDER_BANNER_DISMISSED_KEY, "1");
+      });
   };
 
   const showReminderBanner = reminderStatus === "undetermined" && !reminderDismissed;
@@ -645,6 +677,17 @@ export default function MissionScreen() {
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
 
+        // Show notification nudge if permissions undetermined and not shown before
+        getNotificationPermissionStatus().then((status) => {
+          setReminderStatus(status);
+          if (status === "undetermined" && !nudgeShownRef.current) {
+            nudgeShownRef.current = true;
+            AsyncStorage.setItem(NOTIF_NUDGE_SHOWN_KEY, "1");
+            // Slight delay so the mission-complete animation plays first
+            setTimeout(() => setShowNotifNudge(true), 1200);
+          }
+        });
+
         if (result.leveledUp) {
           const levelName = LEVEL_NAMES[result.newLevel] ?? `Level ${result.newLevel}`;
           setTimeout(() => {
@@ -687,6 +730,62 @@ export default function MissionScreen() {
 
   return (
     <>
+      {/* ── Notification nudge bottom sheet ── */}
+      <Modal
+        visible={showNotifNudge}
+        transparent
+        animationType="slide"
+        statusBarTranslucent
+        onRequestClose={handleNudgeDismiss}
+      >
+        <Pressable style={styles.nudgeBackdrop} onPress={handleNudgeDismiss}>
+          <Pressable style={styles.nudgeSheet} onPress={() => {}}>
+            {/* Handle bar */}
+            <View style={styles.nudgeHandle} />
+
+            {/* Bell icon */}
+            <View style={styles.nudgeIconWrap}>
+              <Feather name="bell" size={28} color={colors.primary} />
+            </View>
+
+            <Text style={styles.nudgeTitle}>RECEIVE TOMORROW'S DIRECTIVE</Text>
+            <Text style={styles.nudgeBody}>
+              Get your morning mission briefing at 7am and a 9pm streak alert so you never miss a day.
+            </Text>
+
+            {/* Tomorrow directive preview */}
+            <View style={styles.nudgeDirectivePreview}>
+              <View style={styles.nudgeDirectiveRow}>
+                <Feather name="lock" size={10} color={colors.mutedForeground} />
+                <Text style={styles.nudgeDirectiveLabel}>TOMORROW'S DIRECTIVE</Text>
+              </View>
+              <Text style={styles.nudgeDirectiveTitle}>INTEL INCOMING — ENABLE TO UNLOCK</Text>
+            </View>
+
+            {/* Actions */}
+            <Pressable
+              testID="notif-nudge-enable-btn"
+              style={({ pressed }) => [styles.nudgeEnableBtn, pressed && { opacity: 0.85 }, reminderEnabling && { opacity: 0.6 }]}
+              onPress={handleNudgeEnable}
+              disabled={reminderEnabling}
+            >
+              {reminderEnabling
+                ? <ActivityIndicator color="#000000" size="small" />
+                : <Text style={styles.nudgeEnableBtnText}>ENABLE NOTIFICATIONS</Text>
+              }
+            </Pressable>
+
+            <Pressable
+              testID="notif-nudge-dismiss-btn"
+              style={({ pressed }) => [styles.nudgeDismissBtn, pressed && { opacity: 0.7 }]}
+              onPress={handleNudgeDismiss}
+            >
+              <Text style={styles.nudgeDismissBtnText}>Not now</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       {/* Level-up overlay */}
       {levelUpData && (
         <View style={styles.levelUpOverlay} pointerEvents="none">
@@ -1921,6 +2020,114 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       letterSpacing: 2,
       marginTop: 6,
     },
+
+    // ── Notification nudge bottom sheet ──
+    nudgeBackdrop: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.72)",
+      justifyContent: "flex-end",
+    },
+    nudgeSheet: {
+      backgroundColor: colors.card,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      borderTopWidth: 1,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderColor: colors.border,
+      paddingTop: 12,
+      paddingBottom: 36,
+      paddingHorizontal: 24,
+      alignItems: "center",
+    },
+    nudgeHandle: {
+      width: 40,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: colors.border,
+      marginBottom: 24,
+    },
+    nudgeIconWrap: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      backgroundColor: "rgba(0,230,71,0.08)",
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.25)",
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 20,
+    },
+    nudgeTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 16,
+      letterSpacing: 3,
+      color: colors.foreground,
+      textAlign: "center",
+      marginBottom: 10,
+    },
+    nudgeBody: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 13,
+      color: colors.mutedForeground,
+      textAlign: "center",
+      lineHeight: 20,
+      marginBottom: 20,
+    },
+    nudgeDirectivePreview: {
+      width: "100%",
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.2)",
+      borderRadius: 12,
+      backgroundColor: "rgba(0,230,71,0.04)",
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      marginBottom: 24,
+      gap: 6,
+    },
+    nudgeDirectiveRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+    },
+    nudgeDirectiveLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 8,
+      letterSpacing: 2,
+      color: colors.mutedForeground,
+      textTransform: "uppercase",
+    },
+    nudgeDirectiveTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 13,
+      letterSpacing: 1.5,
+      color: "rgba(0,230,71,0.45)",
+      textTransform: "uppercase",
+    },
+    nudgeEnableBtn: {
+      width: "100%",
+      backgroundColor: colors.primary,
+      borderRadius: 14,
+      paddingVertical: 16,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 12,
+    },
+    nudgeEnableBtnText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 13,
+      letterSpacing: 2,
+      color: "#000000",
+    },
+    nudgeDismissBtn: {
+      paddingVertical: 10,
+      paddingHorizontal: 24,
+    },
+    nudgeDismissBtnText: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 13,
+      color: colors.mutedForeground,
+    },
   });
 }
 
@@ -2296,3 +2503,4 @@ function makeDailyRewardStyles(colors: ReturnType<typeof useColors>) {
     },
   });
 }
+
