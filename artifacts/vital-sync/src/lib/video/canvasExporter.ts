@@ -67,15 +67,24 @@ export function pickMimeType(): string {
 // ── font-size scaling helpers (mirrors Scene1.tsx logic) ─────────────────────
 
 /**
+ * Mirrors TITLE_MIN_VW / TITLE_BASE_VW from Scene1.tsx so both renderers stay
+ * in lockstep.  Floor is 4.5 vw (the value at 24 combined chars), which prevents
+ * any further shrinkage in the 24–32 char range.
+ */
+const TITLE_MIN_VW  = 4.5;
+const TITLE_BASE_VW = 7;
+
+/**
  * Returns a multiplier (≤1) applied to the base title pixel size so that
  * longer combined names scale down the same way Scene1.tsx does via vw units.
+ * Never returns a value below TITLE_MIN_VW / TITLE_BASE_VW (≈ 0.643).
  */
 function titleSizeMultiplier(w1: string, w2: string): number {
   const len = w1.length + w2.length;
   if (len <= 10) return 1;
-  if (len <= 16) return (7 - (len - 10) * (1.5 / 6)) / 7;   // 7 → 5.5 vw
-  if (len <= 24) return (5.5 - (len - 16) * (1.0 / 8)) / 7; // 5.5 → 4.5 vw
-  return (4.5 - (len - 24) * (0.5 / 8)) / 7;                 // 4.5 → 4.0 vw
+  if (len <= 16) return Math.max(TITLE_MIN_VW, 7 - (len - 10) * (1.5 / 6)) / TITLE_BASE_VW;   // 7 → 5.5 vw
+  if (len <= 24) return Math.max(TITLE_MIN_VW, 5.5 - (len - 16) * (1.0 / 8)) / TITLE_BASE_VW; // 5.5 → 4.5 vw
+  return TITLE_MIN_VW / TITLE_BASE_VW; // floor: no further shrinkage past 24 chars
 }
 
 /**

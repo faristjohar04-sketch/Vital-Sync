@@ -13,17 +13,26 @@ interface Scene1Props {
 }
 
 /**
+ * Minimum title font size in vw.  Set to 4.5 — the value reached at 24 combined
+ * characters — so the last scaling segment (24–32 chars) no longer shrinks the
+ * title further.  At the supported maximum (32 chars / 16+16) the title was
+ * reaching 4.0 vw (~43 px on a 1080 px-wide viewport), which is visibly small.
+ */
+const TITLE_MIN_VW = 4.5;
+
+/**
  * Returns a vw font-size string that scales down when the combined character
  * count of both title words grows beyond a comfortable threshold.
  * word1 + word2 max combined = 32 chars (maxLength 16 each).
+ * Never returns a value below TITLE_MIN_VW (4.5 vw).
  */
 function titleFontSize(w1: string, w2: string): string {
   const len = w1.length + w2.length;
-  // Smooth linear interpolation between breakpoints
+  // Smooth linear interpolation between breakpoints, floored at TITLE_MIN_VW
   if (len <= 10) return '7vw';
-  if (len <= 16) return `${(7 - (len - 10) * (1.5 / 6)).toFixed(2)}vw`; // 7 → 5.5
-  if (len <= 24) return `${(5.5 - (len - 16) * (1.0 / 8)).toFixed(2)}vw`; // 5.5 → 4.5
-  return `${(4.5 - (len - 24) * (0.5 / 8)).toFixed(2)}vw`; // 4.5 → 4.0
+  if (len <= 16) return `${Math.max(TITLE_MIN_VW, 7 - (len - 10) * (1.5 / 6)).toFixed(2)}vw`; // 7 → 5.5
+  if (len <= 24) return `${Math.max(TITLE_MIN_VW, 5.5 - (len - 16) * (1.0 / 8)).toFixed(2)}vw`; // 5.5 → 4.5
+  return `${TITLE_MIN_VW.toFixed(2)}vw`; // floor: no further shrinkage past 24 chars
 }
 
 /**
