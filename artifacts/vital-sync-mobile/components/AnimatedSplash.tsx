@@ -49,6 +49,10 @@ async function triggerQRSHaptic(reducedMotion: boolean) {
 export function AnimatedSplash({ onComplete, minDisplayMs = 1500 }: Props) {
   const reducedMotion = useReducedMotion();
   const mountTimeRef = useRef(Date.now());
+  // Tracks whether the full stroke-draw animation has already been kicked off.
+  // Once true, toggling reducedMotion back to false is a no-op so the splash
+  // doesn't restart from the beginning.
+  const hasStartedRef = useRef(false);
 
   const overlayOpacity   = useSharedValue(1);
   const dashOffset       = useSharedValue(PATH_LENGTH);
@@ -119,6 +123,11 @@ export function AnimatedSplash({ onComplete, minDisplayMs = 1500 }: Props) {
       );
       return;
     }
+
+    // If the full stroke-draw animation has already started, toggling
+    // reducedMotion back off is a no-op — don't restart the splash.
+    if (hasStartedRef.current) return;
+    hasStartedRef.current = true;
 
     // Full animation path
     // Fire a single light haptic tap when the QRS spike peaks (~540 ms into draw)
