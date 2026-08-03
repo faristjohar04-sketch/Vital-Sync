@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@clerk/expo";
 import { useColors } from "@/hooks/useColors";
+import { MissionNudgeBanner } from "@/components/MissionNudgeBanner";
 
 const API_BASE = process.env.EXPO_PUBLIC_DOMAIN
   ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
@@ -130,6 +131,9 @@ export default function CoachScreen() {
           </Pressable>
         ))}
       </ScrollView>
+
+      {/* Mission nudge — visible when today's mission is still pending */}
+      <MissionNudgeBanner />
 
       {/* Messages */}
       <ScrollView

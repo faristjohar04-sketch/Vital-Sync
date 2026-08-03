@@ -11,6 +11,7 @@ import {
   getGetWorkoutsQueryKey, getGetStatsQueryKey,
 } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
+import { MissionNudgeBanner } from "@/components/MissionNudgeBanner";
 import { router } from "expo-router";
 
 const WEEKLY_GOAL = 5;
@@ -150,6 +151,9 @@ export default function TrainScreen() {
           <Text style={s.statPillLabel}>+3% ALIGN / SESSION</Text>
         </View>
       </View>
+
+      {/* Mission nudge — visible when today's mission is still pending */}
+      <MissionNudgeBanner />
 
       {/* Quick log presets */}
       {!formOpen && (

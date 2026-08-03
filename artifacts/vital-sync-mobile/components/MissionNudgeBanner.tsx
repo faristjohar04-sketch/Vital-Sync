@@ -1,0 +1,108 @@
+/**
+ * MissionNudgeBanner
+ *
+ * Shown at the top of Train, Fuel, and Coach tabs when today's mission
+ * is still incomplete. Tapping navigates the user directly to the Mission
+ * tab so they can secure their streak without hunting for it.
+ *
+ * Completely self-contained — no props required.
+ */
+import React, { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Feather } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useGetStats } from "@workspace/api-client-react";
+import { useColors } from "@/hooks/useColors";
+
+function getTodayKey() {
+  const d = new Date();
+  return `completed_mission_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function MissionNudgeBanner() {
+  const colors = useColors();
+  const { data: stats } = useGetStats();
+  const [completed, setCompleted] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem(getTodayKey()).then((val) => {
+      setCompleted(val !== null);
+    });
+  }, []);
+
+  // Don't render until we know the completion state
+  if (completed === null || completed === true) return null;
+
+  const streak = stats?.streak ?? 0;
+  const hasStreak = streak > 0;
+
+  const handlePress = () => {
+    router.push("/(tabs)/" as any);
+  };
+
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.banner,
+        { borderLeftColor: colors.primary, opacity: pressed ? 0.8 : 1 },
+      ]}
+      onPress={handlePress}
+      accessibilityRole="button"
+      accessibilityLabel={`Today's mission is pending. Tap to go to mission. ${hasStreak ? `${streak}-day streak at risk.` : ""}`}
+    >
+      <View style={styles.left}>
+        <Feather name="target" size={14} color={colors.primary} />
+        <View style={styles.textBlock}>
+          <Text style={[styles.title, { color: colors.primary }]}>
+            TODAY'S MISSION PENDING
+          </Text>
+          {hasStreak && (
+            <Text style={[styles.sub, { color: colors.mutedForeground }]}>
+              {streak}-day streak at risk — complete to secure it
+            </Text>
+          )}
+          {!hasStreak && (
+            <Text style={[styles.sub, { color: colors.mutedForeground }]}>
+              Complete today's mission to start your streak
+            </Text>
+          )}
+        </View>
+      </View>
+      <Feather name="chevron-right" size={16} color={colors.primary} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderLeftWidth: 3,
+    borderRadius: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    backgroundColor: "rgba(0,230,71,0.06)",
+  },
+  left: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
+  },
+  textBlock: {
+    flex: 1,
+  },
+  title: {
+    fontSize: 11,
+    fontWeight: "800",
+    letterSpacing: 1.2,
+  },
+  sub: {
+    fontSize: 11,
+    marginTop: 1,
+  },
+});

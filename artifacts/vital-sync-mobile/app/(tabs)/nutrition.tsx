@@ -12,6 +12,7 @@ import {
   getGetMealsQueryKey, getGetStatsQueryKey, getGetWaterStatusQueryKey,
 } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
+import { MissionNudgeBanner } from "@/components/MissionNudgeBanner";
 
 const WATER_AMOUNTS = [8, 12, 16, 20];
 
@@ -136,6 +137,9 @@ export default function NutritionScreen() {
           <Text style={s.logBtnText}>ADD FUEL</Text>
         </Pressable>
       </View>
+
+      {/* Mission nudge — visible when today's mission is still pending */}
+      <MissionNudgeBanner />
 
       {/* Protein + Water progress */}
       <View style={s.section}>
