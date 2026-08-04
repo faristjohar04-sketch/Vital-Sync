@@ -1115,6 +1115,26 @@ export default function MissionScreen() {
                 </Text>
               </View>
             </View>
+
+            {/* ── XP progress toward next level ── */}
+            <View style={styles.idXpBarWrap}>
+              <View style={styles.idXpBarRow}>
+                <Text style={styles.idXpBarLeft}>
+                  LVL {stats.level} · {getLevelName(stats.level).toUpperCase()}
+                </Text>
+                <Text style={styles.idXpBarRight}>
+                  {(stats.xpToNextLevel ?? 0).toLocaleString()} XP TO NEXT LEVEL
+                </Text>
+              </View>
+              <View style={styles.idXpTrack}>
+                <View
+                  style={[
+                    styles.idXpFill,
+                    { width: `${Math.min(100, stats.xpProgress ?? 0)}%` as any },
+                  ]}
+                />
+              </View>
+            </View>
           </View>
         )}
 
@@ -1787,6 +1807,44 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.foreground,
       letterSpacing: 1,
       textAlign: "center",
+    },
+
+    // ── Identity XP progress bar ──
+    idXpBarWrap: {
+      marginTop: 12,
+    },
+    idXpBarRow: {
+      flexDirection: "row" as const,
+      justifyContent: "space-between" as const,
+      marginBottom: 6,
+    },
+    idXpBarLeft: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.primary,
+      letterSpacing: 2,
+      opacity: 0.85,
+    },
+    idXpBarRight: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 9,
+      color: colors.mutedForeground,
+      letterSpacing: 0.5,
+    },
+    idXpTrack: {
+      height: 4,
+      backgroundColor: "rgba(255,255,255,0.06)",
+      borderRadius: 2,
+      overflow: "hidden" as const,
+    },
+    idXpFill: {
+      height: "100%" as any,
+      backgroundColor: colors.primary,
+      borderRadius: 2,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.6,
+      shadowRadius: 6,
     },
 
     // ── Tomorrow directive ──
