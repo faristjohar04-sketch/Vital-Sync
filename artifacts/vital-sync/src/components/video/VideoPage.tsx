@@ -147,14 +147,43 @@ export default function VideoPage() {
    * Below 500 px the branding inputs and format selector auto-hide so the
    * animation and scrubber remain fully visible.  The user can still reveal
    * the full panel via the expand toggle.
+   *
+   * The user's explicit preference is stored in localStorage under
+   * `vsExportPanelCollapsed`.  When a preference exists it wins over the
+   * auto-detect default, and viewport-resize auto-collapse is suppressed.
    */
   const SHORT_VIEWPORT_PX = 500;
-  const [panelCollapsed, setPanelCollapsed] = useState(() => window.innerHeight < SHORT_VIEWPORT_PX);
+  const LS_KEY = 'vsExportPanelCollapsed';
 
-  /** Auto-collapse when the window shrinks below threshold; auto-expand otherwise. */
+  const [panelCollapsed, setPanelCollapsed] = useState<boolean>(() => {
+    const stored = localStorage.getItem(LS_KEY);
+    if (stored !== null) return stored === 'true';
+    return window.innerHeight < SHORT_VIEWPORT_PX;
+  });
+
+  /** Track whether the user has explicitly set a preference. */
+  const [hasManualPref, setHasManualPref] = useState<boolean>(
+    () => localStorage.getItem(LS_KEY) !== null,
+  );
+
+  /** Persist explicit user toggle to localStorage. */
+  const handleTogglePanel = useCallback(() => {
+    setPanelCollapsed((c) => {
+      const next = !c;
+      localStorage.setItem(LS_KEY, String(next));
+      setHasManualPref(true);
+      return next;
+    });
+  }, []);
+
+  /**
+   * Auto-collapse only fires when the user has not set a manual preference,
+   * so a deliberate choice is never silently overridden on resize.
+   */
   useEffect(() => {
+    if (hasManualPref) return;
     setPanelCollapsed(viewportHeight < SHORT_VIEWPORT_PX);
-  }, [viewportHeight]);
+  }, [viewportHeight, hasManualPref]);
 
   /**
    * Cap the offset so the scrubber never rises above 60% of the viewport height.
@@ -430,7 +459,7 @@ export default function VideoPage() {
           {/* Expand / collapse toggle — always visible so users can reveal the full panel */}
           {(exportState === 'idle' || exportState === 'done') && (
             <button
-              onClick={() => setPanelCollapsed((c) => !c)}
+              onClick={handleTogglePanel}
               aria-label={panelCollapsed ? 'Expand export options' : 'Collapse export options'}
               title={panelCollapsed ? 'Show branding & format options' : 'Hide branding & format options'}
               className="flex items-center justify-center w-9 h-9 rounded-xl bg-white/5 border border-white/10 text-white/40 hover:text-white/70 hover:bg-white/10 transition-all duration-200 backdrop-blur-md"
