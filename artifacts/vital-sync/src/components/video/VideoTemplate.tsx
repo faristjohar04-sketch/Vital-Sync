@@ -1,6 +1,6 @@
 // Video Template — driven by a shared animTime MotionValue from VideoPage.
 
-import { useRef, useEffect, useCallback } from 'react';
+import { useRef, useEffect, useCallback, useState } from 'react';
 import { motion, MotionValue, useTransform, useMotionValueEvent, animate } from 'framer-motion';
 import { useVideoPlayer } from '@/lib/video';
 import { AnimatePresence } from 'framer-motion';
@@ -51,6 +51,9 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
   const { currentScene } = useVideoPlayer({ durations: SCENE_DURATIONS });
 
   const barRef   = useRef<HTMLDivElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  /** Half the rendered tooltip width — updated after each scrub position change. */
+  const [tooltipHalfW, setTooltipHalfW] = useState(60); // 60px: safe initial default
   const dragging = useRef(false);
 
   /* ── Tick-mark flash on playhead crossing ── */
@@ -112,6 +115,14 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
     dragging.current = false;
     onScrub(null);
   }, [onScrub]);
+
+  /* ── Measure tooltip half-width after each scrub position change ── */
+  useEffect(() => {
+    if (tooltipRef.current) {
+      const measured = Math.ceil(tooltipRef.current.offsetWidth / 2);
+      if (measured > 0) setTooltipHalfW(measured);
+    }
+  }, [scrubTime]);
 
   /* ── Global mouseup so release outside the bar still fires ── */
   useEffect(() => {
@@ -249,9 +260,15 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
             const snapLabel = SNAP_POINTS.find(({ t }) => Math.abs(scrubTime - t) < 0.01)?.label;
             return (
               <div
+                ref={tooltipRef}
                 className="absolute bottom-full mb-2 -translate-x-1/2 px-2 py-0.5 rounded text-[10px] font-semibold tabular-nums text-[#57F542] bg-[#080A0D]/80 border border-[#57F542]/30 backdrop-blur-sm pointer-events-none whitespace-nowrap"
                 style={{
-                  left: `clamp(56px, calc(12px + ${(scrubTime / TOTAL_DURATION_S) * 100}% * (100% - 24px) / 100), calc(100% - 56px))`,
+                  // clamp ensures the tooltip center never gets closer to either edge
+                  // than its own half-width, so the tooltip always stays fully on-screen.
+                  // tooltipHalfW is measured from the real rendered element after each
+                  // scrub position change; the initial default (60px) is intentionally
+                  // conservative so the very first render is also safe.
+                  left: `clamp(${tooltipHalfW}px, calc(12px + ${(scrubTime / TOTAL_DURATION_S) * 100}% * (100% - 24px) / 100), calc(100% - ${tooltipHalfW}px))`,
                 }}
               >
                 {scrubTime.toFixed(1)}s{snapLabel ? ` · ${snapLabel}` : ''}
