@@ -15,6 +15,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useGetStats } from "@workspace/api-client-react";
+import { MissionNudgeBanner } from "./mission-nudge-banner";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -162,6 +163,7 @@ export function Layout({ children }: { children: ReactNode }) {
       )}
 
       <main className={cn("flex-1 pb-24 md:pb-6", !isAuthPage && "pt-14")}>
+        {!isAuthPage && <MissionNudgeBanner location={location} />}
         {children}
       </main>
 
