@@ -1,0 +1,178 @@
+/**
+ * Compact-bar layout — viewport geometry tests
+ *
+ * Visits /video at 320×480 and 375×500 and asserts:
+ *  1. The Export button is fully within the viewport (bounding box does not
+ *     extend outside 0..width or 0..height).
+ *  2. The Export button is enabled and interactable (not covered by another element).
+ *  3. The chevron toggle is visible, within the viewport, and clickable.
+ *
+ * These tests catch any regression that positions the export panel outside the
+ * viewport or lets the portrait thumbnail cover the export button.
+ */
+
+import { test, expect, Page, Locator } from '@playwright/test';
+
+// ── Target viewport sizes ─────────────────────────────────────────────────────
+const VIEWPORTS = [
+  { width: 320, height: 480, label: '320×480' },
+  { width: 375, height: 500, label: '375×500' },
+] as const;
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+/**
+ * Navigate to /video and wait for the export button to be visible.
+ * Clears localStorage so tests start from a clean auto-collapse state.
+ */
+async function gotoVideoPage(page: Page) {
+  // Load the page first so we have a browsing context with localStorage
+  await page.goto('/video', { waitUntil: 'domcontentloaded' });
+  // Clear the panel preference so auto-collapse is driven by viewport height alone
+  await page.evaluate(() => {
+    localStorage.removeItem('vsExportPanelCollapsed');
+    localStorage.removeItem('vsBrandWord1');
+    localStorage.removeItem('vsBrandWord2');
+    localStorage.removeItem('vsBrandTagline');
+  });
+  // Reload so the cleared prefs take effect on mount
+  await page.reload({ waitUntil: 'networkidle' });
+}
+
+/**
+ * Assert that a locator's bounding box is fully within the current viewport.
+ * Returns the bounding box for additional checks by the caller.
+ */
+async function assertWithinViewport(
+  locator: Locator,
+  viewportWidth: number,
+  viewportHeight: number,
+  label: string,
+) {
+  const box = await locator.boundingBox();
+  expect(box, `${label}: bounding box should not be null (element must be rendered)`).not.toBeNull();
+  if (!box) throw new Error('unreachable');
+
+  expect(box.x, `${label}: left edge (${box.x}) must be >= 0`).toBeGreaterThanOrEqual(0);
+  expect(box.y, `${label}: top edge (${box.y}) must be >= 0`).toBeGreaterThanOrEqual(0);
+  expect(
+    box.x + box.width,
+    `${label}: right edge (${box.x + box.width}) must be <= viewport width (${viewportWidth})`,
+  ).toBeLessThanOrEqual(viewportWidth + 1); // +1 pixel tolerance for sub-pixel rendering
+  expect(
+    box.y + box.height,
+    `${label}: bottom edge (${box.y + box.height}) must be <= viewport height (${viewportHeight})`,
+  ).toBeLessThanOrEqual(viewportHeight + 1);
+
+  expect(box.width,  `${label}: element must have positive width`).toBeGreaterThan(0);
+  expect(box.height, `${label}: element must have positive height`).toBeGreaterThan(0);
+
+  return box;
+}
+
+// ── Tests ─────────────────────────────────────────────────────────────────────
+
+for (const vp of VIEWPORTS) {
+  test.describe(`${vp.label} viewport`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test('Export button is fully within the viewport', async ({ page }) => {
+      await gotoVideoPage(page);
+
+      const exportBtn = page.getByRole('button', { name: /export pulse animation/i });
+      await expect(exportBtn).toBeVisible();
+
+      await assertWithinViewport(exportBtn, vp.width, vp.height, 'Export button');
+    });
+
+    test('Export button is enabled and not covered by another element', async ({ page }) => {
+      await gotoVideoPage(page);
+
+      const exportBtn = page.getByRole('button', { name: /export pulse animation/i });
+      await expect(exportBtn).toBeEnabled();
+
+      // Verify the button is interactable by checking it is not covered.
+      // page.locator.click() with { trial: true } does a hit-test: it fails if
+      // the button is obscured by an overlapping element (e.g. the portrait thumbnail).
+      await exportBtn.click({ trial: true });
+    });
+
+    test('chevron toggle is within the viewport', async ({ page }) => {
+      await gotoVideoPage(page);
+
+      const chevron = page.getByRole('button', {
+        name: /expand export options|collapse export options/i,
+      });
+      await expect(chevron).toBeVisible();
+
+      await assertWithinViewport(chevron, vp.width, vp.height, 'Chevron toggle');
+    });
+
+    test('chevron toggle is clickable (not covered)', async ({ page }) => {
+      await gotoVideoPage(page);
+
+      const chevron = page.getByRole('button', {
+        name: /expand export options|collapse export options/i,
+      });
+      await expect(chevron).toBeEnabled();
+      // hit-test: fails if something covers the chevron
+      await chevron.click({ trial: true });
+    });
+
+    test('Export button and chevron are on the same horizontal row (not stacked vertically outside viewport)', async ({ page }) => {
+      await gotoVideoPage(page);
+
+      const exportBtn = page.getByRole('button', { name: /export pulse animation/i });
+      const chevron   = page.getByRole('button', {
+        name: /expand export options|collapse export options/i,
+      });
+
+      const [btnBox, chevBox] = await Promise.all([
+        exportBtn.boundingBox(),
+        chevron.boundingBox(),
+      ]);
+
+      expect(btnBox,  'Export button must have a bounding box').not.toBeNull();
+      expect(chevBox, 'Chevron must have a bounding box').not.toBeNull();
+      if (!btnBox || !chevBox) throw new Error('unreachable');
+
+      // Both elements are on the same row — their vertical centres are within 8 px of each other
+      const btnCentreY  = btnBox.y  + btnBox.height  / 2;
+      const chevCentreY = chevBox.y + chevBox.height / 2;
+      expect(
+        Math.abs(btnCentreY - chevCentreY),
+        'Export button and chevron should be on the same row',
+      ).toBeLessThanOrEqual(8);
+    });
+
+    test('portrait thumbnail (when visible) does not overlap the Export button', async ({ page }) => {
+      await gotoVideoPage(page);
+
+      // At 320×480, the panel auto-collapses (height 480 < 500) so the format
+      // selector (where the Portrait button lives) is hidden. Expand the panel
+      // first using the chevron toggle, then switch to portrait format.
+      const chevron = page.getByRole('button', {
+        name: /expand export options|collapse export options/i,
+      });
+      if (await chevron.getAttribute('aria-label').then((l) => l?.includes('Expand'))) {
+        await chevron.click();
+        await page.waitForTimeout(150); // let the panel animate open
+      }
+
+      // Switch to portrait format so the thumbnail is visible
+      const portraitBtn = page.getByRole('button', { name: /portrait/i });
+      if (await portraitBtn.isVisible()) {
+        await portraitBtn.click();
+        // Wait for thumbnail canvas to appear
+        await page.waitForTimeout(400);
+      }
+
+      const exportBtn = page.getByRole('button', { name: /export pulse animation/i });
+      // Perform a hit-test — if the thumbnail covers the button this will fail
+      await exportBtn.click({ trial: true });
+
+      // Also verify the bounding box is still within the viewport after switching to portrait
+      await assertWithinViewport(exportBtn, vp.width, vp.height, 'Export button (portrait mode)');
+    });
+  });
+}
