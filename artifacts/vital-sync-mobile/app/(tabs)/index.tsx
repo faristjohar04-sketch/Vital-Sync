@@ -160,14 +160,18 @@ function getMilestone(streak: number) {
 const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 
 function buildChain(streak: number, todayDone: boolean) {
+  // Window: 4 past days · today · 2 future days = 7 nodes
+  // dayOffset: -4 (4 days ago) … 0 (today) … +2 (day after tomorrow)
   return Array.from({ length: 7 }, (_, i) => {
-    const daysAgo = 6 - i;
-    const isToday = daysAgo === 0;
+    const dayOffset = i - 4;
+    const isToday = dayOffset === 0;
+    const isFuture = dayOffset > 0;
+    const daysAgo = -dayOffset;
     const coverage = todayDone ? streak - 1 : streak;
-    const isDone = isToday ? todayDone : daysAgo <= coverage;
+    const isDone = isFuture ? false : isToday ? todayDone : daysAgo <= coverage;
     const d = new Date();
-    d.setDate(d.getDate() - daysAgo);
-    return { isToday, isDone, dow: d.getDay() };
+    d.setDate(d.getDate() + dayOffset);
+    return { isToday, isDone, isFuture, dow: d.getDay() };
   });
 }
 
@@ -226,7 +230,9 @@ function StreakChainCard({ streak, completed }: { streak: number; completed: boo
       {/* Chain nodes */}
       <View style={chainSt.chainRow}>
         {chain.map((day, i) => {
-          const nextDone = i < 6 && chain[i + 1].isDone;
+          const next = i < 6 ? chain[i + 1] : null;
+          const connectorGreen = day.isDone && next?.isDone && !next?.isFuture;
+          const connectorDashed = day.isFuture || next?.isFuture;
           return (
             <React.Fragment key={i}>
               <View style={chainSt.dayCell}>
@@ -238,6 +244,10 @@ function StreakChainCard({ streak, completed }: { streak: number; completed: boo
                   <Animated.View style={[chainSt.nodeToday, { opacity: pulseAnim }]}>
                     <View style={chainSt.dotToday} />
                   </Animated.View>
+                ) : day.isFuture ? (
+                  <View style={chainSt.nodeFuture}>
+                    <View style={chainSt.dotFuture} />
+                  </View>
                 ) : (
                   <View style={chainSt.nodeEmpty}>
                     <View style={chainSt.dotEmpty} />
@@ -250,6 +260,8 @@ function StreakChainCard({ streak, completed }: { streak: number; completed: boo
                       ? (day.isDone ? "#00e647" : "#fb923c")
                       : day.isDone
                       ? "rgba(0,230,71,0.6)"
+                      : day.isFuture
+                      ? colors.primary + "30"
                       : colors.border,
                   },
                 ]}>
@@ -257,9 +269,19 @@ function StreakChainCard({ streak, completed }: { streak: number; completed: boo
                 </Text>
               </View>
               {i < 6 && (
-                <View style={[chainSt.connector, {
-                  backgroundColor: day.isDone && nextDone ? "#00e647" : colors.border,
-                }]} />
+                <View style={[
+                  chainSt.connector,
+                  {
+                    backgroundColor: connectorGreen
+                      ? "#00e647"
+                      : connectorDashed
+                      ? "transparent"
+                      : colors.border,
+                    borderTopWidth: connectorDashed ? 1 : 0,
+                    borderTopColor: colors.primary + "30",
+                    borderStyle: connectorDashed ? "dashed" as const : "solid" as const,
+                  },
+                ]} />
               )}
             </React.Fragment>
           );
@@ -2301,6 +2323,23 @@ function makeChainStyles(colors: ReturnType<typeof useColors>) {
       height: 5,
       borderRadius: 2.5,
       backgroundColor: colors.border,
+    },
+    // Future day nodes — hollow with a faint green tint, no fill
+    nodeFuture: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "transparent",
+      borderWidth: 1.5,
+      borderColor: colors.primary + "35",
+    },
+    dotFuture: {
+      width: 5,
+      height: 5,
+      borderRadius: 2.5,
+      backgroundColor: colors.primary + "30",
     },
     dayLabel: {
       fontFamily: "Inter_700Bold",

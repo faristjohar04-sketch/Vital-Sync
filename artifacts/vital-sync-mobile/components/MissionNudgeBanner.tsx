@@ -7,11 +7,11 @@
  *
  * Completely self-contained — no props required.
  */
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Feather } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useGetStats } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 
@@ -25,11 +25,15 @@ export function MissionNudgeBanner() {
   const { data: stats } = useGetStats();
   const [completed, setCompleted] = useState<boolean | null>(null);
 
-  useEffect(() => {
-    AsyncStorage.getItem(getTodayKey()).then((val) => {
-      setCompleted(val !== null);
-    });
-  }, []);
+  // Re-check every time this tab gains focus so the banner disappears
+  // immediately after the user completes their mission on another tab.
+  useFocusEffect(
+    useCallback(() => {
+      AsyncStorage.getItem(getTodayKey()).then((val) => {
+        setCompleted(val !== null);
+      });
+    }, [])
+  );
 
   // Don't render until we know the completion state
   if (completed === null || completed === true) return null;
