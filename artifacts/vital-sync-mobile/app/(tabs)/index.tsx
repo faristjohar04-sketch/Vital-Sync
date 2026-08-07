@@ -994,11 +994,16 @@ export default function MissionScreen() {
                   <Text style={[styles.stakesText, isStreakAtRisk && styles.stakesTextUrgent]}>
                     {stats?.streak}-day streak on the line
                   </Text>
-                  {isStreakAtRisk && (
-                    <Text style={styles.stakesCountdown}>
-                      · {pad(countdown.hours)}h {pad(countdown.minutes)}m left
-                    </Text>
-                  )}
+                  {/* Always show the deadline — tiered urgency by time remaining */}
+                  <Text style={
+                    isStreakAtRisk
+                      ? styles.stakesCountdown          // orange  < 6 h
+                      : countdown.hours < 12
+                      ? styles.stakesCountdownAmber     // amber   6–12 h
+                      : styles.stakesCountdownSoft      // muted   > 12 h
+                  }>
+                    · {pad(countdown.hours)}h {pad(countdown.minutes)}m left
+                  </Text>
                 </>
               ) : (
                 <>
@@ -1646,7 +1651,19 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     stakesCountdown: {
       fontFamily: "Inter_700Bold",
       fontSize: 11,
-      color: "#f97316",
+      color: "#f97316",       // orange  — < 6 h (isStreakAtRisk)
+      letterSpacing: 0.3,
+    },
+    stakesCountdownAmber: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      color: "#f59e0b",       // amber   — 6–12 h (afternoon window)
+      letterSpacing: 0.3,
+    },
+    stakesCountdownSoft: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 11,
+      color: colors.mutedForeground, // muted   — > 12 h (morning)
       letterSpacing: 0.3,
     },
     beginBtn: {
