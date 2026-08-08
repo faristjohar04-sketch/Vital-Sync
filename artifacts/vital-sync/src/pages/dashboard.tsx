@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, Heart, Droplets, Users, Utensils, Lock, Trophy, Skull } from "lucide-react";
+import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, TrendingUp, Heart, Droplets, Users, Utensils, Lock, Trophy, Skull } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useActionReward } from "@/hooks/use-action-reward";
@@ -239,7 +239,8 @@ export function DashboardPage() {
     !missionLoading &&
     stats &&
     stats.streak > 0 &&
-    !todayCompleted;
+    !todayCompleted &&
+    missionCountdown.hours < 8;  // Banner only when risk is real — prevents alarm fatigue all day
 
   const showComebackCard =
     !statsLoading &&
@@ -1012,14 +1013,43 @@ export function DashboardPage() {
                 </div>
               </div>
             ) : (
-              <Button
-                size="lg"
-                onClick={handleAcceptMission}
-                disabled={completeMission.isPending}
-                className="w-full sm:w-auto h-14 px-8 text-base font-bold bg-primary text-black hover:bg-primary/90 hover:shadow-[0_0_20px_rgba(0,255,0,0.4)] transition-all uppercase tracking-wider rounded-xl"
-              >
-                {completeMission.isPending ? "Executing..." : "Complete Mission →"}
-              </Button>
+              <div className="space-y-3">
+                {/* ── STREAK STAKES — tiered deadline always visible next to the action button ── */}
+                {(stats?.streak ?? 0) > 0 && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {missionCountdown.hours < 6
+                      ? <AlertTriangle className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                      : <TrendingUp className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    }
+                    <span className={cn(
+                      "text-xs font-black uppercase tracking-wider",
+                      missionCountdown.hours < 6
+                        ? "text-orange-400"
+                        : "text-amber-400"
+                    )}>
+                      {stats?.streak}-day streak on the line
+                    </span>
+                    <span className={cn(
+                      "text-xs font-bold tabular-nums",
+                      missionCountdown.hours < 6
+                        ? "text-orange-400"
+                        : missionCountdown.hours < 12
+                        ? "text-amber-400"
+                        : "text-muted-foreground/70"
+                    )}>
+                      · {String(missionCountdown.hours).padStart(2, "0")}h {String(missionCountdown.minutes).padStart(2, "0")}m left
+                    </span>
+                  </div>
+                )}
+                <Button
+                  size="lg"
+                  onClick={handleAcceptMission}
+                  disabled={completeMission.isPending}
+                  className="w-full sm:w-auto h-14 px-8 text-base font-bold bg-primary text-black hover:bg-primary/90 hover:shadow-[0_0_20px_rgba(0,255,0,0.4)] transition-all uppercase tracking-wider rounded-xl"
+                >
+                  {completeMission.isPending ? "Executing..." : "Complete Mission →"}
+                </Button>
+              </div>
             )}
           </div>
         </div>
