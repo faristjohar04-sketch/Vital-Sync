@@ -56,6 +56,10 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
   const [tooltipHalfW, setTooltipHalfW] = useState(60); // 60px: safe initial default
   const dragging = useRef(false);
 
+  /* ── Crossing tooltip: shown briefly when playhead crosses a keyframe during auto-play ── */
+  const [crossingTooltip, setCrossingTooltip] = useState<{ label: string; t: number } | null>(null);
+  const crossingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   /* ── Tick-mark flash on playhead crossing ── */
   const tickRefs  = useRef<Map<number, HTMLDivElement>>(new Map());
   const prevTimeRef = useRef(0);
@@ -67,28 +71,51 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
     // Only flash during auto-play (not while scrubbing)
     if (scrubTime !== null) return;
 
-    for (const { t: snapT } of SNAP_POINTS) {
+    for (const { t: snapT, label } of SNAP_POINTS) {
       // Forward crossing: prev was before snapT, now at or past it (within 0.4 s window)
       if (prev < snapT && t >= snapT && t - snapT < 0.4) {
         const el = tickRefs.current.get(snapT);
-        if (!el) continue;
-        // Brief brighten + grow then settle back
-        animate(
-          el,
-          {
-            height: [10, 10, 7],
-            backgroundColor: ['#57F542', '#57F542', 'rgba(255,255,255,0.45)'],
-            boxShadow: [
-              '0 0 6px rgba(87,245,66,0.9)',
-              '0 0 6px rgba(87,245,66,0.9)',
-              '0 0 0px rgba(87,245,66,0)',
-            ],
-          },
-          { duration: 0.28, ease: 'easeOut' },
-        );
+        if (el) {
+          // Brief brighten + grow then settle back
+          animate(
+            el,
+            {
+              height: [10, 10, 7],
+              backgroundColor: ['#57F542', '#57F542', 'rgba(255,255,255,0.45)'],
+              boxShadow: [
+                '0 0 6px rgba(87,245,66,0.9)',
+                '0 0 6px rgba(87,245,66,0.9)',
+                '0 0 0px rgba(87,245,66,0)',
+              ],
+            },
+            { duration: 0.28, ease: 'easeOut' },
+          );
+        }
+
+        // Show crossing tooltip for ~1 s then fade out
+        if (crossingTimerRef.current) clearTimeout(crossingTimerRef.current);
+        setCrossingTooltip({ label, t: snapT });
+        crossingTimerRef.current = setTimeout(() => setCrossingTooltip(null), 1000);
       }
     }
   });
+
+  /* ── Clear crossing tooltip when scrubbing starts, and on unmount ── */
+  useEffect(() => {
+    if (scrubTime !== null) {
+      setCrossingTooltip(null);
+      if (crossingTimerRef.current) {
+        clearTimeout(crossingTimerRef.current);
+        crossingTimerRef.current = null;
+      }
+    }
+  }, [scrubTime]);
+
+  useEffect(() => {
+    return () => {
+      if (crossingTimerRef.current) clearTimeout(crossingTimerRef.current);
+    };
+  }, []);
 
   /* ── Resolve pointer X → 0–10 s (with snap) ── */
   const timeFromClientX = useCallback((clientX: number): number => {
@@ -197,6 +224,7 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
             {SNAP_POINTS.map(({ t, label }) => {
               const pct = `${(t / TOTAL_DURATION_S) * 100}%`;
               const isActive = scrubTime !== null && Math.abs(scrubTime - t) < 0.01;
+              const isCrossing = crossingTooltip?.t === t;
               return (
                 <div
                   key={t}
@@ -236,6 +264,23 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
                       pointerEvents: 'none',
                     }}
                   />
+
+                  {/* Crossing tooltip — appears for ~1 s when playhead crosses this keyframe during auto-play */}
+                  <AnimatePresence>
+                    {isCrossing && (
+                      <motion.div
+                        key="crossing-tip"
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -2 }}
+                        transition={{ duration: 0.18, ease: 'easeOut' }}
+                        className="absolute bottom-full mb-3 px-2 py-0.5 rounded text-[10px] font-semibold text-[#57F542] bg-[#080A0D]/80 border border-[#57F542]/30 backdrop-blur-sm pointer-events-none whitespace-nowrap"
+                        style={{ transform: 'translateX(-50%)', left: '50%' }}
+                      >
+                        {label}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}
