@@ -8,14 +8,43 @@
  *
  * Excluded from: /, /login, /signup, /dashboard, /missions
  * (those pages either don't need it or already show the mission front-and-centre)
+ *
+ * Deadline: always shows a tiered countdown to midnight so every
+ * secondary-page visit carries a visible urgency signal:
+ *   > 12 h — muted grey (informational)
+ *   6–12 h  — amber (soft urgency)
+ *   < 6 h   — orange (high urgency, matches mission-card and streak banner)
  */
 import { Link } from "wouter";
-import { Target, ChevronRight } from "lucide-react";
+import { Target, ChevronRight, AlertTriangle, TrendingUp } from "lucide-react";
 import { useGetStats } from "@workspace/api-client-react";
+import { useEffect, useState } from "react";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
 }
+
+// ── Local countdown — updates every 30 s, negligible cost ──────────────────
+function useTimeUntilMidnight() {
+  const calc = () => {
+    const now = new Date();
+    const midnight = new Date(now);
+    midnight.setHours(24, 0, 0, 0);
+    const diff = Math.max(0, midnight.getTime() - now.getTime());
+    return {
+      hours: Math.floor(diff / (1000 * 60 * 60)),
+      minutes: Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)),
+    };
+  };
+  const [time, setTime] = useState(calc);
+  useEffect(() => {
+    const id = setInterval(() => setTime(calc()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  return time;
+}
+
+function pad(n: number) { return String(n).padStart(2, "0"); }
 
 interface Props {
   /** Current wouter location — passed in from Layout to avoid a second hook call */
@@ -26,6 +55,7 @@ const EXCLUDED_ROUTES = new Set(["/", "/login", "/signup", "/dashboard", "/missi
 
 export function MissionNudgeBanner({ location }: Props) {
   const { data: stats } = useGetStats();
+  const countdown = useTimeUntilMidnight();
 
   // Don't show on auth/mission-primary pages
   if (EXCLUDED_ROUTES.has(location)) return null;
@@ -38,6 +68,20 @@ export function MissionNudgeBanner({ location }: Props) {
 
   const streak = stats.streak ?? 0;
   const hasStreak = streak > 0;
+  const { hours, minutes } = countdown;
+
+  // Tiered urgency palette — matches mission card and streak banner
+  const isHighRisk = hours < 6;
+  const isMidRisk  = hours < 12;
+
+  const urgencyColor = isHighRisk
+    ? "text-orange-400"
+    : isMidRisk
+    ? "text-amber-400"
+    : "text-muted-foreground/60";
+
+  const UrgencyIcon = isHighRisk ? AlertTriangle : TrendingUp;
+  const iconColor   = isHighRisk ? "text-orange-400" : "text-amber-400";
 
   return (
     <Link href="/dashboard">
@@ -49,7 +93,7 @@ export function MissionNudgeBanner({ location }: Props) {
           "group"
         )}
         role="link"
-        aria-label={`Today's mission is pending. ${hasStreak ? `${streak}-day streak at risk.` : ""} Go to dashboard.`}
+        aria-label={`Today's mission is pending. ${hasStreak ? `${streak}-day streak at risk. ${hours}h ${minutes}m left.` : ""} Go to dashboard.`}
       >
         <div className="flex items-center gap-3 min-w-0">
           <Target className="w-4 h-4 text-primary shrink-0" />
@@ -58,12 +102,21 @@ export function MissionNudgeBanner({ location }: Props) {
               Today's Mission Pending
             </p>
             {hasStreak ? (
-              <p className="text-[11px] text-muted-foreground mt-0.5 leading-none">
-                {streak}-day streak at risk — complete today's mission to secure it
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-none flex items-center gap-1 flex-wrap">
+                <UrgencyIcon className={cn("w-3 h-3 shrink-0", iconColor)} />
+                <span>
+                  {streak}-day streak on the line
+                </span>
+                <span className={cn("font-bold tabular-nums", urgencyColor)}>
+                  · {pad(hours)}h {pad(minutes)}m left
+                </span>
               </p>
             ) : (
               <p className="text-[11px] text-muted-foreground mt-0.5 leading-none">
                 Complete today's mission to start your streak
+                <span className={cn("ml-1 font-bold tabular-nums", urgencyColor)}>
+                  · {pad(hours)}h {pad(minutes)}m left
+                </span>
               </p>
             )}
           </div>
