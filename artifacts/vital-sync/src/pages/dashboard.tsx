@@ -702,6 +702,51 @@ export function DashboardPage() {
                     </div>
                   )}
 
+                  {/* ── XP LEVEL PROGRESS — Earn XP → Level Up link at peak engagement ── */}
+                  {stats && (
+                    <div className="border border-primary/15 bg-primary/[0.03] rounded-xl px-4 py-3 space-y-2">
+                      {/* Header row */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-primary/70">
+                          <Zap className="w-3 h-3 text-primary" />
+                          Lv.{stats.level} · {stats.rank}
+                        </div>
+                        {lastXpEarned > 0 ? (
+                          <span className={cn(
+                            "text-[10px] font-black text-primary uppercase tracking-widest transition-all duration-500",
+                            isAnimatingXP && "drop-shadow-[0_0_8px_rgba(0,255,0,0.9)]"
+                          )}>
+                            +{lastXpEarned} XP earned
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                            XP Progress
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Glowing fill bar */}
+                      <div className="w-full bg-white/5 rounded-full h-2 overflow-hidden">
+                        <div
+                          className={cn(
+                            "h-full rounded-full transition-all duration-1000 ease-out",
+                            isAnimatingXP
+                              ? "bg-primary shadow-[0_0_14px_rgba(0,255,0,0.9)]"
+                              : "bg-primary shadow-[0_0_8px_rgba(0,255,0,0.5)]"
+                          )}
+                          style={{ width: `${stats.xpProgress}%` }}
+                        />
+                      </div>
+
+                      {/* Footer */}
+                      <div className="text-[10px] text-primary/40 uppercase tracking-widest font-bold text-right">
+                        {stats.xpToNextLevel > 0
+                          ? `${stats.xpToNextLevel.toLocaleString()} XP to next level`
+                          : "Max level reached"}
+                      </div>
+                    </div>
+                  )}
+
                   {/* STREAK CHAIN — visual nodes at peak emotional moment */}
                   <StreakChain
                     compact
