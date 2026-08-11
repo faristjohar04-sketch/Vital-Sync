@@ -19,7 +19,7 @@ localPort = 24194
 run = "pnpm --filter @workspace/vital-sync-mobile run dev"
 
 [services.production]
-build = [ "pnpm", "--filter", "@workspace/vital-sync-mobile", "run", "build" ]
+build = [ "pnpm", "--filter", "@workspace/vital-sync-mobile", "run", "configure" ]
 run = [ "pnpm", "--filter", "@workspace/vital-sync-mobile", "run", "serve" ]
 
 [services.env]
