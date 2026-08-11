@@ -93,14 +93,28 @@ export function titleSizeMultiplier(w1: string, w2: string): number {
 }
 
 /**
+ * Minimum tagline font size in vw — mirrors TAGLINE_MIN_VW from Scene1.tsx.
+ * Set to 1.5: the value at 28 chars where the second scaling segment would
+ * otherwise shrink the tagline to ~1.2 vw (~13 px on a 1080 px canvas).
+ * Both constants are exported so unit tests can assert the floor without
+ * hard-coding magic numbers.
+ */
+export const TAGLINE_MIN_VW  = 1.5;
+export const TAGLINE_BASE_VW = 2.0;
+
+/**
  * Returns a multiplier (≤1) applied to the base tagline pixel size for longer
  * tagline strings (mirrors Scene1.tsx taglineFontSize).
+ * Never returns a value below TAGLINE_MIN_VW / TAGLINE_BASE_VW (0.75).
+ *
+ * Exported so unit tests can verify the floor for every possible tagline length.
  */
-function taglineSizeMultiplier(text: string): number {
-  const len = text.length;
+export function taglineSizeMultiplier(text: string): number {
+  const len   = text.length;
+  const floor = TAGLINE_MIN_VW / TAGLINE_BASE_VW; // 0.75
   if (len <= 15) return 1;
-  if (len <= 28) return (2 - (len - 15) * (0.5 / 13)) / 2;  // 2 → 1.5 vw
-  return (1.5 - (len - 28) * (0.3 / 12)) / 2;               // 1.5 → 1.2 vw
+  if (len <= 28) return Math.max(floor, (2 - (len - 15) * (0.5 / 13)) / 2);  // 2 → 1.5 vw
+  return floor; // floor: no further shrinkage past 28 chars (1.5 vw)
 }
 
 // ── per-frame renderer ────────────────────────────────────────────────────────
@@ -252,7 +266,7 @@ export function renderFrame(
       const tagMult     = taglineSizeMultiplier(resolvedTagline);
       const tagFontSize = portrait
         ? Math.round(W * 0.028 * tagMult)
-        : Math.round(W * 0.018 * tagMult);
+        : Math.round(W * 0.02 * tagMult);  // base = 2vw, matches Scene1.tsx and TAGLINE_BASE_VW
       ctx.font          = `500 ${tagFontSize}px Outfit, sans-serif`;
       ctx.fillStyle     = 'rgba(87,245,66,0.7)';
 

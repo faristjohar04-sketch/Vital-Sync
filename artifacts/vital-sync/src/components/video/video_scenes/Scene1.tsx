@@ -40,14 +40,29 @@ export function titleFontSize(w1: string, w2: string): string {
 }
 
 /**
+ * Minimum tagline font size in vw.  Set to 1.5 — the value reached at 28 chars,
+ * which is the midpoint of the scaling range.  Without this floor the second
+ * scaling segment (28–40 chars) shrinks the tagline to ~1.2 vw (~13 px on a
+ * 1080 px-wide canvas), which is illegible on export.  The floor ensures that
+ * taglines longer than 28 characters stop shrinking and hold at 1.5 vw.
+ *
+ * Exported so unit tests can assert against the exact floor without
+ * hard-coding it.
+ */
+export const TAGLINE_MIN_VW = 1.5;
+
+/**
  * Returns a vw font-size string for the tagline that scales down for longer strings.
  * Tagline maxLength = 40 chars.
+ * Never returns a value below TAGLINE_MIN_VW (1.5 vw).
+ *
+ * Exported so unit tests can verify the floor for every possible tagline length.
  */
-function taglineFontSize(text: string): string {
+export function taglineFontSize(text: string): string {
   const len = text.length;
   if (len <= 15) return '2vw';
-  if (len <= 28) return `${(2 - (len - 15) * (0.5 / 13)).toFixed(2)}vw`; // 2 → 1.5
-  return `${(1.5 - (len - 28) * (0.3 / 12)).toFixed(2)}vw`; // 1.5 → 1.2
+  if (len <= 28) return `${Math.max(TAGLINE_MIN_VW, 2 - (len - 15) * (0.5 / 13)).toFixed(2)}vw`; // 2 → 1.5
+  return `${TAGLINE_MIN_VW.toFixed(2)}vw`; // floor: no further shrinkage past 28 chars
 }
 
 /**
