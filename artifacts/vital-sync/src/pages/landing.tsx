@@ -233,11 +233,11 @@ export function LandingPage() {
                   Start Training
                 </Button>
               </Link>
-              <a href="#why">
-                <Button size="lg" variant="outline" className="w-full sm:w-auto h-14 px-10 text-base font-black border-white/20 hover:bg-white/[0.05] transition-all uppercase tracking-wider rounded-xl">
-                  See How It Works
+              <Link href="/demo">
+                <Button size="lg" variant="outline" className="w-full sm:w-auto h-14 px-10 text-base font-black border-primary/40 text-primary hover:bg-primary/10 hover:border-primary/60 transition-all uppercase tracking-wider rounded-xl">
+                  Try Live Demo →
                 </Button>
-              </a>
+              </Link>
             </div>
           </div>
         </section>

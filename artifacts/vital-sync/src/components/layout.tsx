@@ -128,7 +128,7 @@ function PersistentStatsBar() {
   );
 }
 
-export function Layout({ children }: { children: ReactNode }) {
+export function Layout({ children, topOffset = 0 }: { children: ReactNode; topOffset?: number }) {
   const [location] = useLocation();
   const isAuthPage = location === "/" || location === "/login" || location === "/signup";
 
@@ -137,7 +137,10 @@ export function Layout({ children }: { children: ReactNode }) {
       <div className="fixed inset-0 pointer-events-none z-[-1] bg-[radial-gradient(circle_at_50%_-20%,rgba(0,255,0,0.05),transparent_50%)]" />
 
       {!isAuthPage && (
-        <header className="fixed top-0 left-0 right-0 z-40 px-3 py-2.5 flex items-center justify-between bg-background/80 backdrop-blur-md border-b border-white/[0.04]">
+        <header
+          className="fixed left-0 right-0 z-40 px-3 py-2.5 flex items-center justify-between bg-background/80 backdrop-blur-md border-b border-white/[0.04]"
+          style={{ top: topOffset }}
+        >
           {/* Logo → dashboard */}
           <Link href="/dashboard">
             <div className="flex items-center gap-2 group cursor-pointer">
@@ -162,7 +165,10 @@ export function Layout({ children }: { children: ReactNode }) {
         </header>
       )}
 
-      <main className={cn("flex-1 pb-24 md:pb-6", !isAuthPage && "pt-14")}>
+      <main
+        className={cn("flex-1 pb-24 md:pb-6", !isAuthPage && "pt-14")}
+        style={!isAuthPage && topOffset ? { paddingTop: `calc(3.5rem + ${topOffset}px)` } : undefined}
+      >
         {!isAuthPage && <MissionNudgeBanner location={location} />}
         {children}
       </main>

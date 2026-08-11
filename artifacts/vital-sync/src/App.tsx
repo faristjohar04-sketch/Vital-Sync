@@ -5,7 +5,7 @@ import {
 } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
-import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from "wouter";
+import { Switch, Route, useLocation, Router as WouterRouter, Redirect, Link } from "wouter";
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
@@ -27,6 +27,7 @@ import { RecoveryPage } from "@/pages/recovery";
 import { SquadPage } from "@/pages/squad";
 import { EvidencePage } from "@/pages/evidence";
 import { CheckoutSuccessPage } from "@/pages/checkout-success";
+import { DemoPage } from "@/pages/demo";
 import VideoPage from "@/components/video/VideoPage";
 import { ActionRewardProvider } from "@/hooks/use-action-reward";
 import { ActionRewardSheet } from "@/components/action-reward-sheet";
@@ -131,6 +132,14 @@ function SignInPage() {
           signUpUrl={`${basePath}/signup`}
           fallbackRedirectUrl={`${basePath}/dashboard`}
         />
+        <div className="text-center">
+          <span className="text-[11px] text-muted-foreground uppercase tracking-widest font-bold">
+            Just browsing?{" "}
+          </span>
+          <Link href="/demo" className="text-[11px] text-primary uppercase tracking-widest font-black hover:underline">
+            Try the live demo →
+          </Link>
+        </div>
       </div>
     </div>
   );
@@ -217,6 +226,7 @@ function Router() {
       <Route path="/recovery">{() => <ProtectedPage component={RecoveryPage} />}</Route>
       <Route path="/squad">{() => <ProtectedPage component={SquadPage} />}</Route>
       <Route path="/evidence">{() => <ProtectedPage component={EvidencePage} />}</Route>
+      <Route path="/demo">{() => <DemoPage />}</Route>
       <Route path="/checkout/success">{() => <CheckoutSuccessPage />}</Route>
       <Route component={NotFound} />
     </Switch>
