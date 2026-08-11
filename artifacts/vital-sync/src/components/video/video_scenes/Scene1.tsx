@@ -17,16 +17,20 @@ interface Scene1Props {
  * characters — so the last scaling segment (24–32 chars) no longer shrinks the
  * title further.  At the supported maximum (32 chars / 16+16) the title was
  * reaching 4.0 vw (~43 px on a 1080 px-wide viewport), which is visibly small.
+ *
+ * Exported so unit tests can assert against the exact floor without hard-coding it.
  */
-const TITLE_MIN_VW = 4.5;
+export const TITLE_MIN_VW = 4.5;
 
 /**
  * Returns a vw font-size string that scales down when the combined character
  * count of both title words grows beyond a comfortable threshold.
  * word1 + word2 max combined = 32 chars (maxLength 16 each).
  * Never returns a value below TITLE_MIN_VW (4.5 vw).
+ *
+ * Exported so unit tests can verify the floor for every possible word-length pair.
  */
-function titleFontSize(w1: string, w2: string): string {
+export function titleFontSize(w1: string, w2: string): string {
   const len = w1.length + w2.length;
   // Smooth linear interpolation between breakpoints, floored at TITLE_MIN_VW
   if (len <= 10) return '7vw';

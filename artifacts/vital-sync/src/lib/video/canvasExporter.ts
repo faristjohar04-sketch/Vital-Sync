@@ -70,16 +70,21 @@ export function pickMimeType(): string {
  * Mirrors TITLE_MIN_VW / TITLE_BASE_VW from Scene1.tsx so both renderers stay
  * in lockstep.  Floor is 4.5 vw (the value at 24 combined chars), which prevents
  * any further shrinkage in the 24–32 char range.
+ *
+ * Both constants are exported so unit tests can assert the floor without
+ * hard-coding magic numbers.
  */
-const TITLE_MIN_VW  = 4.5;
-const TITLE_BASE_VW = 7;
+export const TITLE_MIN_VW  = 4.5;
+export const TITLE_BASE_VW = 7;
 
 /**
  * Returns a multiplier (≤1) applied to the base title pixel size so that
  * longer combined names scale down the same way Scene1.tsx does via vw units.
  * Never returns a value below TITLE_MIN_VW / TITLE_BASE_VW (≈ 0.643).
+ *
+ * Exported so unit tests can verify the floor for every possible word-length pair.
  */
-function titleSizeMultiplier(w1: string, w2: string): number {
+export function titleSizeMultiplier(w1: string, w2: string): number {
   const len = w1.length + w2.length;
   if (len <= 10) return 1;
   if (len <= 16) return Math.max(TITLE_MIN_VW, 7 - (len - 10) * (1.5 / 6)) / TITLE_BASE_VW;   // 7 → 5.5 vw
