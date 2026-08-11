@@ -76,7 +76,7 @@ const ROUTE_META = {
     twitterTitle: "Vital Sync — Elite Performance &amp; Habit System",
     twitterDescription:
       "Vital Sync turns your daily habits into an elite performance system. Complete missions, earn XP, build streaks, and rank up from Civilian to Champion.",
-    canonical: "/",
+    canonical: `${SITE_URL}/`,
   },
   "/login": {
     title: "Log In to Vital Sync | Access Your Mission Terminal",
@@ -89,7 +89,7 @@ const ROUTE_META = {
     twitterTitle: "Log In to Vital Sync",
     twitterDescription:
       "Log in to Vital Sync to resume your missions, track your discipline score, and continue your journey to Champion.",
-    canonical: "/login",
+    canonical: `${SITE_URL}/login`,
   },
   "/signup": {
     title: "Sign Up for Vital Sync | Begin Your Training Protocol",
@@ -102,11 +102,11 @@ const ROUTE_META = {
     twitterTitle: "Sign Up for Vital Sync",
     twitterDescription:
       "Create your Vital Sync account and start building elite habits today. Complete daily missions, earn XP, and rank up to Champion.",
-    canonical: "/signup",
+    canonical: `${SITE_URL}/signup`,
   },
 };
 
-function buildHead(meta, url) {
+function buildHeadMeta(meta, url) {
   const tags = [
     `<title>${meta.title}</title>`,
     `<meta name="description" content="${meta.description}" />`,
@@ -114,14 +114,15 @@ function buildHead(meta, url) {
     `<meta property="og:title" content="${meta.ogTitle}" />`,
     `<meta property="og:description" content="${meta.ogDescription}" />`,
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:image" content="/opengraph.jpg" />`,
+    `<meta property="og:url" content="${meta.canonical}" />`,
+    `<meta property="og:image" content="${SITE_URL}/opengraph.jpg" />`,
     `<meta property="og:image:alt" content="${meta.ogTitle}" />`,
     `<meta property="og:image:width" content="1200" />`,
     `<meta property="og:image:height" content="630" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${meta.twitterTitle}" />`,
     `<meta name="twitter:description" content="${meta.twitterDescription}" />`,
-    `<meta name="twitter:image" content="/opengraph.jpg" />`,
+    `<meta name="twitter:image" content="${SITE_URL}/opengraph.jpg" />`,
     `<link rel="canonical" href="${meta.canonical}" />`,
   ];
   if (STRUCTURED_DATA[url]) {
@@ -132,26 +133,45 @@ function buildHead(meta, url) {
   return tags.join("\n    ");
 }
 
+/**
+ * Strip Helmet-injected head tags from the SSR body HTML.
+ * react-helmet-async renders <title>, <meta>, and <link rel="canonical">
+ * elements inline at the top of the component output when using renderToString.
+ * Those belong in <head> only; we inject them via the placeholder so they must
+ * be removed from the body string to avoid duplicates.
+ */
+function stripHelmetTagsFromBody(html) {
+  // Remove <title>...</title>
+  html = html.replace(/<title>[\s\S]*?<\/title>/g, "");
+  // Remove self-closing <meta ... /> and <meta ...> tags
+  html = html.replace(/<meta\s[^>]*\/?>/g, "");
+  // Remove self-closing <link rel="canonical" ... /> tags
+  html = html.replace(/<link\s+rel="canonical"[^>]*\/?>/g, "");
+  // Remove self-closing <link rel="preload" ... /> tags emitted by Helmet
+  html = html.replace(/<link\s+rel="preload"[^>]*\/?>/g, "");
+  // Remove <script type="application/ld+json">...</script>
+  html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/g, "");
+  return html;
+}
+
 const ROUTES = ["/", "/login", "/signup"];
 
 for (const url of ROUTES) {
   console.log(`Prerendering ${url}...`);
 
-  const { html } = render(url);
+  const { html: rawHtml } = render(url);
+  const bodyHtml = stripHelmetTagsFromBody(rawHtml);
   const meta = ROUTE_META[url];
 
   let page = template;
 
-  page = page.replace(
-    /<title>[\s\S]*?<\/title>\s*\n(\s*<meta[^>]*>\s*\n)*\s*<link rel="icon"/,
-    (match) => {
-      return `${buildHead(meta, url)}\n    <link rel="icon"`;
-    }
-  );
+  // Replace the <!--head-meta--> placeholder with per-route head tags
+  page = page.replace("<!--head-meta-->", buildHeadMeta(meta, url));
 
+  // Inject SSR body content (Helmet tags already stripped)
   page = page.replace(
     '<div id="root"></div>',
-    `<div id="root">${html}</div>`
+    `<div id="root">${bodyHtml}</div>`
   );
 
   const outputDir =

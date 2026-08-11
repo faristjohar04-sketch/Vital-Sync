@@ -5,8 +5,6 @@
 ## Main Pages
 
 - [Home](https://vital-sync.replit.app/)
-- [Log In](https://vital-sync.replit.app/login)
-- [Sign Up](https://vital-sync.replit.app/signup)
 - [App Preview](https://vital-sync.replit.app/video)
 
 ## App Features
