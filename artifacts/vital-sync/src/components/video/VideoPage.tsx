@@ -484,8 +484,10 @@ export default function VideoPage() {
           <p className="text-xs text-red-400/70 max-w-xs text-center">{errorMsg}</p>
         )}
 
-        {/* Filename preview */}
-        {(exportState === 'idle' || exportState === 'exporting' || exportState === 'done') && !panelCollapsed && (
+        {/* Filename preview — always shown during export so the user can see
+            what file is being written even when the panel is auto-collapsed. */}
+        {(exportState === 'exporting' ||
+          ((exportState === 'idle' || exportState === 'done') && !panelCollapsed)) && (
           <p className="text-[10px] font-mono text-white/35 tracking-wide">
             {previewFilename}
           </p>
