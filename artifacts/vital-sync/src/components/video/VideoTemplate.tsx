@@ -6,6 +6,7 @@ import { useVideoPlayer } from '@/lib/video';
 import { AnimatePresence } from 'framer-motion';
 
 import { Scene1 } from './video_scenes/Scene1';
+import { SNAP_POINTS, detectTickCrossings } from './crossingDetector';
 
 const SCENE_DURATIONS = {
   main: 10000,
@@ -13,12 +14,6 @@ const SCENE_DURATIONS = {
 
 const TOTAL_DURATION_S = 10;
 
-/** Keyframe snap points (seconds): title-in, tagline-in, fade-out */
-const SNAP_POINTS: { t: number; label: string }[] = [
-  { t: 2, label: 'Title in' },
-  { t: 4, label: 'Tagline in' },
-  { t: 9, label: 'Fade out' },
-];
 const SNAP_RADIUS_S = 0.25;
 
 function snapTime(raw: number): number {
@@ -71,32 +66,29 @@ export default function VideoTemplate({ animTime, scrubTime, onScrub, titleWords
     // Only flash during auto-play (not while scrubbing)
     if (scrubTime !== null) return;
 
-    for (const { t: snapT, label } of SNAP_POINTS) {
-      // Forward crossing: prev was before snapT, now at or past it (within 0.4 s window)
-      if (prev < snapT && t >= snapT && t - snapT < 0.4) {
-        const el = tickRefs.current.get(snapT);
-        if (el) {
-          // Brief brighten + grow then settle back
-          animate(
-            el,
-            {
-              height: [10, 10, 7],
-              backgroundColor: ['#57F542', '#57F542', 'rgba(255,255,255,0.45)'],
-              boxShadow: [
-                '0 0 6px rgba(87,245,66,0.9)',
-                '0 0 6px rgba(87,245,66,0.9)',
-                '0 0 0px rgba(87,245,66,0)',
-              ],
-            },
-            { duration: 0.28, ease: 'easeOut' },
-          );
-        }
-
-        // Show crossing tooltip for ~1 s then fade out
-        if (crossingTimerRef.current) clearTimeout(crossingTimerRef.current);
-        setCrossingTooltip({ label, t: snapT });
-        crossingTimerRef.current = setTimeout(() => setCrossingTooltip(null), 1000);
+    for (const { t: snapT, label } of detectTickCrossings(prev, t)) {
+      const el = tickRefs.current.get(snapT);
+      if (el) {
+        // Brief brighten + grow then settle back
+        animate(
+          el,
+          {
+            height: [10, 10, 7],
+            backgroundColor: ['#57F542', '#57F542', 'rgba(255,255,255,0.45)'],
+            boxShadow: [
+              '0 0 6px rgba(87,245,66,0.9)',
+              '0 0 6px rgba(87,245,66,0.9)',
+              '0 0 0px rgba(87,245,66,0)',
+            ],
+          },
+          { duration: 0.28, ease: 'easeOut' },
+        );
       }
+
+      // Show crossing tooltip for ~1 s then fade out
+      if (crossingTimerRef.current) clearTimeout(crossingTimerRef.current);
+      setCrossingTooltip({ label, t: snapT });
+      crossingTimerRef.current = setTimeout(() => setCrossingTooltip(null), 1000);
     }
   });
 
