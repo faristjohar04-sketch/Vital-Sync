@@ -27,6 +27,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -49,6 +50,7 @@ function getTodayKey() {
 const REMINDER_BANNER_DISMISSED_KEY = "reminder_banner_dismissed";
 const LAST_STREAK_KEY = "vs_lastStreak";
 const NOTIF_NUDGE_SHOWN_KEY = "notif_nudge_shown";
+const NOTIF_NUDGE_DENIED_SHOWN_KEY = "notif_nudge_denied_shown";
 
 const LEVEL_NAMES: Record<number, string> = {
   1: "Rookie", 2: "Rookie II", 3: "Rookie III",
@@ -505,17 +507,21 @@ export default function MissionScreen() {
   const [reminderDismissed, setReminderDismissed] = useState(true);
   const [reminderEnabling, setReminderEnabling] = useState(false);
   const [showNotifNudge, setShowNotifNudge] = useState(false);
+  const [nudgeVariant, setNudgeVariant] = useState<"undetermined" | "denied">("undetermined");
   const nudgeShownRef = useRef(false);
+  const deniedNudgeShownRef = useRef(false);
 
   useEffect(() => {
     Promise.all([
       getNotificationPermissionStatus(),
       AsyncStorage.getItem(REMINDER_BANNER_DISMISSED_KEY),
       AsyncStorage.getItem(NOTIF_NUDGE_SHOWN_KEY),
-    ]).then(([status, dismissed, nudgeShown]) => {
+      AsyncStorage.getItem(NOTIF_NUDGE_DENIED_SHOWN_KEY),
+    ]).then(([status, dismissed, nudgeShown, deniedNudgeShown]) => {
       setReminderStatus(status);
       setReminderDismissed(!!dismissed);
       nudgeShownRef.current = !!nudgeShown;
+      deniedNudgeShownRef.current = !!deniedNudgeShown;
     });
   }, []);
 
@@ -544,6 +550,11 @@ export default function MissionScreen() {
 
   const handleNudgeDismiss = () => {
     setShowNotifNudge(false);
+  };
+
+  const handleNudgeOpenSettings = () => {
+    setShowNotifNudge(false);
+    Linking.openSettings();
   };
 
   const handleNudgeEnable = () => {
@@ -699,13 +710,20 @@ export default function MissionScreen() {
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
 
-        // Show notification nudge if permissions undetermined and not shown before
+        // Show notification nudge if permissions undetermined/denied and not shown before.
+        // Each variant has its own one-time flag so a denied user who previously saw
+        // the undetermined nudge still gets the Settings deep-link nudge.
         getNotificationPermissionStatus().then((status) => {
           setReminderStatus(status);
           if (status === "undetermined" && !nudgeShownRef.current) {
             nudgeShownRef.current = true;
             AsyncStorage.setItem(NOTIF_NUDGE_SHOWN_KEY, "1");
-            // Slight delay so the mission-complete animation plays first
+            setNudgeVariant("undetermined");
+            setTimeout(() => setShowNotifNudge(true), 1200);
+          } else if (status === "denied" && !deniedNudgeShownRef.current) {
+            deniedNudgeShownRef.current = true;
+            AsyncStorage.setItem(NOTIF_NUDGE_DENIED_SHOWN_KEY, "1");
+            setNudgeVariant("denied");
             setTimeout(() => setShowNotifNudge(true), 1200);
           }
         });
@@ -767,12 +785,18 @@ export default function MissionScreen() {
 
             {/* Bell icon */}
             <View style={styles.nudgeIconWrap}>
-              <Feather name="bell" size={28} color={colors.primary} />
+              <Feather name={nudgeVariant === "denied" ? "settings" : "bell"} size={28} color={colors.primary} />
             </View>
 
-            <Text style={styles.nudgeTitle}>RECEIVE TOMORROW'S DIRECTIVE</Text>
+            <Text style={styles.nudgeTitle}>
+              {nudgeVariant === "denied"
+                ? "UPDATE NOTIFICATION SETTINGS"
+                : "RECEIVE TOMORROW'S DIRECTIVE"}
+            </Text>
             <Text style={styles.nudgeBody}>
-              Get your morning mission briefing at 7am and a 9pm streak alert so you never miss a day.
+              {nudgeVariant === "denied"
+                ? "Update your notification settings to receive tomorrow's directive and stay on mission."
+                : "Get your morning mission briefing at 7am and a 9pm streak alert so you never miss a day."}
             </Text>
 
             {/* Tomorrow directive preview */}
@@ -785,17 +809,27 @@ export default function MissionScreen() {
             </View>
 
             {/* Actions */}
-            <Pressable
-              testID="notif-nudge-enable-btn"
-              style={({ pressed }) => [styles.nudgeEnableBtn, pressed && { opacity: 0.85 }, reminderEnabling && { opacity: 0.6 }]}
-              onPress={handleNudgeEnable}
-              disabled={reminderEnabling}
-            >
-              {reminderEnabling
-                ? <ActivityIndicator color="#000000" size="small" />
-                : <Text style={styles.nudgeEnableBtnText}>ENABLE NOTIFICATIONS</Text>
-              }
-            </Pressable>
+            {nudgeVariant === "denied" ? (
+              <Pressable
+                testID="notif-nudge-settings-btn"
+                style={({ pressed }) => [styles.nudgeEnableBtn, pressed && { opacity: 0.85 }]}
+                onPress={handleNudgeOpenSettings}
+              >
+                <Text style={styles.nudgeEnableBtnText}>OPEN NOTIFICATION SETTINGS</Text>
+              </Pressable>
+            ) : (
+              <Pressable
+                testID="notif-nudge-enable-btn"
+                style={({ pressed }) => [styles.nudgeEnableBtn, pressed && { opacity: 0.85 }, reminderEnabling && { opacity: 0.6 }]}
+                onPress={handleNudgeEnable}
+                disabled={reminderEnabling}
+              >
+                {reminderEnabling
+                  ? <ActivityIndicator color="#000000" size="small" />
+                  : <Text style={styles.nudgeEnableBtnText}>ENABLE NOTIFICATIONS</Text>
+                }
+              </Pressable>
+            )}
 
             <Pressable
               testID="notif-nudge-dismiss-btn"

@@ -1,9 +1,11 @@
 /**
  * Notification nudge persistence tests
  *
- * Verifies that the notification nudge fires at most once, that the
- * `notif_nudge_shown` AsyncStorage flag prevents a second firing, and that
- * the flag is correctly read on a fresh session.
+ * Verifies that:
+ *  - The "undetermined" nudge fires once then never again (own key: notif_nudge_shown)
+ *  - The "denied" Settings nudge fires once then never again (own key: notif_nudge_denied_shown)
+ *  - The two flags are independent — a prior undetermined nudge does NOT suppress the denied nudge
+ *  - Granted / unsupported status never fires either nudge
  *
  * ## Approach
  * The `MissionScreen` component is 2 000+ lines and relies on many native
@@ -23,19 +25,24 @@
  *     getNotificationPermissionStatus(),
  *     AsyncStorage.getItem(REMINDER_BANNER_DISMISSED_KEY),
  *     AsyncStorage.getItem(NOTIF_NUDGE_SHOWN_KEY),
- *   ]).then(([status, dismissed, nudgeShown]) => {
+ *     AsyncStorage.getItem(NOTIF_NUDGE_DENIED_SHOWN_KEY),
+ *   ]).then(([status, dismissed, nudgeShown, deniedNudgeShown]) => {
  *     setReminderStatus(status);
  *     setReminderDismissed(!!dismissed);
- *     nudgeShownRef.current = !!nudgeShown;          // ← tested
+ *     nudgeShownRef.current       = !!nudgeShown;       // ← tested
+ *     deniedNudgeShownRef.current = !!deniedNudgeShown; // ← tested
  *   });
  *
  *   ── handleComplete → onSuccess ───────────────────────────────────────────
  *   getNotificationPermissionStatus().then((status) => {
- *     setReminderStatus(status);
- *     if (status === "undetermined" && !nudgeShownRef.current) {
+ *     if (status === 'undetermined' && !nudgeShownRef.current) {
  *       nudgeShownRef.current = true;
- *       AsyncStorage.setItem(NOTIF_NUDGE_SHOWN_KEY, "1"); // ← tested
- *       setTimeout(() => setShowNotifNudge(true), 1200);  // ← tested
+ *       AsyncStorage.setItem(NOTIF_NUDGE_SHOWN_KEY, '1');
+ *       setTimeout(() => setShowNotifNudge(true), 1200);       // ← tested
+ *     } else if (status === 'denied' && !deniedNudgeShownRef.current) {
+ *       deniedNudgeShownRef.current = true;
+ *       AsyncStorage.setItem(NOTIF_NUDGE_DENIED_SHOWN_KEY, '1');
+ *       setTimeout(() => setShowNotifNudge(true), 1200);       // ← tested
  *     }
  *   });
  */
@@ -55,8 +62,8 @@ jest.mock('@/hooks/useStreakNotifications', () => ({
   getNotificationPermissionStatus: jest.fn(),
   scheduleStreakNotification:      jest.fn().mockResolvedValue(undefined),
   scheduleMorningBriefing:         jest.fn().mockResolvedValue(undefined),
-  cancelStreakNotification:         jest.fn().mockResolvedValue(undefined),
-  cancelMorningBriefing:            jest.fn().mockResolvedValue(undefined),
+  cancelStreakNotification:        jest.fn().mockResolvedValue(undefined),
+  cancelMorningBriefing:           jest.fn().mockResolvedValue(undefined),
 }));
 
 // ─── Imports ─────────────────────────────────────────────────────────────────
@@ -66,38 +73,55 @@ import { getNotificationPermissionStatus } from '@/hooks/useStreakNotifications'
 
 // ─── Constants (mirrors the component) ────────────────────────────────────────
 
-const NOTIF_NUDGE_SHOWN_KEY       = 'notif_nudge_shown';
+const NOTIF_NUDGE_SHOWN_KEY        = 'notif_nudge_shown';
+const NOTIF_NUDGE_DENIED_SHOWN_KEY = 'notif_nudge_denied_shown';
 const REMINDER_BANNER_DISMISSED_KEY = 'reminder_banner_dismissed';
 
 // ─── Helpers: the exact functions extracted from the component ─────────────────
 
+type NudgeRefs = {
+  nudgeShownRef:       { current: boolean };
+  deniedNudgeShownRef: { current: boolean };
+};
+
 /**
- * Simulates the mount-time useEffect that reads the flag and populates
- * `nudgeShownRef.current`.  Returns the ref object after resolution.
+ * Simulates the mount-time useEffect that reads both flags and populates
+ * the two ref objects.
  */
-async function simulateMount(nudgeShownRef: { current: boolean }) {
-  const [, , nudgeShown] = await Promise.all([
+async function simulateMount(refs: NudgeRefs) {
+  const [, , nudgeShown, deniedNudgeShown] = await Promise.all([
     getNotificationPermissionStatus(),
     AsyncStorage.getItem(REMINDER_BANNER_DISMISSED_KEY),
     AsyncStorage.getItem(NOTIF_NUDGE_SHOWN_KEY),
+    AsyncStorage.getItem(NOTIF_NUDGE_DENIED_SHOWN_KEY),
   ]);
-  nudgeShownRef.current = !!nudgeShown;
+  refs.nudgeShownRef.current       = !!nudgeShown;
+  refs.deniedNudgeShownRef.current = !!deniedNudgeShown;
 }
 
 /**
  * Simulates the `handleComplete → onSuccess → notification check` block.
- * Returns whether the nudge *would* fire (`setShowNotifNudge(true)` is
- * scheduled) and whether the flag was written.
+ * Returns the variant that fired ("undetermined" | "denied" | null).
  */
-async function simulateHandleComplete(nudgeShownRef: { current: boolean }) {
+async function simulateHandleComplete(refs: NudgeRefs): Promise<'undetermined' | 'denied' | null> {
   const status = await getNotificationPermissionStatus();
-  let nudgeFired = false;
-  if (status === 'undetermined' && !nudgeShownRef.current) {
-    nudgeShownRef.current = true;
+  if (status === 'undetermined' && !refs.nudgeShownRef.current) {
+    refs.nudgeShownRef.current = true;
     await AsyncStorage.setItem(NOTIF_NUDGE_SHOWN_KEY, '1');
-    nudgeFired = true;   // corresponds to setTimeout(() => setShowNotifNudge(true), 1200)
+    return 'undetermined';
+  } else if (status === 'denied' && !refs.deniedNudgeShownRef.current) {
+    refs.deniedNudgeShownRef.current = true;
+    await AsyncStorage.setItem(NOTIF_NUDGE_DENIED_SHOWN_KEY, '1');
+    return 'denied';
   }
-  return nudgeFired;
+  return null;
+}
+
+function makeRefs(): NudgeRefs {
+  return {
+    nudgeShownRef:       { current: false },
+    deniedNudgeShownRef: { current: false },
+  };
 }
 
 // ─── Lifecycle ────────────────────────────────────────────────────────────────
@@ -106,107 +130,196 @@ beforeEach(() => {
   jest.clearAllMocks();
   (AsyncStorage.setItem    as jest.Mock).mockResolvedValue(undefined);
   (AsyncStorage.removeItem as jest.Mock).mockResolvedValue(undefined);
-  // Default: undetermined, no flag
+  // Default: undetermined, no flags set
   (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('undetermined');
-  (AsyncStorage.getItem    as jest.Mock).mockResolvedValue(null);
+  (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Core behaviour
+// Undetermined nudge — fires once then stops
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('Notification nudge — shows once then never again', () => {
+describe('Undetermined nudge — shows once then never again', () => {
 
   it('fires on the first mission complete when the flag is absent', async () => {
-    // flag absent → getItem returns null (beforeEach default)
-    const ref = { current: false };
-    await simulateMount(ref);
-
-    const fired = await simulateHandleComplete(ref);
-
-    expect(fired).toBe(true);
+    const refs = makeRefs();
+    await simulateMount(refs);
+    const variant = await simulateHandleComplete(refs);
+    expect(variant).toBe('undetermined');
   });
 
-  it('writes notif_nudge_shown to AsyncStorage when the nudge fires', async () => {
-    const ref = { current: false };
-    await simulateMount(ref);
-    await simulateHandleComplete(ref);
-
+  it('writes notif_nudge_shown to AsyncStorage when the undetermined nudge fires', async () => {
+    const refs = makeRefs();
+    await simulateMount(refs);
+    await simulateHandleComplete(refs);
     expect(AsyncStorage.setItem).toHaveBeenCalledWith(NOTIF_NUDGE_SHOWN_KEY, '1');
   });
 
-  it('sets nudgeShownRef to true in-memory so a second call in the same session never fires', async () => {
-    const ref = { current: false };
-    await simulateMount(ref);
-
-    await simulateHandleComplete(ref);         // first complete → nudge fires
-    const firedAgain = await simulateHandleComplete(ref); // second complete → must not fire
-
-    expect(firedAgain).toBe(false);
+  it('in-memory ref prevents a second firing in the same session', async () => {
+    const refs = makeRefs();
+    await simulateMount(refs);
+    await simulateHandleComplete(refs);          // first — fires
+    const second = await simulateHandleComplete(refs); // second — must not fire
+    expect(second).toBeNull();
   });
 
-  it('does not fire when the flag is already set on first load (new session)', async () => {
-    // Simulate: a prior session wrote the flag
+  it('does not fire when the flag is already set on fresh mount', async () => {
     (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
       Promise.resolve(key === NOTIF_NUDGE_SHOWN_KEY ? '1' : null),
     );
-
-    const ref = { current: false };
-    await simulateMount(ref);          // reads flag → sets ref.current = true
-
-    const fired = await simulateHandleComplete(ref);
-
-    expect(fired).toBe(false);
+    const refs = makeRefs();
+    await simulateMount(refs);
+    const variant = await simulateHandleComplete(refs);
+    expect(variant).toBeNull();
   });
 
   it('does not write the flag again when it was already set', async () => {
     (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
       Promise.resolve(key === NOTIF_NUDGE_SHOWN_KEY ? '1' : null),
     );
-
-    const ref = { current: false };
-    await simulateMount(ref);
-    await simulateHandleComplete(ref);
-
+    const refs = makeRefs();
+    await simulateMount(refs);
+    await simulateHandleComplete(refs);
     const nudgeCalls = (AsyncStorage.setItem as jest.Mock).mock.calls.filter(
       ([key]: [string]) => key === NOTIF_NUDGE_SHOWN_KEY,
     );
     expect(nudgeCalls).toHaveLength(0);
   });
 
-  it('simulates dismiss → next-day session: completes mission, nudge absent', async () => {
-    // ── Session 1: flag absent, first complete ────────────────────────────
-    (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
+  it('simulates dismiss → next-day session: nudge absent', async () => {
+    // Session 1: flag absent, first complete
+    const refs1 = makeRefs();
+    await simulateMount(refs1);
+    const v1 = await simulateHandleComplete(refs1);
+    expect(v1).toBe('undetermined');
 
-    const ref1 = { current: false };
-    await simulateMount(ref1);
-    const fired1 = await simulateHandleComplete(ref1);
-
-    expect(fired1).toBe(true);
-    expect(AsyncStorage.setItem).toHaveBeenCalledWith(NOTIF_NUDGE_SHOWN_KEY, '1');
-
-    // User dismisses the nudge ("Not now" button) — no additional storage
-    // change; the in-memory ref remains true and storage already has '1'.
-
-    // ── Session 2: next day, fresh mount with flag now present ────────────
+    // Session 2: fresh mount with flag persisted
     jest.clearAllMocks();
     (AsyncStorage.setItem as jest.Mock).mockResolvedValue(undefined);
     (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('undetermined');
     (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
-      Promise.resolve(key === NOTIF_NUDGE_SHOWN_KEY ? '1' : null), // flag persisted
+      Promise.resolve(key === NOTIF_NUDGE_SHOWN_KEY ? '1' : null),
     );
+    const refs2 = makeRefs();
+    await simulateMount(refs2);
+    const v2 = await simulateHandleComplete(refs2);
+    expect(v2).toBeNull();
+  });
 
-    const ref2 = { current: false };
-    await simulateMount(ref2);                   // reads '1' → ref2.current = true
+});
 
-    const fired2 = await simulateHandleComplete(ref2); // complete another mission
+// ─────────────────────────────────────────────────────────────────────────────
+// Denied nudge — fires once then stops
+// ─────────────────────────────────────────────────────────────────────────────
 
-    expect(fired2).toBe(false);
-    expect(
-      (AsyncStorage.setItem as jest.Mock).mock.calls.filter(
-        ([k]: [string]) => k === NOTIF_NUDGE_SHOWN_KEY,
+describe('Denied nudge — shows once then never again', () => {
+
+  it('fires on the first mission complete with denied status when the denied flag is absent', async () => {
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('denied');
+    const refs = makeRefs();
+    await simulateMount(refs);
+    const variant = await simulateHandleComplete(refs);
+    expect(variant).toBe('denied');
+  });
+
+  it('writes notif_nudge_denied_shown to AsyncStorage when the denied nudge fires', async () => {
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('denied');
+    const refs = makeRefs();
+    await simulateMount(refs);
+    await simulateHandleComplete(refs);
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(NOTIF_NUDGE_DENIED_SHOWN_KEY, '1');
+  });
+
+  it('in-memory ref prevents a second denied nudge in the same session', async () => {
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('denied');
+    const refs = makeRefs();
+    await simulateMount(refs);
+    await simulateHandleComplete(refs);
+    const second = await simulateHandleComplete(refs);
+    expect(second).toBeNull();
+  });
+
+  it('does not fire when the denied flag is already set on fresh mount', async () => {
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('denied');
+    (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
+      Promise.resolve(key === NOTIF_NUDGE_DENIED_SHOWN_KEY ? '1' : null),
+    );
+    const refs = makeRefs();
+    await simulateMount(refs);
+    const variant = await simulateHandleComplete(refs);
+    expect(variant).toBeNull();
+  });
+
+  it('simulates dismiss → next-day session: denied nudge absent', async () => {
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('denied');
+
+    // Session 1
+    const refs1 = makeRefs();
+    await simulateMount(refs1);
+    const v1 = await simulateHandleComplete(refs1);
+    expect(v1).toBe('denied');
+
+    // Session 2: fresh mount with denied flag persisted
+    jest.clearAllMocks();
+    (AsyncStorage.setItem as jest.Mock).mockResolvedValue(undefined);
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('denied');
+    (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
+      Promise.resolve(key === NOTIF_NUDGE_DENIED_SHOWN_KEY ? '1' : null),
+    );
+    const refs2 = makeRefs();
+    await simulateMount(refs2);
+    const v2 = await simulateHandleComplete(refs2);
+    expect(v2).toBeNull();
+  });
+
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Independence — the two flags do NOT block each other
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('Flag independence — prior undetermined nudge does not suppress denied nudge', () => {
+
+  it('fires denied nudge even when the undetermined flag is already set', async () => {
+    // undetermined nudge was shown in a prior session
+    (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
+      Promise.resolve(key === NOTIF_NUDGE_SHOWN_KEY ? '1' : null),
+    );
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('denied');
+
+    const refs = makeRefs();
+    await simulateMount(refs);  // nudgeShownRef.current = true; deniedNudgeShownRef.current = false
+    const variant = await simulateHandleComplete(refs);
+
+    expect(variant).toBe('denied');
+  });
+
+  it('fires undetermined nudge even when the denied flag is already set', async () => {
+    // denied nudge was shown in a prior session
+    (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
+      Promise.resolve(key === NOTIF_NUDGE_DENIED_SHOWN_KEY ? '1' : null),
+    );
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('undetermined');
+
+    const refs = makeRefs();
+    await simulateMount(refs);  // nudgeShownRef.current = false; deniedNudgeShownRef.current = true
+    const variant = await simulateHandleComplete(refs);
+
+    expect(variant).toBe('undetermined');
+  });
+
+  it('neither nudge fires when both flags are set', async () => {
+    (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
+      Promise.resolve(
+        key === NOTIF_NUDGE_SHOWN_KEY || key === NOTIF_NUDGE_DENIED_SHOWN_KEY ? '1' : null,
       ),
-    ).toHaveLength(0);
+    );
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('undetermined');
+
+    const refs = makeRefs();
+    await simulateMount(refs);
+    const variant = await simulateHandleComplete(refs);
+    expect(variant).toBeNull();
   });
 
 });
@@ -217,50 +330,49 @@ describe('Notification nudge — shows once then never again', () => {
 
 describe('Notification nudge — edge cases', () => {
 
-  it('does not fire when notifications are already granted', async () => {
+  it('does not fire any nudge when notifications are already granted', async () => {
     (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('granted');
-
-    const ref = { current: false };
-    await simulateMount(ref);
-    const fired = await simulateHandleComplete(ref);
-
-    expect(fired).toBe(false);
+    const refs = makeRefs();
+    await simulateMount(refs);
+    const variant = await simulateHandleComplete(refs);
+    expect(variant).toBeNull();
   });
 
-  it('does not fire when notifications are denied', async () => {
-    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('denied');
-
-    const ref = { current: false };
-    await simulateMount(ref);
-    const fired = await simulateHandleComplete(ref);
-
-    expect(fired).toBe(false);
+  it('does not fire any nudge when status is unsupported', async () => {
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('unsupported');
+    const refs = makeRefs();
+    await simulateMount(refs);
+    const variant = await simulateHandleComplete(refs);
+    expect(variant).toBeNull();
   });
 
-  it('ref remains false after mount when the flag value is an empty string (falsy)', async () => {
-    // Empty string is falsy; `!!''` is false — nudge should still be allowed
+  it('undetermined ref stays false when flag value is empty string (falsy)', async () => {
     (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
       Promise.resolve(key === NOTIF_NUDGE_SHOWN_KEY ? '' : null),
     );
-
-    const ref = { current: false };
-    await simulateMount(ref);
-
-    expect(ref.current).toBe(false);
-
-    const fired = await simulateHandleComplete(ref);
-    expect(fired).toBe(true);
+    const refs = makeRefs();
+    await simulateMount(refs);
+    expect(refs.nudgeShownRef.current).toBe(false);
+    const variant = await simulateHandleComplete(refs);
+    expect(variant).toBe('undetermined');
   });
 
-  it('ref is true after mount when the flag value is the string "1"', async () => {
+  it('undetermined ref is true after mount when flag value is "1"', async () => {
     (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
       Promise.resolve(key === NOTIF_NUDGE_SHOWN_KEY ? '1' : null),
     );
+    const refs = makeRefs();
+    await simulateMount(refs);
+    expect(refs.nudgeShownRef.current).toBe(true);
+  });
 
-    const ref = { current: false };
-    await simulateMount(ref);
-
-    expect(ref.current).toBe(true);
+  it('denied ref is true after mount when denied flag value is "1"', async () => {
+    (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
+      Promise.resolve(key === NOTIF_NUDGE_DENIED_SHOWN_KEY ? '1' : null),
+    );
+    const refs = makeRefs();
+    await simulateMount(refs);
+    expect(refs.deniedNudgeShownRef.current).toBe(true);
   });
 
 });
