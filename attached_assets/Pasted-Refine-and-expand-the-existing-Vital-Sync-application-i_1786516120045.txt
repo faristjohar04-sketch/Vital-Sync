@@ -1,0 +1,1161 @@
+Refine and expand the existing Vital Sync application into a genuinely connected fitness-performance system.
+
+Do NOT rebuild the app from scratch.
+
+Preserve existing:
+
+* Authentication
+* User accounts
+* XP
+* Levels
+* Identity Ranks
+* Streaks
+* Streak Freeze
+* Badges
+* Boss Battles
+* Challenges
+* Squads
+* Leaderboards
+* Nutrition logging
+* Stripe billing
+* Push notification infrastructure
+* Existing APIs
+* Existing historical user data
+
+The goal is NOT to add more random features.
+
+The goal is to make Vital Sync's core promise real:
+
+**TRAIN → FUEL → RECOVER → ANALYZE → ADAPT → REWARD**
+
+Vital Sync should stop behaving like disconnected fitness features with gamification on top.
+
+Training, nutrition, recovery, and user behavior must begin working together as one connected system.
+
+---
+
+# PHASE 1 — AUDIT BEFORE CHANGING ANYTHING
+
+Before editing code:
+
+1. Inspect the entire existing Vital Sync codebase.
+2. Inspect current API routes.
+3. Inspect database schemas.
+4. Inspect Alignment logic.
+5. Inspect training/workout storage.
+6. Inspect nutrition storage.
+7. Inspect recovery storage.
+8. Inspect gamification.
+9. Inspect Squads.
+10. Inspect subscription logic.
+11. Inspect current AI / intelligence logic.
+12. Inspect marketing-site claims.
+13. Identify what is truly functional versus placeholder/template behavior.
+
+Do not assume a feature is missing just because it is not visible in one screen.
+
+Do not duplicate features that already exist.
+
+Produce an internal implementation map before making changes.
+
+---
+
+# PHASE 2 — FIX THE ALIGNMENT ENGINE
+
+The Alignment system should become the central intelligence layer of Vital Sync.
+
+Existing concepts may already include:
+
+* nutritionScore
+* recoveryScore
+* proteinPct
+* hydrationPct
+* mealConsistencyPct
+* sleepScore
+* mobilityScore
+* futureAlignmentScore
+
+Audit the existing implementation first.
+
+The current problem is that the structure exists but may not be receiving meaningful user data.
+
+Fix the system so Alignment computes from actual available user inputs.
+
+Do NOT hardcode random scores.
+
+Do NOT create fake readiness numbers.
+
+---
+
+# ALIGNMENT SCORE
+
+Create a transparent Alignment score from 0–100.
+
+The score should reflect the user's current fitness-performance alignment.
+
+Potential inputs:
+
+Nutrition
+
+* Protein target completion
+* Hydration target completion
+* Calorie target adherence when available
+* Meal consistency
+
+Recovery
+
+* Sleep
+* Morning readiness / subjective recovery
+* Mobility
+* Soreness
+* Rest status
+
+Training
+
+* Workout completion
+* Training frequency
+* Recent volume
+* Recent intensity
+* Progression
+* Training consistency
+
+Initially, only use data that actually exists.
+
+If a data source does not exist:
+
+Do not silently treat it as zero.
+
+Mark it:
+
+`Insufficient Data`
+
+The score should intelligently reweight available categories rather than punish a new user for missing integrations.
+
+---
+
+# ALIGNMENT COMPONENTS
+
+Show users the score breakdown.
+
+Example:
+
+ALIGNMENT — 78
+
+Training: 82
+Nutrition: 74
+Recovery: 77
+
+Supporting factors:
+
+Protein: On Target
+Hydration: Below Target
+Sleep: Good
+Training Load: Moderate
+Mobility: Completed
+
+Do not turn this into a confusing analytics wall.
+
+Keep the interface simple.
+
+---
+
+# CONFIDENCE LEVEL
+
+Every Alignment score should have a data-confidence state.
+
+Examples:
+
+LOW DATA
+
+PARTIAL DATA
+
+HIGH CONFIDENCE
+
+Example:
+
+Alignment: 72
+
+Confidence:
+PARTIAL DATA
+
+Reason:
+Recovery wearable data is not yet available.
+
+This is better than pretending the system knows more than it does.
+
+---
+
+# PHASE 3 — MAKE TRAINING REAL
+
+Audit the existing workout system.
+
+If training functionality already exists:
+
+Connect it properly to Alignment.
+
+If training depth is incomplete:
+
+Improve it.
+
+Core training data should support:
+
+* Workout date
+* Exercise
+* Sets
+* Reps
+* Weight / resistance
+* Duration
+* RPE or effort where appropriate
+* Completion status
+* Training category
+* Muscle groups
+* Progression history
+
+Do not overbuild an advanced programming engine yet.
+
+First make sure Vital Sync can accurately understand:
+
+WHAT the user trained.
+
+HOW MUCH they trained.
+
+HOW HARD they trained.
+
+WHEN they trained.
+
+---
+
+# PROGRESSIVE OVERLOAD TRACKING
+
+For resistance exercises, track:
+
+* Previous weight
+* Previous reps
+* Current weight
+* Current reps
+* Rep PR
+* Load PR
+* Volume trend
+
+Provide simple signals:
+
+Progressing
+
+Stable
+
+Regressing
+
+Insufficient Data
+
+Do not automatically tell users to increase weight every workout.
+
+---
+
+# TRAINING LOAD
+
+Create an initial training-load model.
+
+Use available inputs such as:
+
+Session duration
+
+Sets
+
+Exercise volume
+
+Subjective intensity
+
+Workout frequency
+
+Do not pretend this is medical-grade physiological load.
+
+Label it clearly as:
+
+Training Load Estimate
+
+Possible states:
+
+Low
+
+Moderate
+
+High
+
+Very High
+
+This will later connect to Recovery.
+
+---
+
+# PHASE 4 — MAKE RECOVERY REAL
+
+Recovery should become a functional pillar rather than an empty data section.
+
+Support manual recovery logging first.
+
+Possible daily inputs:
+
+Sleep duration
+
+Sleep quality
+
+Morning energy
+
+Muscle soreness
+
+Stress
+
+Mobility
+
+Resting heart rate if available
+
+Training readiness
+
+Do not force users to fill ten fields every morning.
+
+Create a fast daily check-in.
+
+Target completion time:
+
+Under 20 seconds.
+
+---
+
+# DAILY RECOVERY CHECK-IN
+
+Example:
+
+HOW DO YOU FEEL TODAY?
+
+Sleep:
+Poor / Fair / Good / Great
+
+Energy:
+Low / Normal / High
+
+Soreness:
+Low / Moderate / High
+
+Stress:
+Low / Moderate / High
+
+Mobility:
+Poor / Normal / Good
+
+Optional:
+
+Resting heart rate
+
+Save.
+
+Then compute a recovery estimate.
+
+---
+
+# RECOVERY SCORE
+
+Create:
+
+Recovery Score 0–100
+
+Possible states:
+
+READY
+
+NORMAL
+
+RECOVER
+
+LOW READINESS
+
+Do not use alarming medical terminology.
+
+Show what influenced the score.
+
+Example:
+
+Recovery — 61
+
+Sleep: ↓
+Soreness: ↑
+Stress: Normal
+Mobility: Normal
+
+Recommendation:
+
+Reduce training intensity today or choose active recovery.
+
+---
+
+# PHASE 5 — APPLE HEALTH INTEGRATION
+
+Prepare Apple Health as the first wearable/health-data integration.
+
+Do NOT fake an integration.
+
+Implement only if technically possible in the existing application architecture.
+
+Potential data:
+
+* Sleep
+* Resting heart rate
+* Heart rate
+* Steps
+* Active energy
+* Workouts
+* Walking/running distance
+
+Ask explicit permission.
+
+Never silently import health data.
+
+---
+
+# PRIVACY
+
+Health data is sensitive.
+
+Requirements:
+
+* Explicit user consent
+* Explain what data is requested
+* Explain why it is used
+* Allow permissions to be revoked
+* Never sell health data
+* Do not expose private health information publicly
+* Do not include sensitive raw values in analytics unnecessarily
+
+If Apple Health is not technically available in the current environment:
+
+Build the architecture/interfaces cleanly and mark:
+
+Apple Health — Coming Soon
+
+Do not fabricate connected data.
+
+---
+
+# PHASE 6 — CROSS-SYSTEM INTELLIGENCE
+
+Once enough real data exists, connect:
+
+Training ↔ Recovery
+
+Nutrition ↔ Recovery
+
+Sleep ↔ Performance
+
+Protein ↔ Training goals
+
+Training Load ↔ Fatigue
+
+Progress ↔ Program decisions
+
+This is where Vital Sync becomes different from a simple logger.
+
+---
+
+# EXAMPLE
+
+User:
+
+Trained legs hard yesterday.
+
+Slept 5.8 hours.
+
+Reports high soreness.
+
+Recovery score = 48.
+
+Vital Sync should NOT blindly say:
+
+"Complete today's workout to protect your streak."
+
+Instead:
+
+TODAY'S RECOMMENDATION
+
+Recovery session.
+
+20–30 minutes:
+
+Walking
+
+Mobility
+
+Light movement
+
+Reason:
+
+Heavy recent lower-body workload + poor sleep + elevated soreness.
+
+Completing the correct recovery action still counts toward consistency.
+
+---
+
+# PHASE 7 — FATIGUE-AWARE GAMIFICATION
+
+This is a major Vital Sync opportunity.
+
+Gamification should reward good fitness decisions, not mindless activity.
+
+Current systems such as:
+
+XP
+
+Streaks
+
+Ranks
+
+Badges
+
+Challenges
+
+must begin responding intelligently to Recovery.
+
+---
+
+# SMART STREAK
+
+A streak should mean:
+
+"The user followed the correct performance action."
+
+Not:
+
+"The user trained every day."
+
+Examples:
+
+Hard training day completed:
+
+Streak maintained.
+
+Scheduled recovery completed:
+
+Streak maintained.
+
+Mobility directive completed:
+
+Streak maintained.
+
+Recovery day recommended and followed:
+
+Streak maintained.
+
+User ignores all planned activity:
+
+Potential streak loss.
+
+This prevents the system from rewarding overtraining.
+
+---
+
+# RECOVERY XP
+
+Allow appropriate recovery actions to earn XP.
+
+Examples:
+
+Sleep target achieved
+
+Mobility completed
+
+Recovery walk completed
+
+Hydration target achieved
+
+Scheduled rest day followed
+
+Recovery check-in completed
+
+Do not make rest artificially easy to exploit for unlimited XP.
+
+Create sensible caps.
+
+---
+
+# STREAK PROTECTION
+
+If Vital Sync detects strong fatigue signals:
+
+Do not automatically break the user's streak for avoiding intense training.
+
+Allow:
+
+RECOVERY DAY
+
+or
+
+ADAPTIVE DAY
+
+to satisfy the daily consistency requirement.
+
+Explain:
+
+"Today's win is recovery."
+
+---
+
+# EXPERIENCED USER GAMIFICATION
+
+Allow gamification to become quieter as users progress.
+
+For higher Identity Ranks:
+
+Offer:
+
+FOCUSED MODE
+
+This reduces:
+
+* excessive badge popups
+* unnecessary celebration
+* constant achievement notifications
+
+and emphasizes:
+
+* performance
+* trends
+* readiness
+* progress
+
+Do not remove gamification.
+
+Let experienced users choose a more data-forward interface.
+
+---
+
+# PHASE 8 — REAL VITAL SYNC INTELLIGENCE
+
+Audit the existing "Vital Sync Intelligence" system.
+
+If it currently relies on templated messages:
+
+Do not market that as personalized AI.
+
+Upgrade it gradually.
+
+The intelligence engine should eventually use:
+
+* Training history
+* Nutrition behavior
+* Recovery data
+* Alignment
+* Streak behavior
+* User goals
+* Recent progress
+
+to produce short, explainable recommendations.
+
+---
+
+# EXAMPLE
+
+Bad:
+
+"Stay consistent and keep pushing!"
+
+Good:
+
+"You completed four training sessions this week, but your recovery score has dropped for two days. Keep today's session lighter and prioritize sleep tonight."
+
+Every recommendation should answer:
+
+WHAT should I do?
+
+WHY?
+
+WHAT data caused this recommendation?
+
+---
+
+# AI TRANSPARENCY
+
+Whenever AI contributes to a recommendation:
+
+Do not pretend it is medical advice.
+
+Provide:
+
+"Why am I seeing this?"
+
+Example:
+
+WHY THIS RECOMMENDATION?
+
+Sleep below baseline
+
+High leg soreness
+
+Two high-load sessions within 72 hours
+
+Therefore:
+
+Reduce lower-body intensity today.
+
+---
+
+# PHASE 9 — NUTRITION DEPTH
+
+Current nutrition should evolve beyond only basic protein and water tracking.
+
+Where technically appropriate, support goals for:
+
+Calories
+
+Protein
+
+Carbohydrates
+
+Fat
+
+Water
+
+Optional:
+
+Fiber
+
+Do not force every user to track every metric.
+
+Allow:
+
+Simple Mode
+
+Protein + hydration + meal quality
+
+Advanced Mode
+
+Calories + macros + detailed tracking
+
+---
+
+# NUTRITION ALIGNMENT
+
+Nutrition should feed Alignment.
+
+Examples:
+
+Protein target
+
+Hydration
+
+Calorie goal
+
+Meal consistency
+
+Training-day fueling
+
+Do not judge foods as:
+
+Good
+
+Bad
+
+Clean
+
+Dirty
+
+Use performance-oriented language.
+
+---
+
+# PHASE 10 — LOWER LOGGING FRICTION
+
+Do NOT build this before the core Alignment + Recovery system works.
+
+Prepare architecture for future:
+
+Voice logging
+
+Natural-language meal logging
+
+Photo logging
+
+Example future input:
+
+"I ate 4 eggs, Greek yogurt and a banana."
+
+Vital Sync interprets and asks for confirmation.
+
+But do NOT prioritize this ahead of the intelligence core.
+
+---
+
+# PHASE 11 — MARKETING / PRODUCT ACCURACY
+
+Audit the Vital Sync marketing website.
+
+The marketing site must accurately represent the actual product.
+
+If live features include:
+
+Squads
+
+Leaderboard
+
+Stripe Pro
+
+Identity Ranks
+
+Challenges
+
+Boss Battles
+
+Alignment
+
+then surface them appropriately.
+
+Do NOT call incomplete or templated AI:
+
+"AI-powered personalized coaching"
+
+until that is actually true.
+
+---
+
+# HOMEPAGE POSITIONING
+
+Core message:
+
+STAY IN SYNC.
+
+Supporting message:
+
+Training. Nutrition. Recovery. Connected.
+
+Alternative supporting line:
+
+Your performance works as a system. Your fitness app should too.
+
+Highlight the real differentiators.
+
+---
+
+# SQUADS
+
+Squads should be marketed clearly.
+
+Explain:
+
+Train individually.
+
+Progress together.
+
+Squads allow users to compete through:
+
+Weekly XP
+
+Consistency
+
+Mission completion
+
+Community progression
+
+Do not invent functionality.
+
+---
+
+# PRICING
+
+If Pro is currently live:
+
+Make pricing discoverable.
+
+Clearly show:
+
+Monthly price
+
+Annual price
+
+What Pro includes
+
+What remains free
+
+Do not hide pricing until checkout.
+
+---
+
+# PHASE 12 — DO NOT BUILD
+
+Do NOT prioritize:
+
+Pets
+
+Collectible equipment
+
+Cosmetic avatars
+
+Random loot
+
+RPG inventories
+
+Complex virtual currencies
+
+Character equipment
+
+Fantasy worlds
+
+More badge systems just for the sake of gamification
+
+Vital Sync already has enough gamification depth.
+
+Development effort should now go into:
+
+real data
+
+real intelligence
+
+real adaptation
+
+real recovery
+
+real performance.
+
+---
+
+# PHASE 13 — DASHBOARD EVOLUTION
+
+The primary dashboard should eventually communicate:
+
+TODAY
+
+Alignment Score
+
+Recovery State
+
+Today's Training / Recovery Directive
+
+Protein
+
+Hydration
+
+Streak
+
+XP
+
+Progress
+
+Do not overwhelm the user.
+
+Primary question:
+
+"What should I do today?"
+
+Secondary question:
+
+"Why?"
+
+Everything else comes after.
+
+---
+
+# PHASE 14 — DATA STATES
+
+Handle missing data professionally.
+
+Do NOT show:
+
+Recovery = 0
+
+when recovery data does not exist.
+
+Use:
+
+Not Enough Data
+
+Connect Apple Health
+
+Complete today's check-in
+
+Log your first workout
+
+This prevents zero from being confused with poor performance.
+
+---
+
+# PHASE 15 — IMPLEMENTATION ORDER
+
+Do not attempt to implement everything simultaneously.
+
+BUILD ORDER:
+
+1. Audit current product
+2. Fix marketing/product inconsistencies
+3. Fix Alignment calculation
+4. Connect existing nutrition data
+5. Connect existing training data
+6. Build reliable recovery check-in
+7. Connect Recovery to Alignment
+8. Build Training Load estimate
+9. Connect Training ↔ Recovery
+10. Implement fatigue-aware daily directives
+11. Make streaks recovery-aware
+12. Add Apple Health
+13. Upgrade Vital Sync Intelligence
+14. Expand nutrition targets
+15. Improve logging friction
+16. Explore voice/photo logging later
+
+After each stage:
+
+Test.
+
+Verify.
+
+Then continue.
+
+Do not build around broken foundations.
+
+---
+
+# PHASE 16 — FEATURE FLAGS
+
+Use feature flags for major new functionality.
+
+Examples:
+
+alignment_v2
+
+recovery_checkin
+
+adaptive_streak
+
+apple_health
+
+vital_intelligence_v2
+
+advanced_nutrition
+
+This allows new systems to be tested safely without disrupting existing users.
+
+---
+
+# PHASE 17 — ANALYTICS
+
+Track whether the new intelligence actually improves behavior.
+
+Useful events:
+
+alignment_viewed
+
+recovery_checkin_completed
+
+daily_directive_viewed
+
+daily_directive_completed
+
+recovery_day_completed
+
+training_logged
+
+nutrition_logged
+
+streak_extended
+
+adaptive_streak_used
+
+apple_health_connected
+
+intelligence_recommendation_viewed
+
+intelligence_recommendation_followed
+
+Do not log sensitive raw health data unnecessarily.
+
+---
+
+# SUCCESS METRICS
+
+Primary:
+
+Weekly Active Users
+
+Daily Directive Completion Rate
+
+7-Day Retention
+
+30-Day Retention
+
+Training Logging Rate
+
+Recovery Logging Rate
+
+Nutrition Logging Rate
+
+Alignment Engagement
+
+Smart Streak Completion
+
+Secondary:
+
+XP earned
+
+Badges
+
+Challenge participation
+
+Squad participation
+
+Pageviews are not the main product metric.
+
+---
+
+# FINAL PRODUCT PRINCIPLE
+
+Vital Sync should not become:
+
+A gym tracker with XP.
+
+It should become:
+
+A fitness performance system that understands what the user did, how they recovered, how they fueled, what they should do next, and then rewards them for making the correct decision.
+
+The architecture should increasingly behave like:
+
+TRAIN
+↓
+FUEL
+↓
+RECOVER
+↓
+ANALYZE
+↓
+ADAPT
+↓
+REWARD
+↓
+REPEAT
+
+---
+
+# FINAL VERIFICATION
+
+After implementation of each approved phase, report:
+
+1. Existing functionality discovered
+2. What was already functional
+3. What was placeholder
+4. Files modified
+5. Database changes
+6. APIs changed
+7. New calculations
+8. Alignment logic
+9. Recovery logic
+10. Training logic
+11. Gamification changes
+12. Marketing changes
+13. Tests performed
+14. Bugs discovered
+15. Bugs fixed
+16. Features intentionally deferred
+17. Any assumptions
+18. Any privacy concerns
+19. Any migrations required
+20. Confirmation existing user data remains intact
+
+Do not silently ship every recommendation at once.
+
+Preserve working product behavior.
+
+Build the intelligence core first.
