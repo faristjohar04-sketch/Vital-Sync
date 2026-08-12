@@ -1,0 +1,837 @@
+Start with **Stage 1 only — Fix Alignment**.
+
+Do not begin Stage 2, 3, 4, or 5 yet.
+
+The goal of this stage is to make the existing Alignment system properly connect Training, Nutrition, and Recovery using data Vital Sync already has, while adding only the minimum schema changes required for recovery inputs.
+
+Do not rebuild the application.
+
+Preserve all existing working systems and user data.
+
+## Stage 1 Objectives
+
+Implement the following:
+
+1. Add Training into the Alignment score.
+2. Add calorie adherence into Nutrition.
+3. Expand Recovery with energy, soreness, and stress.
+4. Recalculate the Recovery score using the expanded inputs.
+5. Add Alignment confidence level.
+6. Add a visible Alignment breakdown for Training, Nutrition, and Recovery.
+7. Handle missing data correctly.
+8. Keep the scoring explainable.
+
+Do not build workout sets/reps/weight yet.
+
+Do not build progressive overload yet.
+
+Do not build Apple Health.
+
+Do not redesign the full dashboard yet.
+
+Do not change marketing yet.
+
+---
+
+# 1. Audit Current Alignment Logic
+
+Before editing:
+
+Inspect the existing Alignment calculation.
+
+Document:
+
+* Current nutrition formula
+* Current recovery formula
+* Current database fields
+* Existing routes
+* Existing UI components
+* Existing API responses
+* Existing users with stored Alignment data
+
+Preserve backwards compatibility where practical.
+
+Do not replace working logic blindly.
+
+---
+
+# 2. New Alignment Architecture
+
+Alignment should now represent three connected pillars:
+
+TRAINING
+
+NUTRITION
+
+RECOVERY
+
+Target overall structure:
+
+Training = 30%
+
+Nutrition = 35%
+
+Recovery = 35%
+
+This is the initial weighting.
+
+Keep the weights configurable in one centralized location so they can be changed later.
+
+Do not scatter weight values throughout the codebase.
+
+---
+
+# 3. Missing Data Logic
+
+This is critical.
+
+Do NOT treat missing data as zero.
+
+Example:
+
+If a user has nutrition + recovery data but no workouts:
+
+Do not calculate:
+
+Training = 0
+
+and punish the total score.
+
+Instead:
+
+Exclude unavailable components and redistribute the available weight.
+
+Example:
+
+Nutrition available
+
+Recovery available
+
+Training unavailable
+
+Then:
+
+Nutrition and Recovery should be normalized across the available score.
+
+Display:
+
+Training:
+Not Enough Data
+
+Alignment Confidence:
+PARTIAL DATA
+
+This must work for every missing-data combination.
+
+---
+
+# 4. Alignment Confidence
+
+Add:
+
+LOW DATA
+
+PARTIAL DATA
+
+HIGH CONFIDENCE
+
+Suggested logic:
+
+LOW DATA
+
+Only one major pillar has usable data.
+
+PARTIAL DATA
+
+Two major pillars have usable data.
+
+HIGH CONFIDENCE
+
+Training + Nutrition + Recovery all contain meaningful recent data.
+
+Do not use fake scientific precision.
+
+This confidence level refers only to how complete the user's data is.
+
+---
+
+# 5. Training Component
+
+For Stage 1, use the existing workout data only.
+
+Do not create sets/reps/weight yet.
+
+Use currently available fields such as:
+
+Workout count
+
+Workout frequency
+
+Workout duration
+
+Workout type
+
+Recent completion
+
+Create an initial deterministic Training Score from 0–100.
+
+Possible factors:
+
+Weekly workout target adherence
+
+Recent training consistency
+
+Completed sessions
+
+Reasonable session frequency
+
+Do NOT reward unlimited training.
+
+More workouts should not automatically mean a better score.
+
+The score should represent alignment with the user's intended training frequency, not maximum activity.
+
+If no training goal exists:
+
+Use a sensible neutral/consistency calculation or mark the goal-dependent portion unavailable.
+
+Do not invent a user goal.
+
+---
+
+# 6. Nutrition Component
+
+Preserve the existing nutrition logic:
+
+Protein
+
+Hydration
+
+Meal consistency
+
+Add:
+
+Calorie adherence
+
+ONLY when the user has a calorie target.
+
+If no calorie target exists:
+
+Do not treat calories as zero.
+
+Reweight the available nutrition factors.
+
+Suggested Nutrition Score components:
+
+Protein target adherence
+
+Hydration target adherence
+
+Calorie adherence
+
+Meal consistency
+
+Keep the formula centralized and documented.
+
+Do not reward extreme under-eating.
+
+Calorie adherence should measure closeness to the user's configured target.
+
+---
+
+# 7. Recovery Schema Upgrade
+
+Add these new recovery fields:
+
+energy
+
+soreness
+
+stress
+
+Preserve existing:
+
+sleepHours
+
+morningFeel
+
+mobility
+
+Do not delete or rename existing recovery data.
+
+Add migrations safely.
+
+Existing historical entries must continue working.
+
+---
+
+# 8. Recovery Input Scale
+
+Use simple user-friendly values.
+
+Energy:
+
+Low
+Normal
+High
+
+Soreness:
+
+Low
+Moderate
+High
+
+Stress:
+
+Low
+Moderate
+High
+
+Mobility:
+
+Poor
+Normal
+Good
+
+Morning Feel:
+
+Preserve the current existing scale unless there is a strong reason to normalize it.
+
+Sleep:
+
+Continue using sleep hours.
+
+Do not create overly complicated 1–10 sliders unless the existing design already depends on them.
+
+---
+
+# 9. Recovery Score
+
+Recalculate Recovery Score using available inputs.
+
+Potential components:
+
+Sleep
+
+Morning Feel
+
+Energy
+
+Soreness
+
+Stress
+
+Mobility
+
+Each factor should produce an explainable sub-score.
+
+Suggested initial weighting:
+
+Sleep = 30%
+
+Energy = 20%
+
+Soreness = 15%
+
+Stress = 15%
+
+Morning Feel = 10%
+
+Mobility = 10%
+
+Keep this configuration centralized.
+
+If a recovery field is missing:
+
+Redistribute weight across available fields.
+
+Do not treat missing fields as failure.
+
+---
+
+# 10. Recovery Interpretation
+
+Translate the Recovery Score into:
+
+READY
+
+NORMAL
+
+RECOVER
+
+LOW READINESS
+
+Suggested initial bands:
+
+80–100 = READY
+
+60–79 = NORMAL
+
+40–59 = RECOVER
+
+0–39 = LOW READINESS
+
+Make thresholds configurable.
+
+Do not present these states as medical diagnoses.
+
+---
+
+# 11. Overall Alignment
+
+Calculate:
+
+Alignment Score 0–100
+
+using available pillar scores.
+
+When all three are available:
+
+Training 30%
+
+Nutrition 35%
+
+Recovery 35%
+
+Example:
+
+Training = 80
+
+Nutrition = 70
+
+Recovery = 60
+
+Alignment should be computed deterministically from those values.
+
+Round to an integer for user display.
+
+Keep raw precision internally if useful.
+
+---
+
+# 12. Alignment Breakdown API
+
+Update the relevant API response so it can return:
+
+alignmentScore
+
+confidence
+
+trainingScore
+
+nutritionScore
+
+recoveryScore
+
+trainingAvailable
+
+nutritionAvailable
+
+recoveryAvailable
+
+supportingMetrics
+
+Example:
+
+{
+"alignmentScore": 74,
+"confidence": "HIGH_CONFIDENCE",
+"trainingScore": 82,
+"nutritionScore": 76,
+"recoveryScore": 65,
+"trainingAvailable": true,
+"nutritionAvailable": true,
+"recoveryAvailable": true
+}
+
+Use the existing API conventions.
+
+Do not introduce a completely different response architecture if unnecessary.
+
+---
+
+# 13. Supporting Metrics
+
+Return enough information to explain the score.
+
+Possible metrics:
+
+Protein target %
+
+Hydration target %
+
+Calorie adherence %
+
+Meal consistency %
+
+Workout consistency %
+
+Recent workout count
+
+Sleep hours
+
+Energy
+
+Soreness
+
+Stress
+
+Mobility
+
+Do not expose unnecessary internal implementation details.
+
+---
+
+# 14. Alignment UI
+
+Update the current Alignment display.
+
+Show:
+
+ALIGNMENT
+
+74
+
+HIGH CONFIDENCE
+
+Then:
+
+Training
+82
+
+Nutrition
+76
+
+Recovery
+65
+
+Under that, show a compact explanation.
+
+Example:
+
+Protein: On Target
+
+Hydration: Below Target
+
+Training: Consistent
+
+Sleep: Below Baseline
+
+Soreness: Moderate
+
+Do not overload the screen.
+
+---
+
+# 15. Missing Data UI
+
+Never display:
+
+Training: 0
+
+when there are no workouts.
+
+Instead display:
+
+Training
+Not Enough Data
+
+Possible action:
+
+Log your first workout
+
+For missing Recovery:
+
+Complete today's recovery check-in
+
+For incomplete Nutrition:
+
+Log meals or set your targets
+
+The user should understand what data is missing and how to improve the score's confidence.
+
+---
+
+# 16. Recovery Check-In UI
+
+Extend the existing recovery form.
+
+Keep it quick.
+
+Target completion:
+
+Under 20 seconds.
+
+Include:
+
+Sleep Hours
+
+Morning Feel
+
+Energy
+
+Soreness
+
+Stress
+
+Mobility
+
+Use large mobile-friendly controls.
+
+Do not make the user type long responses.
+
+---
+
+# 17. Data Integrity
+
+Existing recovery records without the new fields must remain valid.
+
+Existing users must not experience crashes because:
+
+energy = null
+
+soreness = null
+
+stress = null
+
+All calculations must tolerate historical incomplete rows.
+
+---
+
+# 18. No Fake Intelligence
+
+Do not call the new Alignment score:
+
+AI
+
+unless AI is actually being used.
+
+This stage is deterministic.
+
+Label it as:
+
+Alignment
+
+or:
+
+Performance Alignment
+
+Do not market deterministic formulas as artificial intelligence.
+
+---
+
+# 19. Tests
+
+Run tests for:
+
+USER A
+
+Training + Nutrition + Recovery available.
+
+Expected:
+
+HIGH CONFIDENCE
+
+All three pillar scores.
+
+Valid Alignment.
+
+USER B
+
+Nutrition + Recovery only.
+
+Expected:
+
+PARTIAL DATA
+
+Training = Not Enough Data.
+
+Overall score calculated only from available pillars.
+
+USER C
+
+Only Nutrition.
+
+Expected:
+
+LOW DATA
+
+No fake Training or Recovery zeros.
+
+USER D
+
+Historical recovery row without:
+
+energy
+
+soreness
+
+stress
+
+Expected:
+
+No crash.
+
+Recovery calculated from available fields.
+
+USER E
+
+No calorie target.
+
+Expected:
+
+Calorie adherence excluded.
+
+Nutrition reweighted correctly.
+
+USER F
+
+Calorie target exists.
+
+Expected:
+
+Calorie adherence contributes normally.
+
+USER G
+
+No workout history.
+
+Expected:
+
+Training unavailable.
+
+Not zero.
+
+---
+
+# 20. Regression Testing
+
+Verify that these remain working:
+
+Auth
+
+Missions
+
+XP
+
+Levels
+
+Streaks
+
+Streak Freeze
+
+Nutrition logging
+
+Water logging
+
+Recovery logging
+
+Badges
+
+Boss Battles
+
+Challenges
+
+Squads
+
+Stripe
+
+AI Coach
+
+Push notifications
+
+Do not ship Stage 1 if it breaks existing systems.
+
+---
+
+# 21. Feature Flag
+
+Put the upgraded Alignment system behind:
+
+alignment_v2
+
+during development.
+
+Allow safe testing against the current implementation.
+
+Do not permanently remove the existing Alignment logic until alignment_v2 has passed validation.
+
+---
+
+# 22. Database Migration
+
+If schema changes are required:
+
+Create a proper migration.
+
+Add:
+
+energy
+
+soreness
+
+stress
+
+to Recovery.
+
+Do not manually destroy or recreate the table.
+
+Do not wipe data.
+
+Document:
+
+Migration name
+
+Fields added
+
+Defaults/nullability
+
+Rollback considerations
+
+---
+
+# 23. Final Acceptance Criteria
+
+Stage 1 is complete when:
+
+* Training contributes to Alignment
+* Nutrition includes calorie adherence when available
+* Recovery includes energy, soreness and stress
+* Recovery Score works
+* Alignment Confidence works
+* Missing data is not treated as zero
+* Training/Nutrition/Recovery breakdown is visible
+* Existing historical records still work
+* Existing product functionality is preserved
+* Tests pass
+* No fake data exists
+* No other stages were started
+
+---
+
+# 24. Final Report
+
+When Stage 1 is complete, STOP.
+
+Show me:
+
+1. Files modified
+2. Database changes
+3. Migration created
+4. Previous Alignment formula
+5. New Alignment formula
+6. Training Score formula
+7. Nutrition Score formula
+8. Recovery Score formula
+9. Missing-data normalization logic
+10. Confidence logic
+11. API response changes
+12. UI changes
+13. Tests performed
+14. Test results
+15. Existing systems regression-tested
+16. Bugs found
+17. Bugs fixed
+18. Anything deferred
+
+Do not start Stage 2 until I explicitly approve it.
