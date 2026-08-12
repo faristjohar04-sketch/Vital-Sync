@@ -333,6 +333,170 @@ function StreakChainCard({ streak, completed }: { streak: number; completed: boo
   );
 }
 
+// ── Streak Forecast Row (post-completion: today filled + 6 future empty) ──────
+
+function buildForecast() {
+  // index 0 = today, indices 1–6 = next 6 days
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    return { isToday: i === 0, dow: d.getDay() };
+  });
+}
+
+function StreakForecastRow({ streak }: { streak: number }) {
+  const colors = useColors();
+  const days = buildForecast();
+  const glowPulse = useRef(new Animated.Value(0.6)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowPulse, { toValue: 1, duration: 900, useNativeDriver: true }),
+        Animated.timing(glowPulse, { toValue: 0.5, duration: 900, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, []);
+
+  const fst = StyleSheet.create({
+    wrap: {
+      marginTop: 18,
+      paddingTop: 16,
+      borderTopWidth: 1,
+      borderTopColor: "rgba(0,230,71,0.15)",
+    },
+    eyebrow: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.primary,
+      letterSpacing: 3,
+      textAlign: "center",
+      marginBottom: 14,
+      opacity: 0.7,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    cell: {
+      flex: 1,
+      alignItems: "center",
+      gap: 6,
+    },
+    nodeToday: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: "rgba(0,230,71,0.2)",
+      borderWidth: 2,
+      borderColor: "#00e647",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    dotToday: {
+      width: 10,
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: "#00e647",
+      shadowColor: "#00e647",
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.9,
+      shadowRadius: 6,
+    },
+    nodeFuture: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      borderWidth: 2,
+      borderColor: colors.border,
+      alignItems: "center",
+      justifyContent: "center",
+      opacity: 0.35,
+    },
+    dotFuture: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: colors.border,
+    },
+    connector: {
+      height: 1,
+      flex: 0.4,
+      marginBottom: 22, // align with dot centres
+    },
+    labelToday: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 8,
+      color: "#00e647",
+      letterSpacing: 1.5,
+    },
+    labelFuture: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 8,
+      color: colors.border,
+      letterSpacing: 1,
+      opacity: 0.5,
+    },
+    streakNote: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: "rgba(0,230,71,0.5)",
+      letterSpacing: 2,
+      textAlign: "center",
+      marginTop: 12,
+    },
+  });
+
+  return (
+    <View style={fst.wrap}>
+      <Text style={fst.eyebrow}>STREAK FORECAST</Text>
+      <View style={fst.row}>
+        {days.map((day, i) => {
+          const next = i < 6 ? days[i + 1] : null;
+          return (
+            <React.Fragment key={i}>
+              <View style={fst.cell}>
+                {day.isToday ? (
+                  <Animated.View style={[fst.nodeToday, { opacity: glowPulse }]}>
+                    <View style={fst.dotToday} />
+                  </Animated.View>
+                ) : (
+                  <View style={fst.nodeFuture}>
+                    <View style={fst.dotFuture} />
+                  </View>
+                )}
+                <Text style={day.isToday ? fst.labelToday : fst.labelFuture}>
+                  {day.isToday ? "NOW" : DOW[day.dow]}
+                </Text>
+              </View>
+              {next && (
+                <View
+                  style={[
+                    fst.connector,
+                    {
+                      backgroundColor: day.isToday
+                        ? "rgba(0,230,71,0.25)"
+                        : "rgba(255,255,255,0.06)",
+                    },
+                  ]}
+                />
+              )}
+            </React.Fragment>
+          );
+        })}
+      </View>
+      {streak > 0 && (
+        <Text style={fst.streakNote}>
+          KEEP GOING — DAY {streak + 1} TOMORROW
+        </Text>
+      )}
+    </View>
+  );
+}
+
 // ── XP / Crate maps (mirror server) ────────────────────────────────────────
 const XP_FOR_DAY: Record<number, number> = { 1: 50, 2: 75, 3: 100, 7: 150, 14: 200, 30: 300 };
 const CRATE_FOR_DAY: Record<number, string> = { 7: "Supply", 14: "Tactical", 30: "Legendary" };
@@ -1117,6 +1281,9 @@ export default function MissionScreen() {
                 <Text style={styles.completeTagline}>PROMISE KEPT.</Text>
                 <View style={styles.completeTaglineLine} />
               </View>
+
+              {/* ── STREAK FORECAST ── */}
+              <StreakForecastRow streak={stats?.streak ?? 0} />
             </Animated.View>
           </Animated.View>
         )}
