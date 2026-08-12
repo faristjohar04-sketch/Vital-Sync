@@ -87,6 +87,13 @@ export function AnimatedSplash({ onComplete, minDisplayMs = 1500 }: Props) {
 
   useEffect(() => {
     if (reducedMotion) {
+      // Mark as started so that if the user later toggles Reduce Motion off
+      // while this reduced-motion sequence is still running, the full animation
+      // path is skipped (hasStartedRef guard below). Without this, toggling off
+      // would launch the full stroke-draw on top of the reduced sequence and
+      // risk a duplicate onComplete call or a stuck splash.
+      hasStartedRef.current = true;
+
       // Cancel any in-progress animations from the full animation path so the
       // transition to the static layout is immediate (handles mid-display toggle).
       cancelAnimation(hapticTrigger);
