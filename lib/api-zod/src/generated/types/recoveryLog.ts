@@ -14,4 +14,14 @@ export interface RecoveryLog {
   morningFeel?: string | null;
   mobilityCompleted: boolean;
   recoveryScore: number;
+  /** @nullable */
+  recoveryScoreV2?: number | null;
+  /** @nullable */
+  recoveryState?: string | null;
+  /** @nullable */
+  energy?: string | null;
+  /** @nullable */
+  soreness?: string | null;
+  /** @nullable */
+  stress?: string | null;
 }

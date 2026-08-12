@@ -9,4 +9,7 @@
 export interface RecoveryInput {
   sleepHours?: number;
   morningFeel?: string;
+  energy?: string;
+  soreness?: string;
+  stress?: string;
 }

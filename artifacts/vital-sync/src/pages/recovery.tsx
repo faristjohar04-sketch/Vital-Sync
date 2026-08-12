@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Moon, Sun, Zap, Activity, CheckCircle2, Heart, Droplets } from "lucide-react";
+import { Moon, Sun, Zap, Activity, CheckCircle2, Heart, Droplets, TrendingUp, Battery, Wind } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 function cn(...classes: (string | undefined | null | false)[]) {
@@ -17,13 +17,74 @@ function cn(...classes: (string | undefined | null | false)[]) {
 }
 
 const MORNING_FEELS = [
-  { value: "fresh", label: "Fresh", emoji: "⚡", color: "text-primary border-primary/50 bg-primary/10 hover:bg-primary/20" },
-  { value: "good", label: "Good", emoji: "💪", color: "text-blue-400 border-blue-400/50 bg-blue-400/10 hover:bg-blue-400/20" },
-  { value: "average", label: "Average", emoji: "😐", color: "text-amber-400 border-amber-400/50 bg-amber-400/10 hover:bg-amber-400/20" },
-  { value: "exhausted", label: "Exhausted", emoji: "😴", color: "text-red-400 border-red-400/50 bg-red-400/10 hover:bg-red-400/20" },
+  { value: "fresh",    label: "Fresh",    emoji: "⚡", color: "text-primary border-primary/50 bg-primary/10 hover:bg-primary/20" },
+  { value: "good",     label: "Good",     emoji: "💪", color: "text-blue-400 border-blue-400/50 bg-blue-400/10 hover:bg-blue-400/20" },
+  { value: "average",  label: "Average",  emoji: "😐", color: "text-amber-400 border-amber-400/50 bg-amber-400/10 hover:bg-amber-400/20" },
+  { value: "exhausted",label: "Exhausted",emoji: "😴", color: "text-red-400 border-red-400/50 bg-red-400/10 hover:bg-red-400/20" },
 ] as const;
 
+const ENERGY_OPTIONS  = ["low", "normal", "high"] as const;
+const SORENESS_OPTIONS = ["low", "moderate", "high"] as const;
+const STRESS_OPTIONS   = ["low", "moderate", "high"] as const;
+
 const SLEEP_QUICK = [5, 6, 7, 8, 9];
+
+type TriOption = "low" | "normal" | "moderate" | "high";
+
+function TriPicker({
+  label, icon, value, options, onChange, disabled, goodSide,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  value: string | null | undefined;
+  options: readonly string[];
+  onChange: (v: string) => void;
+  disabled?: boolean;
+  goodSide: "left" | "right"; // which end is "good"
+}) {
+  const colors: Record<string, string> = {
+    low:      "text-primary border-primary/50 bg-primary/10",
+    normal:   "text-blue-400 border-blue-400/50 bg-blue-400/10",
+    moderate: "text-amber-400 border-amber-400/50 bg-amber-400/10",
+    high:     "text-red-400 border-red-400/50 bg-red-400/10",
+  };
+  // For stress/soreness (goodSide="left"): low=green, moderate=amber, high=red
+  // For energy (goodSide="right"): low=red, normal=blue, high=green
+  const energyColors: Record<string, string> = {
+    low:    "text-red-400 border-red-400/50 bg-red-400/10",
+    normal: "text-blue-400 border-blue-400/50 bg-blue-400/10",
+    high:   "text-primary border-primary/50 bg-primary/10",
+  };
+  const getColor = (opt: string) => goodSide === "right" ? (energyColors[opt] ?? colors[opt]) : colors[opt];
+
+  return (
+    <div className="bg-card border border-card-border p-5 rounded-2xl space-y-3">
+      <div className="flex items-center gap-2">
+        {icon}
+        <div className="text-sm font-black uppercase tracking-wider text-white">{label}</div>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {options.map(opt => {
+          const sel = value === opt;
+          return (
+            <button
+              key={opt}
+              disabled={disabled}
+              onClick={() => onChange(opt)}
+              className={cn(
+                "py-3 rounded-xl border-2 font-bold uppercase tracking-wider text-xs transition-all duration-200",
+                sel ? getColor(opt) : "border-border text-muted-foreground hover:border-border/80 bg-background/60"
+              )}
+            >
+              {opt}
+              {sel && <CheckCircle2 className="w-3 h-3 mx-auto mt-1 opacity-70" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function ScoreRing({ score, label, color }: { score: number; label: string; color: string }) {
   const circumference = 2 * Math.PI * 36;
@@ -70,11 +131,15 @@ export function RecoveryPage() {
     queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
   };
 
-  const handleMorningFeel = (feel: string) => {
-    if (recovery?.morningFeel === feel) return;
-    updateRecovery.mutate({ data: { morningFeel: feel } }, {
+  const handleField = (field: string, value: string) => {
+    updateRecovery.mutate({ data: { [field]: value } as any }, {
       onSuccess: () => invalidate(),
     });
+  };
+
+  const handleMorningFeel = (feel: string) => {
+    if (recovery?.morningFeel === feel) return;
+    handleField("morningFeel", feel);
   };
 
   const handleSleepSave = (hours: number) => {
@@ -115,9 +180,18 @@ export function RecoveryPage() {
     );
   }
 
-  const recoveryScore = recovery?.recoveryScore ?? 0;
-  const nutritionScore = alignment?.nutritionScore ?? 0;
-  const futureScore = alignment?.futureAlignmentScore ?? 0;
+  // v2 scores from alignment
+  const alignmentScore  = (alignment as any)?.alignmentScore  ?? alignment?.futureAlignmentScore ?? 0;
+  const nutritionScore  = (alignment as any)?.nutritionScore  ?? alignment?.nutritionScore       ?? 0;
+  const recoveryScoreV2 = (alignment as any)?.recoveryScore;
+  const recoveryScore   = recoveryScoreV2 ?? recovery?.recoveryScore ?? 0;
+
+  const recoveryState   = (recovery as any)?.recoveryState as string | null | undefined;
+  const stateColor =
+    recoveryState === "READY"        ? "text-primary border-primary/40 bg-primary/10" :
+    recoveryState === "NORMAL"       ? "text-blue-400 border-blue-400/40 bg-blue-400/10" :
+    recoveryState === "RECOVER"      ? "text-amber-400 border-amber-400/40 bg-amber-400/10" :
+    recoveryState === "LOW_READINESS"? "text-red-400 border-red-400/40 bg-red-400/10" : null;
 
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6 animate-in fade-in duration-500 pb-24">
@@ -128,15 +202,20 @@ export function RecoveryPage() {
           </h1>
           <p className="text-muted-foreground uppercase text-sm font-bold tracking-wider mt-2">Daily restoration protocol</p>
         </div>
+        {recoveryState && stateColor && (
+          <span className={cn("text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full border", stateColor)}>
+            {recoveryState.replace("_", " ")}
+          </span>
+        )}
       </header>
 
       {/* ALIGNMENT SCORES */}
       <div className="bg-card border border-primary/30 p-6 rounded-2xl shadow-[0_0_30px_rgba(0,255,0,0.04)]">
         <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-bold mb-4">Today's Alignment</div>
         <div className="flex items-center justify-around">
-          <ScoreRing score={futureScore} label="Future Self" color="text-primary" />
+          <ScoreRing score={alignmentScore} label="Alignment" color="text-primary" />
           <div className="w-px h-20 bg-border" />
-          <ScoreRing score={nutritionScore} label="Nutrition" color="text-amber-400" />
+          <ScoreRing score={nutritionScore ?? 0} label="Nutrition" color="text-amber-400" />
           <div className="w-px h-20 bg-border" />
           <ScoreRing score={recoveryScore} label="Recovery" color="text-blue-400" />
         </div>
@@ -147,9 +226,9 @@ export function RecoveryPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Sun className="w-4 h-4 text-amber-400" />
-            <div className="text-sm font-black uppercase tracking-wider text-white">Morning Check-In</div>
+            <div className="text-sm font-black uppercase tracking-wider text-white">Morning Feel</div>
           </div>
-          <p className="text-xs text-muted-foreground uppercase tracking-widest">How do you feel today?</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-widest">Overall feeling today</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {MORNING_FEELS.map(({ value, label, emoji, color }) => {
@@ -190,8 +269,6 @@ export function RecoveryPage() {
           )}
         </div>
         <p className="text-xs text-muted-foreground uppercase tracking-widest">Hours slept last night</p>
-
-        {/* Quick select */}
         <div className="flex gap-2 flex-wrap">
           {SLEEP_QUICK.map(h => (
             <button
@@ -210,10 +287,7 @@ export function RecoveryPage() {
           ))}
           <div className="flex gap-2 flex-1 min-w-0">
             <input
-              type="number"
-              min="1"
-              max="12"
-              step="0.5"
+              type="number" min="1" max="12" step="0.5"
               value={sleepInput}
               onChange={e => setSleepInput(e.target.value)}
               placeholder="Custom"
@@ -230,13 +304,11 @@ export function RecoveryPage() {
             )}
           </div>
         </div>
-
-        {/* Sleep score bar */}
         {recovery?.sleepHours != null && (
           <div>
             <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground mb-1.5">
               <span>Sleep Score</span>
-              <span>{Math.min(40, Math.round((recovery.sleepHours / 8) * 40))}/40 pts</span>
+              <span>{Math.min(100, Math.round((recovery.sleepHours / 8) * 100))}%</span>
             </div>
             <Progress
               value={Math.min(100, (recovery.sleepHours / 8) * 100)}
@@ -247,7 +319,40 @@ export function RecoveryPage() {
         )}
       </div>
 
-      {/* HYDRATION (read-only, linked to water tracking on meals page) */}
+      {/* ENERGY */}
+      <TriPicker
+        label="Energy"
+        icon={<Battery className="w-4 h-4 text-primary" />}
+        value={(recovery as any)?.energy}
+        options={ENERGY_OPTIONS}
+        onChange={v => handleField("energy", v)}
+        disabled={updateRecovery.isPending}
+        goodSide="right"
+      />
+
+      {/* SORENESS */}
+      <TriPicker
+        label="Muscle Soreness"
+        icon={<Activity className="w-4 h-4 text-amber-400" />}
+        value={(recovery as any)?.soreness}
+        options={SORENESS_OPTIONS}
+        onChange={v => handleField("soreness", v)}
+        disabled={updateRecovery.isPending}
+        goodSide="left"
+      />
+
+      {/* STRESS */}
+      <TriPicker
+        label="Stress"
+        icon={<Wind className="w-4 h-4 text-violet-400" />}
+        value={(recovery as any)?.stress}
+        options={STRESS_OPTIONS}
+        onChange={v => handleField("stress", v)}
+        disabled={updateRecovery.isPending}
+        goodSide="left"
+      />
+
+      {/* HYDRATION (read-only) */}
       <div className="bg-card border border-card-border p-5 rounded-2xl">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
@@ -259,11 +364,7 @@ export function RecoveryPage() {
             <span className="text-muted-foreground text-xs"> / {water?.goalOz ?? 64} oz</span>
           </div>
         </div>
-        <Progress
-          value={water?.percentage ?? 0}
-          className="h-2 bg-secondary"
-          indicatorClassName="bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.4)]"
-        />
+        <Progress value={water?.percentage ?? 0} className="h-2 bg-secondary" indicatorClassName="bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.4)]" />
         <p className="text-[10px] uppercase tracking-widest text-muted-foreground mt-2">Log water on the Fuel page</p>
       </div>
 
@@ -308,19 +409,31 @@ export function RecoveryPage() {
 
       {/* RECOVERY SCORE BREAKDOWN */}
       <div className="bg-card border border-card-border p-5 rounded-2xl space-y-3">
-        <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-bold">Recovery Score Breakdown</div>
+        <div className="flex items-center justify-between">
+          <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-bold">Recovery Score Breakdown</div>
+          <div className="text-[9px] text-muted-foreground/60 uppercase tracking-wider">Weight %</div>
+        </div>
         <div className="space-y-2.5">
           {[
-            { label: "Sleep", value: recovery?.sleepHours != null ? Math.min(40, Math.round((recovery.sleepHours / 8) * 40)) : 0, max: 40, color: "bg-blue-400" },
-            { label: "Hydration", value: Math.round((water?.percentage ?? 0) * 0.30), max: 30, color: "bg-cyan-400" },
-            { label: "Mobility", value: recovery?.mobilityCompleted ? 30 : 0, max: 30, color: "bg-primary" },
-          ].map(({ label, value, max, color }) => (
+            { label: "Sleep",      value: recovery?.sleepHours != null ? Math.min(100, Math.round((recovery.sleepHours / 8) * 100)) : null, weight: 30, color: "bg-blue-400" },
+            { label: "Energy",     value: (recovery as any)?.energy ? ({ low: 25, normal: 65, high: 100 } as Record<string, number>)[(recovery as any).energy] ?? null : null, weight: 20, color: "bg-primary" },
+            { label: "Soreness",   value: (recovery as any)?.soreness ? ({ low: 100, moderate: 55, high: 15 } as Record<string, number>)[(recovery as any).soreness] ?? null : null, weight: 15, color: "bg-amber-400" },
+            { label: "Stress",     value: (recovery as any)?.stress ? ({ low: 100, moderate: 55, high: 15 } as Record<string, number>)[(recovery as any).stress] ?? null : null, weight: 15, color: "bg-violet-400" },
+            { label: "Morning Feel",value: recovery?.morningFeel ? ({ fresh: 100, good: 75, average: 45, exhausted: 15 } as Record<string, number>)[recovery.morningFeel ?? ""] ?? null : null, weight: 10, color: "bg-emerald-400" },
+            { label: "Mobility",   value: recovery?.mobilityCompleted ? 100 : null, weight: 10, color: "bg-cyan-400" },
+          ].map(({ label, value, weight, color }) => (
             <div key={label}>
               <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground mb-1">
                 <span>{label}</span>
-                <span>{value}/{max} pts</span>
+                {value != null
+                  ? <span className="text-white font-bold">{value}</span>
+                  : <span className="text-muted-foreground/50 italic">Not logged</span>}
               </div>
-              <Progress value={(value / max) * 100} className="h-1.5 bg-secondary" indicatorClassName={cn(color)} />
+              <Progress
+                value={value ?? 0}
+                className="h-1.5 bg-secondary"
+                indicatorClassName={cn(color, value == null && "opacity-20")}
+              />
             </div>
           ))}
         </div>

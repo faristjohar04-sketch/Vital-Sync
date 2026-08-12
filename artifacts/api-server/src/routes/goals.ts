@@ -14,11 +14,15 @@ export async function getOrCreateGoals() {
 
 router.get("/goals", async (req, res) => {
   const goals = await getOrCreateGoals();
-  res.json({ proteinTarget: goals.proteinTarget, waterTarget: goals.waterTarget });
+  res.json({
+    proteinTarget: goals.proteinTarget,
+    waterTarget: goals.waterTarget,
+    calorieTarget: goals.calorieTarget ?? null,
+  });
 });
 
 router.patch("/goals", async (req, res) => {
-  const { proteinTarget, waterTarget } = req.body;
+  const { proteinTarget, waterTarget, calorieTarget } = req.body;
   const goals = await getOrCreateGoals();
   const updates: Record<string, unknown> = { updatedAt: new Date() };
   if (proteinTarget !== undefined) {
@@ -29,11 +33,23 @@ router.patch("/goals", async (req, res) => {
     const v = parseInt(waterTarget);
     if (!isNaN(v) && v >= 8) updates.waterTarget = v;
   }
+  if (calorieTarget !== undefined) {
+    if (calorieTarget === null || calorieTarget === "") {
+      updates.calorieTarget = null; // allow clearing
+    } else {
+      const v = parseInt(calorieTarget);
+      if (!isNaN(v) && v >= 500) updates.calorieTarget = v;
+    }
+  }
   const [updated] = await db.update(userGoalsTable)
     .set(updates)
     .where(eq(userGoalsTable.id, goals.id))
     .returning();
-  res.json({ proteinTarget: updated.proteinTarget, waterTarget: updated.waterTarget });
+  res.json({
+    proteinTarget: updated.proteinTarget,
+    waterTarget: updated.waterTarget,
+    calorieTarget: updated.calorieTarget ?? null,
+  });
 });
 
 export default router;

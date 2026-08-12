@@ -9,4 +9,6 @@
 export interface GoalsInput {
   proteinTarget?: number;
   waterTarget?: number;
+  /** @nullable */
+  calorieTarget?: number | null;
 }

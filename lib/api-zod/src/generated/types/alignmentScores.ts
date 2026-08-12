@@ -5,10 +5,22 @@
  * Vital Sync V2 API
  * OpenAPI spec version: 0.2.0
  */
+import type { AlignmentScoresSupportingMetrics } from './alignmentScoresSupportingMetrics';
 
 export interface AlignmentScores {
-  nutritionScore: number;
-  recoveryScore: number;
+  /** @nullable */
+  alignmentScore?: number | null;
+  confidence?: string;
+  /** @nullable */
+  trainingScore?: number | null;
+  /** @nullable */
+  nutritionScore?: number | null;
+  /** @nullable */
+  recoveryScore?: number | null;
+  trainingAvailable?: boolean;
+  nutritionAvailable?: boolean;
+  recoveryAvailable?: boolean;
+  supportingMetrics?: AlignmentScoresSupportingMetrics;
   futureAlignmentScore: number;
   proteinPct: number;
   hydrationPct: number;

@@ -565,59 +565,109 @@ export function DashboardPage() {
       )}
 
       {/* ─────────────────────────────────────────
-          FUTURE ALIGNMENT — permanent hero metric
-          Always visible. The product's core USP.
+          ALIGNMENT — permanent hero metric
+          Shows v2 breakdown: Training/Nutrition/Recovery + confidence
       ───────────────────────────────────────── */}
-      {alignment ? (
-        <div className="bg-card border border-primary/20 rounded-2xl p-5 shadow-[0_0_30px_rgba(0,255,0,0.04)]">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-bold mb-1">Future Alignment</div>
-              <div className="flex items-baseline gap-2">
-                <div className="text-5xl font-black text-primary drop-shadow-[0_0_20px_rgba(0,255,0,0.4)] leading-none tabular-nums">
-                  {alignment.futureAlignmentScore}%
+      {alignment ? (() => {
+        const displayScore = alignment.alignmentScore ?? alignment.futureAlignmentScore ?? 0;
+        const confidence = (alignment as any).confidence as string | undefined;
+        const trainingScore = (alignment as any).trainingScore as number | null | undefined;
+        const nutritionScore = (alignment as any).nutritionScore as number | null | undefined;
+        const recoveryScore = (alignment as any).recoveryScore as number | null | undefined;
+        const trainingAvailable = (alignment as any).trainingAvailable as boolean | undefined;
+        const nutritionAvailable = (alignment as any).nutritionAvailable as boolean | undefined;
+        const recoveryAvailable = (alignment as any).recoveryAvailable as boolean | undefined;
+        const confidenceColor =
+          confidence === "HIGH_CONFIDENCE" ? "text-primary border-primary/40 bg-primary/10" :
+          confidence === "PARTIAL_DATA"    ? "text-amber-400 border-amber-400/40 bg-amber-400/10" :
+                                             "text-muted-foreground border-border bg-secondary";
+        const confidenceLabel =
+          confidence === "HIGH_CONFIDENCE" ? "High Confidence" :
+          confidence === "PARTIAL_DATA"    ? "Partial Data" : "Low Data";
+        return (
+          <div className="bg-card border border-primary/20 rounded-2xl p-5 shadow-[0_0_30px_rgba(0,255,0,0.04)]">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-bold mb-1">Performance Alignment</div>
+                <div className="flex items-baseline gap-3">
+                  <div className="text-5xl font-black text-primary drop-shadow-[0_0_20px_rgba(0,255,0,0.4)] leading-none tabular-nums">
+                    {displayScore}
+                  </div>
+                  {confidence && (
+                    <span className={cn("text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border", confidenceColor)}>
+                      {confidenceLabel}
+                    </span>
+                  )}
+                </div>
+                <div className="text-[10px] text-muted-foreground mt-1.5 uppercase tracking-wide font-bold">
+                  {displayScore >= 80 ? "Elite form — maintain the edge" :
+                   displayScore >= 50 ? "Log training, meals & recovery to improve" :
+                   "Feed your data → build your future self"}
                 </div>
               </div>
-              <div className="text-[10px] text-muted-foreground mt-1.5 uppercase tracking-wide font-bold">
-                {alignment.futureAlignmentScore >= 80 ? "Elite form — maintain the edge" :
-                 alignment.futureAlignmentScore >= 50 ? "Log meals & recovery to improve" :
-                 "Feed your data → build your future self"}
+              <div className="w-[68px] h-[68px] shrink-0">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 68 68">
+                  <circle cx="34" cy="34" r="28" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="7" />
+                  <circle
+                    cx="34" cy="34" r="28"
+                    fill="none"
+                    stroke="hsl(135 100% 45%)"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                    strokeDasharray={`${(2 * Math.PI * 28).toFixed(1)}`}
+                    strokeDashoffset={`${(2 * Math.PI * 28 * (1 - displayScore / 100)).toFixed(1)}`}
+                    style={{ filter: "drop-shadow(0 0 5px hsl(135 100% 45%))", transition: "stroke-dashoffset 1.2s ease-out" }}
+                  />
+                </svg>
               </div>
             </div>
-            <div className="w-[68px] h-[68px] shrink-0">
-              <svg className="w-full h-full -rotate-90" viewBox="0 0 68 68">
-                <circle cx="34" cy="34" r="28" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="7" />
-                <circle
-                  cx="34" cy="34" r="28"
-                  fill="none"
-                  stroke="hsl(135 100% 45%)"
-                  strokeWidth="7"
-                  strokeLinecap="round"
-                  strokeDasharray={`${(2 * Math.PI * 28).toFixed(1)}`}
-                  strokeDashoffset={`${(2 * Math.PI * 28 * (1 - alignment.futureAlignmentScore / 100)).toFixed(1)}`}
-                  style={{ filter: "drop-shadow(0 0 5px hsl(135 100% 45%))", transition: "stroke-dashoffset 1.2s ease-out" }}
-                />
-              </svg>
+            <div className="space-y-2">
+              {/* Training */}
+              <div>
+                <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground mb-1.5">
+                  <span className="flex items-center gap-1.5"><TrendingUp className="w-2.5 h-2.5" /> Training</span>
+                  {trainingAvailable ? (
+                    <span className="font-bold text-white">{trainingScore}</span>
+                  ) : (
+                    <Link href="/workouts" className="text-muted-foreground/60 hover:text-primary transition-colors">Log workout →</Link>
+                  )}
+                </div>
+                {trainingAvailable
+                  ? <Progress value={trainingScore ?? 0} className="h-1.5 bg-secondary" indicatorClassName="bg-violet-400 shadow-[0_0_6px_rgba(167,139,250,0.5)]" />
+                  : <div className="h-1.5 bg-secondary rounded-full" />}
+              </div>
+              {/* Nutrition */}
+              <div>
+                <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground mb-1.5">
+                  <span className="flex items-center gap-1.5"><Utensils className="w-2.5 h-2.5" /> Nutrition</span>
+                  {nutritionAvailable ? (
+                    <span className="font-bold text-white">{nutritionScore}</span>
+                  ) : (
+                    <Link href="/meals" className="text-muted-foreground/60 hover:text-amber-400 transition-colors">Log meal →</Link>
+                  )}
+                </div>
+                {nutritionAvailable
+                  ? <Progress value={nutritionScore ?? 0} className="h-1.5 bg-secondary" indicatorClassName="bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]" />
+                  : <div className="h-1.5 bg-secondary rounded-full" />}
+              </div>
+              {/* Recovery */}
+              <div>
+                <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground mb-1.5">
+                  <span className="flex items-center gap-1.5"><Heart className="w-2.5 h-2.5" /> Recovery</span>
+                  {recoveryAvailable ? (
+                    <span className="font-bold text-white">{recoveryScore}</span>
+                  ) : (
+                    <Link href="/recovery" className="text-muted-foreground/60 hover:text-sky-400 transition-colors">Check in →</Link>
+                  )}
+                </div>
+                {recoveryAvailable
+                  ? <Progress value={recoveryScore ?? 0} className="h-1.5 bg-secondary" indicatorClassName="bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.5)]" />
+                  : <div className="h-1.5 bg-secondary rounded-full" />}
+              </div>
             </div>
           </div>
-          <div className="space-y-2">
-            <div>
-              <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground mb-1.5">
-                <span className="flex items-center gap-1.5"><Utensils className="w-2.5 h-2.5" /> Nutrition</span>
-                <span className="font-bold text-white">{alignment.nutritionScore}%</span>
-              </div>
-              <Progress value={alignment.nutritionScore} className="h-1.5 bg-secondary" indicatorClassName="bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.5)]" />
-            </div>
-            <div>
-              <div className="flex justify-between text-[10px] uppercase tracking-widest text-muted-foreground mb-1.5">
-                <span className="flex items-center gap-1.5"><Heart className="w-2.5 h-2.5" /> Recovery</span>
-                <span className="font-bold text-white">{alignment.recoveryScore}%</span>
-              </div>
-              <Progress value={alignment.recoveryScore} className="h-1.5 bg-secondary" indicatorClassName="bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.5)]" />
-            </div>
-          </div>
-        </div>
-      ) : (
+        );
+      })() : (
         <div className="bg-card border border-primary/10 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="space-y-2">
@@ -1225,71 +1275,111 @@ export function DashboardPage() {
           </>
         ) : null}
 
-        {/* ALIGNMENT SCORES */}
-        {alignment && (
-          <div className="space-y-3">
-            <div className="bg-card border border-primary/30 p-5 rounded-2xl shadow-[0_0_30px_rgba(0,255,0,0.04)] relative overflow-hidden">
-              <div className="absolute top-0 right-0 opacity-5 pointer-events-none p-4">
-                <Heart className="w-24 h-24 text-primary" />
-              </div>
-              <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-bold mb-2">Future Alignment Score</div>
-              <div className="flex items-end gap-3 mb-3">
-                <div className={cn(
-                  "text-5xl font-black tabular-nums drop-shadow-[0_0_20px_rgba(0,255,0,0.3)]",
-                  alignment.futureAlignmentScore >= 70 ? "text-primary" :
-                  alignment.futureAlignmentScore >= 40 ? "text-amber-400" : "text-red-400"
-                )}>
-                  {alignment.futureAlignmentScore}
-                </div>
-                <div className="text-muted-foreground text-sm font-bold pb-1">/ 100</div>
-                <div className={cn(
-                  "ml-auto text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full border",
-                  alignment.futureAlignmentScore >= 70
-                    ? "text-primary border-primary/40 bg-primary/10"
-                    : alignment.futureAlignmentScore >= 40
-                    ? "text-amber-400 border-amber-400/40 bg-amber-400/10"
-                    : "text-red-400 border-red-400/40 bg-red-400/10"
-                )}>
-                  {alignment.futureAlignmentScore >= 70 ? "On Track" : alignment.futureAlignmentScore >= 40 ? "Progressing" : "Needs Focus"}
-                </div>
-              </div>
-              <Progress
-                value={alignment.futureAlignmentScore}
-                className="h-2 bg-secondary"
-                indicatorClassName={cn(
-                  "transition-all",
-                  alignment.futureAlignmentScore >= 70 ? "bg-primary shadow-[0_0_8px_rgba(0,255,0,0.4)]" :
-                  alignment.futureAlignmentScore >= 40 ? "bg-amber-400" : "bg-red-400"
-                )}
-              />
-            </div>
+        {/* ALIGNMENT SCORES — v2 breakdown */}
+        {alignment && (() => {
+          const displayScore = (alignment as any).alignmentScore ?? alignment.futureAlignmentScore ?? 0;
+          const confidence = (alignment as any).confidence as string | undefined;
+          const trainingScore = (alignment as any).trainingScore as number | null | undefined;
+          const nutritionScore = (alignment as any).nutritionScore as number | null | undefined;
+          const recoveryScore  = (alignment as any).recoveryScore  as number | null | undefined;
+          const trainingAvail  = (alignment as any).trainingAvailable  as boolean | undefined;
+          const nutritionAvail = (alignment as any).nutritionAvailable as boolean | undefined;
+          const recoveryAvail  = (alignment as any).recoveryAvailable  as boolean | undefined;
+          const sm             = (alignment as any).supportingMetrics as Record<string, any> | undefined;
 
-            <div className="grid grid-cols-2 gap-3">
-              <Link href="/meals">
-                <div className="bg-card border border-card-border p-4 rounded-2xl hover:border-amber-500/30 transition-colors cursor-pointer">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Droplets className="w-3.5 h-3.5 text-amber-400" />
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Nutrition</span>
-                  </div>
-                  <div className="text-2xl font-black text-amber-400 tabular-nums mb-2">{alignment.nutritionScore}</div>
-                  <Progress value={alignment.nutritionScore} className="h-1.5 bg-secondary" indicatorClassName="bg-amber-400" />
-                  <div className="text-[9px] text-muted-foreground uppercase tracking-widest mt-1.5">Protein · Water · Meals</div>
+          const confColor =
+            confidence === "HIGH_CONFIDENCE" ? "text-primary border-primary/40 bg-primary/10" :
+            confidence === "PARTIAL_DATA"    ? "text-amber-400 border-amber-400/40 bg-amber-400/10" :
+                                               "text-muted-foreground border-border bg-secondary";
+          const confLabel =
+            confidence === "HIGH_CONFIDENCE" ? "High Confidence" :
+            confidence === "PARTIAL_DATA"    ? "Partial Data" : "Low Data";
+
+          const scoreColor = displayScore >= 70 ? "text-primary" : displayScore >= 40 ? "text-amber-400" : "text-red-400";
+          const barColor   = displayScore >= 70 ? "bg-primary shadow-[0_0_8px_rgba(0,255,0,0.4)]" : displayScore >= 40 ? "bg-amber-400" : "bg-red-400";
+
+          return (
+            <div className="space-y-3">
+              {/* Main score card */}
+              <div className="bg-card border border-primary/30 p-5 rounded-2xl shadow-[0_0_30px_rgba(0,255,0,0.04)] relative overflow-hidden">
+                <div className="absolute top-0 right-0 opacity-5 pointer-events-none p-4">
+                  <TrendingUp className="w-24 h-24 text-primary" />
                 </div>
-              </Link>
-              <Link href="/recovery">
-                <div className="bg-card border border-card-border p-4 rounded-2xl hover:border-blue-400/30 transition-colors cursor-pointer">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Heart className="w-3.5 h-3.5 text-blue-400" />
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Recovery</span>
-                  </div>
-                  <div className="text-2xl font-black text-blue-400 tabular-nums mb-2">{alignment.recoveryScore}</div>
-                  <Progress value={alignment.recoveryScore} className="h-1.5 bg-secondary" indicatorClassName="bg-blue-400" />
-                  <div className="text-[9px] text-muted-foreground uppercase tracking-widest mt-1.5">Sleep · Mobility · Water</div>
+                <div className="flex items-start justify-between mb-1">
+                  <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-bold">Performance Alignment</div>
+                  {confidence && (
+                    <span className={cn("text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border", confColor)}>
+                      {confLabel}
+                    </span>
+                  )}
                 </div>
-              </Link>
+                <div className="flex items-end gap-3 mb-3">
+                  <div className={cn("text-5xl font-black tabular-nums drop-shadow-[0_0_20px_rgba(0,255,0,0.3)]", scoreColor)}>
+                    {displayScore}
+                  </div>
+                  <div className="text-muted-foreground text-sm font-bold pb-1">/ 100</div>
+                </div>
+                <Progress value={displayScore} className="h-2 bg-secondary" indicatorClassName={cn("transition-all", barColor)} />
+
+                {/* Supporting metrics row */}
+                {sm && (
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3">
+                    {sm.proteinPct   != null && <span className="text-[9px] text-muted-foreground uppercase tracking-wider">Protein {sm.proteinPct}%</span>}
+                    {sm.hydrationPct != null && <span className="text-[9px] text-muted-foreground uppercase tracking-wider">Hydration {sm.hydrationPct}%</span>}
+                    {sm.workoutsThisWeek != null && <span className="text-[9px] text-muted-foreground uppercase tracking-wider">{sm.workoutsThisWeek} workout{sm.workoutsThisWeek !== 1 ? "s" : ""} this week</span>}
+                    {sm.recoveryState && <span className="text-[9px] text-muted-foreground uppercase tracking-wider">{sm.recoveryState.replace("_", " ")}</span>}
+                  </div>
+                )}
+              </div>
+
+              {/* Pillar cards */}
+              <div className="grid grid-cols-3 gap-2">
+                <Link href="/workouts">
+                  <div className="bg-card border border-card-border p-3 rounded-2xl hover:border-violet-400/30 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <TrendingUp className="w-3 h-3 text-violet-400" />
+                      <span className="text-[9px] uppercase font-bold tracking-wider text-muted-foreground">Training</span>
+                    </div>
+                    {trainingAvail
+                      ? <>
+                          <div className="text-xl font-black text-violet-400 tabular-nums mb-2">{trainingScore}</div>
+                          <Progress value={trainingScore ?? 0} className="h-1 bg-secondary" indicatorClassName="bg-violet-400" />
+                        </>
+                      : <div className="text-[9px] text-muted-foreground/60 uppercase tracking-wider leading-tight">Not Enough<br/>Data</div>}
+                  </div>
+                </Link>
+                <Link href="/meals">
+                  <div className="bg-card border border-card-border p-3 rounded-2xl hover:border-amber-500/30 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <Utensils className="w-3 h-3 text-amber-400" />
+                      <span className="text-[9px] uppercase font-bold tracking-wider text-muted-foreground">Nutrition</span>
+                    </div>
+                    {nutritionAvail
+                      ? <>
+                          <div className="text-xl font-black text-amber-400 tabular-nums mb-2">{nutritionScore}</div>
+                          <Progress value={nutritionScore ?? 0} className="h-1 bg-secondary" indicatorClassName="bg-amber-400" />
+                        </>
+                      : <div className="text-[9px] text-muted-foreground/60 uppercase tracking-wider leading-tight">Log Meals<br/>to Score</div>}
+                  </div>
+                </Link>
+                <Link href="/recovery">
+                  <div className="bg-card border border-card-border p-3 rounded-2xl hover:border-blue-400/30 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-1.5 mb-2">
+                      <Heart className="w-3 h-3 text-blue-400" />
+                      <span className="text-[9px] uppercase font-bold tracking-wider text-muted-foreground">Recovery</span>
+                    </div>
+                    {recoveryAvail
+                      ? <>
+                          <div className="text-xl font-black text-blue-400 tabular-nums mb-2">{recoveryScore}</div>
+                          <Progress value={recoveryScore ?? 0} className="h-1 bg-secondary" indicatorClassName="bg-blue-400" />
+                        </>
+                      : <div className="text-[9px] text-muted-foreground/60 uppercase tracking-wider leading-tight">Check In<br/>Today</div>}
+                  </div>
+                </Link>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* SQUAD ACCOUNTABILITY */}
         {mySquad?.joined && mySquad.squad && (() => {

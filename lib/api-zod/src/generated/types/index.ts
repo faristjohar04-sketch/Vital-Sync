@@ -8,6 +8,7 @@
 
 export * from './activateStreakFreeze400';
 export * from './alignmentScores';
+export * from './alignmentScoresSupportingMetrics';
 export * from './badge';
 export * from './bossBattle';
 export * from './challenge';

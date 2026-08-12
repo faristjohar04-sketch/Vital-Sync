@@ -7,6 +7,10 @@ export const recoveryLogsTable = pgTable("recovery_logs", {
   morningFeel: text("morning_feel"),
   mobilityCompleted: boolean("mobility_completed").notNull().default(false),
   mobilityXpAwarded: boolean("mobility_xp_awarded").notNull().default(false),
+  // Stage 1 additions — nullable so existing rows remain valid
+  energy: text("energy"),   // "low" | "normal" | "high"
+  soreness: text("soreness"), // "low" | "moderate" | "high"
+  stress: text("stress"),    // "low" | "moderate" | "high"
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

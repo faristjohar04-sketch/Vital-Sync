@@ -1016,6 +1016,8 @@ components:
           type: integer
         waterTarget:
           type: integer
+        calorieTarget:
+          type: ["integer", "null"]
 
     GoalsInput:
       type: object
@@ -1024,6 +1026,8 @@ components:
           type: integer
         waterTarget:
           type: integer
+        calorieTarget:
+          type: ["integer", "null"]
 
     WaterLog:
       type: object
@@ -1074,6 +1078,16 @@ components:
           type: boolean
         recoveryScore:
           type: integer
+        recoveryScoreV2:
+          type: ["integer", "null"]
+        recoveryState:
+          type: ["string", "null"]
+        energy:
+          type: ["string", "null"]
+        soreness:
+          type: ["string", "null"]
+        stress:
+          type: ["string", "null"]
 
     RecoveryInput:
       type: object
@@ -1082,15 +1096,38 @@ components:
           type: number
         morningFeel:
           type: string
+        energy:
+          type: string
+        soreness:
+          type: string
+        stress:
+          type: string
 
     AlignmentScores:
       type: object
-      required: [nutritionScore, recoveryScore, futureAlignmentScore, proteinPct, hydrationPct, mealConsistencyPct, sleepScore, mobilityScore]
+      required: [futureAlignmentScore, proteinPct, hydrationPct, mealConsistencyPct, sleepScore, mobilityScore]
       properties:
+        # v2 fields
+        alignmentScore:
+          type: ["integer", "null"]
+        confidence:
+          type: string
+        trainingScore:
+          type: ["integer", "null"]
         nutritionScore:
-          type: integer
+          type: ["integer", "null"]
         recoveryScore:
-          type: integer
+          type: ["integer", "null"]
+        trainingAvailable:
+          type: boolean
+        nutritionAvailable:
+          type: boolean
+        recoveryAvailable:
+          type: boolean
+        supportingMetrics:
+          type: object
+          additionalProperties: true
+        # legacy fields (kept for backwards compat)
         futureAlignmentScore:
           type: integer
         proteinPct:

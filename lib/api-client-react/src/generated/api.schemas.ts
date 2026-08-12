@@ -206,11 +206,15 @@ export interface DailyReward {
 export interface Goals {
   proteinTarget: number;
   waterTarget: number;
+  /** @nullable */
+  calorieTarget?: number | null;
 }
 
 export interface GoalsInput {
   proteinTarget?: number;
   waterTarget?: number;
+  /** @nullable */
+  calorieTarget?: number | null;
 }
 
 export interface WaterLog {
@@ -239,16 +243,42 @@ export interface RecoveryLog {
   morningFeel?: string | null;
   mobilityCompleted: boolean;
   recoveryScore: number;
+  /** @nullable */
+  recoveryScoreV2?: number | null;
+  /** @nullable */
+  recoveryState?: string | null;
+  /** @nullable */
+  energy?: string | null;
+  /** @nullable */
+  soreness?: string | null;
+  /** @nullable */
+  stress?: string | null;
 }
 
 export interface RecoveryInput {
   sleepHours?: number;
   morningFeel?: string;
+  energy?: string;
+  soreness?: string;
+  stress?: string;
 }
 
+export type AlignmentScoresSupportingMetrics = { [key: string]: unknown };
+
 export interface AlignmentScores {
-  nutritionScore: number;
-  recoveryScore: number;
+  /** @nullable */
+  alignmentScore?: number | null;
+  confidence?: string;
+  /** @nullable */
+  trainingScore?: number | null;
+  /** @nullable */
+  nutritionScore?: number | null;
+  /** @nullable */
+  recoveryScore?: number | null;
+  trainingAvailable?: boolean;
+  nutritionAvailable?: boolean;
+  recoveryAvailable?: boolean;
+  supportingMetrics?: AlignmentScoresSupportingMetrics;
   futureAlignmentScore: number;
   proteinPct: number;
   hydrationPct: number;

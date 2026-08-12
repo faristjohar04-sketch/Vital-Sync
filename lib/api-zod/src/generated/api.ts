@@ -448,7 +448,8 @@ export const ClaimDailyRewardResponse = zod.object({
  */
 export const GetGoalsResponse = zod.object({
   "proteinTarget": zod.number(),
-  "waterTarget": zod.number()
+  "waterTarget": zod.number(),
+  "calorieTarget": zod.number().nullish()
 })
 
 
@@ -457,12 +458,14 @@ export const GetGoalsResponse = zod.object({
  */
 export const UpdateGoalsBody = zod.object({
   "proteinTarget": zod.number().optional(),
-  "waterTarget": zod.number().optional()
+  "waterTarget": zod.number().optional(),
+  "calorieTarget": zod.number().nullish()
 })
 
 export const UpdateGoalsResponse = zod.object({
   "proteinTarget": zod.number(),
-  "waterTarget": zod.number()
+  "waterTarget": zod.number(),
+  "calorieTarget": zod.number().nullish()
 })
 
 
@@ -498,7 +501,12 @@ export const GetRecoveryResponse = zod.object({
   "sleepHours": zod.number().nullish(),
   "morningFeel": zod.string().nullish(),
   "mobilityCompleted": zod.boolean(),
-  "recoveryScore": zod.number()
+  "recoveryScore": zod.number(),
+  "recoveryScoreV2": zod.number().nullish(),
+  "recoveryState": zod.string().nullish(),
+  "energy": zod.string().nullish(),
+  "soreness": zod.string().nullish(),
+  "stress": zod.string().nullish()
 })
 
 
@@ -507,7 +515,10 @@ export const GetRecoveryResponse = zod.object({
  */
 export const UpdateRecoveryBody = zod.object({
   "sleepHours": zod.number().optional(),
-  "morningFeel": zod.string().optional()
+  "morningFeel": zod.string().optional(),
+  "energy": zod.string().optional(),
+  "soreness": zod.string().optional(),
+  "stress": zod.string().optional()
 })
 
 export const UpdateRecoveryResponse = zod.object({
@@ -515,7 +526,12 @@ export const UpdateRecoveryResponse = zod.object({
   "sleepHours": zod.number().nullish(),
   "morningFeel": zod.string().nullish(),
   "mobilityCompleted": zod.boolean(),
-  "recoveryScore": zod.number()
+  "recoveryScore": zod.number(),
+  "recoveryScoreV2": zod.number().nullish(),
+  "recoveryState": zod.string().nullish(),
+  "energy": zod.string().nullish(),
+  "soreness": zod.string().nullish(),
+  "stress": zod.string().nullish()
 })
 
 
@@ -527,7 +543,12 @@ export const CompleteMobilityMissionResponse = zod.object({
   "sleepHours": zod.number().nullish(),
   "morningFeel": zod.string().nullish(),
   "mobilityCompleted": zod.boolean(),
-  "recoveryScore": zod.number()
+  "recoveryScore": zod.number(),
+  "recoveryScoreV2": zod.number().nullish(),
+  "recoveryState": zod.string().nullish(),
+  "energy": zod.string().nullish(),
+  "soreness": zod.string().nullish(),
+  "stress": zod.string().nullish()
 })
 
 
@@ -535,8 +556,15 @@ export const CompleteMobilityMissionResponse = zod.object({
  * @summary Get nutrition + recovery alignment scores
  */
 export const GetAlignmentResponse = zod.object({
-  "nutritionScore": zod.number(),
-  "recoveryScore": zod.number(),
+  "alignmentScore": zod.number().nullish(),
+  "confidence": zod.string().optional(),
+  "trainingScore": zod.number().nullish(),
+  "nutritionScore": zod.number().nullish(),
+  "recoveryScore": zod.number().nullish(),
+  "trainingAvailable": zod.boolean().optional(),
+  "nutritionAvailable": zod.boolean().optional(),
+  "recoveryAvailable": zod.boolean().optional(),
+  "supportingMetrics": zod.record(zod.string(), zod.unknown()).optional(),
   "futureAlignmentScore": zod.number(),
   "proteinPct": zod.number(),
   "hydrationPct": zod.number(),

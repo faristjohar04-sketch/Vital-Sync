@@ -23,6 +23,81 @@ const MORNING_FEELS = [
   { value: "exhausted",label: "Exhausted",emoji: "😴", color: "#f87171",  border: "rgba(248,113,113,0.5)",  bg: "rgba(248,113,113,0.1)"  },
 ] as const;
 
+// energy: low=bad, normal=ok, high=good
+const ENERGY_OPTIONS = [
+  { value: "low",    label: "Low",    color: "#f87171", border: "rgba(248,113,113,0.5)", bg: "rgba(248,113,113,0.1)" },
+  { value: "normal", label: "Normal", color: "#60a5fa", border: "rgba(96,165,250,0.5)",  bg: "rgba(96,165,250,0.1)"  },
+  { value: "high",   label: "High",   color: "#00e647", border: "rgba(0,230,71,0.5)",    bg: "rgba(0,230,71,0.1)"    },
+] as const;
+
+// soreness / stress: low=good, high=bad
+const SORENESS_OPTIONS = [
+  { value: "low",      label: "Low",      color: "#00e647", border: "rgba(0,230,71,0.5)",    bg: "rgba(0,230,71,0.1)"    },
+  { value: "moderate", label: "Moderate", color: "#facc15", border: "rgba(250,204,21,0.5)",  bg: "rgba(250,204,21,0.1)"  },
+  { value: "high",     label: "High",     color: "#f87171", border: "rgba(248,113,113,0.5)", bg: "rgba(248,113,113,0.1)" },
+] as const;
+
+const STRESS_OPTIONS = [
+  { value: "low",      label: "Low",      color: "#00e647", border: "rgba(0,230,71,0.5)",    bg: "rgba(0,230,71,0.1)"    },
+  { value: "moderate", label: "Moderate", color: "#facc15", border: "rgba(250,204,21,0.5)",  bg: "rgba(250,204,21,0.1)"  },
+  { value: "high",     label: "High",     color: "#f87171", border: "rgba(248,113,113,0.5)", bg: "rgba(248,113,113,0.1)" },
+] as const;
+
+type OptionDef = { value: string; label: string; color: string; border: string; bg: string };
+
+function TriPicker({
+  title, options, selected, onSelect, disabled, colors,
+}: {
+  title: string;
+  options: readonly OptionDef[];
+  selected: string | null | undefined;
+  onSelect: (v: string) => void;
+  disabled?: boolean;
+  colors: ReturnType<typeof useColors>;
+}) {
+  return (
+    <View style={{ marginBottom: 14, paddingHorizontal: 16 }}>
+      <View style={{
+        backgroundColor: colors.card, borderWidth: 1,
+        borderColor: colors.border, borderRadius: 14, padding: 16, gap: 10,
+      }}>
+        <Text style={{
+          fontFamily: "Inter_700Bold", fontSize: 13, color: colors.foreground,
+          letterSpacing: 2, textTransform: "uppercase",
+        }}>{title}</Text>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {options.map(opt => {
+            const sel = selected === opt.value;
+            return (
+              <Pressable
+                key={opt.value}
+                style={[
+                  {
+                    flex: 1, borderWidth: 1.5, borderRadius: 10,
+                    paddingVertical: 12, alignItems: "center", gap: 4,
+                  },
+                  sel
+                    ? { borderColor: opt.border, backgroundColor: opt.bg }
+                    : { borderColor: colors.border },
+                ]}
+                onPress={() => onSelect(opt.value)}
+                disabled={disabled}
+              >
+                <Text style={{
+                  fontFamily: "Inter_700Bold", fontSize: 10,
+                  color: sel ? opt.color : colors.mutedForeground,
+                  letterSpacing: 1, textTransform: "uppercase",
+                }}>{opt.label}</Text>
+                {sel && <Feather name="check-circle" size={10} color={opt.color} />}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export default function RecoveryScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -49,7 +124,11 @@ export default function RecoveryScreen() {
 
   const handleFeel = (feel: string) => {
     if (recovery?.morningFeel === feel) return;
-    updateRecovery.mutate({ data: { morningFeel: feel } }, { onSuccess: invalidate });
+    updateRecovery.mutate({ data: { morningFeel: feel } as any }, { onSuccess: invalidate });
+  };
+
+  const handleField = (field: string, value: string) => {
+    updateRecovery.mutate({ data: { [field]: value } as any }, { onSuccess: invalidate });
   };
 
   const handleSleep = (hours: number) => {
@@ -64,9 +143,23 @@ export default function RecoveryScreen() {
     completeMobility.mutate(undefined, { onSuccess: invalidate });
   };
 
-  const recoveryScore = recovery?.recoveryScore ?? 0;
-  const nutritionScore = alignment?.nutritionScore ?? 0;
-  const futureScore = alignment?.futureAlignmentScore ?? 0;
+  // v2 scores
+  const alignmentScore  = (alignment as any)?.alignmentScore  ?? alignment?.futureAlignmentScore ?? 0;
+  const nutritionScore  = (alignment as any)?.nutritionScore  ?? alignment?.nutritionScore       ?? 0;
+  const recoveryScoreV2 = (alignment as any)?.recoveryScore   as number | null | undefined;
+  const recoveryScore   = recoveryScoreV2 ?? recovery?.recoveryScore ?? 0;
+
+  const recoveryState = (recovery as any)?.recoveryState as string | null | undefined;
+  const energy   = (recovery as any)?.energy   as string | null | undefined;
+  const soreness = (recovery as any)?.soreness as string | null | undefined;
+  const stress   = (recovery as any)?.stress   as string | null | undefined;
+
+  const stateColor =
+    recoveryState === "READY"         ? "#00e647" :
+    recoveryState === "NORMAL"        ? "#60a5fa" :
+    recoveryState === "RECOVER"       ? "#facc15" :
+    recoveryState === "LOW_READINESS" ? "#f87171" : colors.mutedForeground;
+
   const waterPct = water?.percentage ?? 0;
 
   if (isLoading) {
@@ -95,16 +188,23 @@ export default function RecoveryScreen() {
       <View style={s.titleRow}>
         <Feather name="heart" size={22} color={colors.primary} />
         <Text style={s.screenTitle}>RECOVERY</Text>
+        {recoveryState && (
+          <View style={[s.stateBadge, { borderColor: stateColor + "66", backgroundColor: stateColor + "1a" }]}>
+            <Text style={[s.stateBadgeText, { color: stateColor }]}>
+              {recoveryState.replace("_", " ")}
+            </Text>
+          </View>
+        )}
       </View>
       <Text style={s.subtitle}>DAILY RESTORATION PROTOCOL</Text>
 
-      {/* Score rings — simplified for mobile */}
+      {/* Score cards */}
       <View style={s.section}>
         <View style={s.scoreRow}>
           {[
-            { label: "FUTURE SELF", score: futureScore, color: colors.primary },
-            { label: "NUTRITION",   score: nutritionScore, color: "#facc15" },
-            { label: "RECOVERY",    score: recoveryScore, color: "#60a5fa" },
+            { label: "ALIGNMENT",  score: alignmentScore, color: colors.primary },
+            { label: "NUTRITION",  score: nutritionScore ?? 0, color: "#facc15" },
+            { label: "RECOVERY",   score: recoveryScore, color: "#60a5fa" },
           ].map(ring => (
             <View key={ring.label} style={s.scoreCard}>
               <Text style={[s.scoreValue, { color: ring.color }]}>{ring.score}</Text>
@@ -117,14 +217,14 @@ export default function RecoveryScreen() {
         </View>
       </View>
 
-      {/* Morning check-in */}
+      {/* Morning feel */}
       <View style={s.section}>
         <View style={s.card}>
           <View style={s.cardHeader}>
             <Feather name="sun" size={16} color="#facc15" />
-            <Text style={s.cardTitle}>MORNING CHECK-IN</Text>
+            <Text style={s.cardTitle}>MORNING FEEL</Text>
           </View>
-          <Text style={s.cardSub}>How do you feel today?</Text>
+          <Text style={s.cardSub}>Overall feeling today</Text>
           <View style={s.feelGrid}>
             {MORNING_FEELS.map(f => {
               const selected = recovery?.morningFeel === f.value;
@@ -150,7 +250,7 @@ export default function RecoveryScreen() {
         </View>
       </View>
 
-      {/* Sleep tracking */}
+      {/* Sleep */}
       <View style={s.section}>
         <View style={s.card}>
           <View style={s.cardHeaderRow}>
@@ -193,7 +293,7 @@ export default function RecoveryScreen() {
             <View style={{ marginTop: 10 }}>
               <View style={s.sleepScoreRow}>
                 <Text style={s.sleepScoreLabel}>SLEEP SCORE</Text>
-                <Text style={s.sleepScoreValue}>{Math.min(40, Math.round((recovery.sleepHours / 8) * 40))}/40 pts</Text>
+                <Text style={s.sleepScoreValue}>{Math.min(100, Math.round((recovery.sleepHours / 8) * 100))}%</Text>
               </View>
               <View style={s.progressTrack}>
                 <View style={[s.progressFill, { width: `${Math.min(100, (recovery.sleepHours / 8) * 100)}%` as any, backgroundColor: "#60a5fa" }]} />
@@ -202,6 +302,36 @@ export default function RecoveryScreen() {
           )}
         </View>
       </View>
+
+      {/* Energy */}
+      <TriPicker
+        title="ENERGY"
+        options={ENERGY_OPTIONS}
+        selected={energy}
+        onSelect={v => handleField("energy", v)}
+        disabled={updateRecovery.isPending}
+        colors={colors}
+      />
+
+      {/* Soreness */}
+      <TriPicker
+        title="MUSCLE SORENESS"
+        options={SORENESS_OPTIONS}
+        selected={soreness}
+        onSelect={v => handleField("soreness", v)}
+        disabled={updateRecovery.isPending}
+        colors={colors}
+      />
+
+      {/* Stress */}
+      <TriPicker
+        title="STRESS"
+        options={STRESS_OPTIONS}
+        selected={stress}
+        onSelect={v => handleField("stress", v)}
+        disabled={updateRecovery.isPending}
+        colors={colors}
+      />
 
       {/* Hydration (read-only) */}
       <View style={s.section}>
@@ -258,17 +388,26 @@ export default function RecoveryScreen() {
         <View style={s.card}>
           <Text style={[s.sectionLabel, { marginBottom: 12 }]}>RECOVERY SCORE BREAKDOWN</Text>
           {[
-            { label: "Sleep",     value: recovery?.sleepHours != null ? Math.min(40, Math.round((recovery.sleepHours / 8) * 40)) : 0, max: 40, color: "#60a5fa" },
-            { label: "Hydration",value: Math.round(waterPct * 0.30), max: 30, color: "#67e8f9" },
-            { label: "Mobility", value: recovery?.mobilityCompleted ? 30 : 0, max: 30, color: colors.primary },
+            { label: "SLEEP",      value: recovery?.sleepHours != null ? Math.min(100, Math.round((recovery.sleepHours / 8) * 100)) : null, color: "#60a5fa" },
+            { label: "ENERGY",     value: energy   ? ({ low: 25, normal: 65, high: 100 } as Record<string,number>)[energy]   ?? null : null, color: "#00e647" },
+            { label: "SORENESS",   value: soreness ? ({ low: 100, moderate: 55, high: 15 } as Record<string,number>)[soreness] ?? null : null, color: "#facc15" },
+            { label: "STRESS",     value: stress   ? ({ low: 100, moderate: 55, high: 15 } as Record<string,number>)[stress]   ?? null : null, color: "#a78bfa" },
+            { label: "FEEL",       value: recovery?.morningFeel ? ({ fresh: 100, good: 75, average: 45, exhausted: 15 } as Record<string,number>)[recovery.morningFeel ?? ""] ?? null : null, color: "#34d399" },
+            { label: "MOBILITY",   value: recovery?.mobilityCompleted ? 100 : null, color: "#67e8f9" },
           ].map(row => (
             <View key={row.label} style={{ marginBottom: 10 }}>
               <View style={s.breakdownRow}>
-                <Text style={s.breakdownLabel}>{row.label.toUpperCase()}</Text>
-                <Text style={s.breakdownValue}>{row.value}/{row.max} pts</Text>
+                <Text style={s.breakdownLabel}>{row.label}</Text>
+                {row.value != null
+                  ? <Text style={[s.breakdownValue, { color: row.color }]}>{row.value}</Text>
+                  : <Text style={[s.breakdownValue, { color: colors.mutedForeground, opacity: 0.5 }]}>—</Text>}
               </View>
               <View style={s.progressTrack}>
-                <View style={[s.progressFill, { width: `${(row.value / row.max) * 100}%` as any, backgroundColor: row.color }]} />
+                <View style={[s.progressFill, {
+                  width: `${row.value ?? 0}%` as any,
+                  backgroundColor: row.color,
+                  opacity: row.value == null ? 0.15 : 1,
+                }]} />
               </View>
             </View>
           ))}
@@ -288,6 +427,8 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     backBtnText: { fontFamily: "Inter_700Bold", fontSize: 10, color: colors.mutedForeground, letterSpacing: 2 },
     titleRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 20, marginBottom: 4 },
     screenTitle: { fontFamily: "Inter_700Bold", fontSize: 24, color: colors.foreground, letterSpacing: 3, textTransform: "uppercase" },
+    stateBadge: { borderWidth: 1, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3, marginLeft: 4 },
+    stateBadgeText: { fontFamily: "Inter_700Bold", fontSize: 8, letterSpacing: 2, textTransform: "uppercase" },
     subtitle: { fontFamily: "Inter_700Bold", fontSize: 9, color: colors.mutedForeground, letterSpacing: 3, paddingHorizontal: 20, marginBottom: 20 },
     section: { paddingHorizontal: 16, marginBottom: 14 },
     sectionLabel: { fontFamily: "Inter_700Bold", fontSize: 9, color: colors.mutedForeground, letterSpacing: 3 },
@@ -328,6 +469,6 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     mobilityDoneText: { fontFamily: "Inter_700Bold", fontSize: 11, color: colors.primary, letterSpacing: 2 },
     breakdownRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 4 },
     breakdownLabel: { fontFamily: "Inter_700Bold", fontSize: 9, color: colors.mutedForeground, letterSpacing: 2 },
-    breakdownValue: { fontFamily: "Inter_700Bold", fontSize: 9, color: colors.mutedForeground, letterSpacing: 1 },
+    breakdownValue: { fontFamily: "Inter_700Bold", fontSize: 9, letterSpacing: 1 },
   });
 }
