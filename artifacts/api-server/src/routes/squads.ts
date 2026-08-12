@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { squadsTable, userSquadTable, missionsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { getOrCreateProfile } from "./profile";
+import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const router = Router();
 
@@ -32,6 +33,8 @@ function seededRand(seed: number): number {
   return x - Math.floor(x);
 }
 
+// NOTE: Ghost completions are simulated seeded data (not real user activity).
+// Real multiplayer Squads will be implemented in a future stage.
 function getGhostCompletions(squadId: number, memberCount: number, date: Date): number {
   const day = dayOfYear(date);
   const s = seededRand(squadId * 1000 + day);
@@ -104,20 +107,26 @@ function getAccountabilityMessage(
   weeklyStreak: number,
   completed: boolean,
 ): string {
-  if (completed) {
-    return `You helped ${squadName} reach ${completionPct}% today. Solid work, operative.`;
-  }
+  if (completed) return `You helped ${squadName} reach ${completionPct}% today. Solid work, operative.`;
   if (weeklyStreak >= 7) return `Don't break the squad streak. ${squadName} is counting on you.`;
   if (completionPct >= 80) return `${squadName} is at ${completionPct}% — help push it to 100%.`;
   if (completionPct < 50) return `${squadName} needs you. Only ${completionPct}% completed today. Step up.`;
   return `Your squad is counting on you. Complete today's mission to help ${squadName}.`;
 }
 
-async function getContext() {
-  const profile = await getOrCreateProfile();
+async function getContext(userId: string) {
+  const profile = await getOrCreateProfile(userId);
   const today = new Date().toISOString().split("T")[0];
-  const [todayMission] = await db.select().from(missionsTable).where(eq(missionsTable.date, today)).limit(1);
-  const [membership] = await db.select().from(userSquadTable).limit(1);
+  const [todayMission] = await db
+    .select()
+    .from(missionsTable)
+    .where(and(eq(missionsTable.userId, userId), eq(missionsTable.date, today)))
+    .limit(1);
+  const [membership] = await db
+    .select()
+    .from(userSquadTable)
+    .where(eq(userSquadTable.userId, userId))
+    .limit(1);
   return {
     profile,
     userCompletedToday: todayMission?.completed ?? false,
@@ -127,17 +136,17 @@ async function getContext() {
 }
 
 router.get("/squads", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   await ensureSquads();
-  const { profile, userCompletedToday, userSquadId } = await getContext();
-  const squads = SQUAD_SEEDS.map(s =>
-    buildSquadStats(s, userSquadId, userCompletedToday, profile.streak)
-  );
+  const { profile, userCompletedToday, userSquadId } = await getContext(userId);
+  const squads = SQUAD_SEEDS.map(s => buildSquadStats(s, userSquadId, userCompletedToday, profile.streak));
   res.json(squads);
 });
 
 router.get("/squads/my", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   await ensureSquads();
-  const { profile, userCompletedToday, userSquadId, membership } = await getContext();
+  const { profile, userCompletedToday, userSquadId, membership } = await getContext(userId);
 
   if (!membership) {
     res.json({ joined: false, squad: null, accountabilityMessage: null, squadContributionMessage: null });
@@ -164,19 +173,28 @@ router.get("/squads/my", async (req, res) => {
 });
 
 router.post("/squads/join", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   await ensureSquads();
   const squadId = parseInt(req.body.squadId);
   const seed = SQUAD_SEEDS.find(s => s.id === squadId);
   if (!seed) { res.status(400).json({ error: "Invalid squad" }); return; }
 
-  const [existing] = await db.select().from(userSquadTable).limit(1);
+  const [existing] = await db
+    .select()
+    .from(userSquadTable)
+    .where(eq(userSquadTable.userId, userId))
+    .limit(1);
+
   if (existing) {
-    await db.update(userSquadTable).set({ squadId }).where(eq(userSquadTable.id, existing.id));
+    await db
+      .update(userSquadTable)
+      .set({ squadId })
+      .where(eq(userSquadTable.id, existing.id));
   } else {
-    await db.insert(userSquadTable).values({ squadId });
+    await db.insert(userSquadTable).values({ userId, squadId });
   }
 
-  const { profile, userCompletedToday } = await getContext();
+  const { profile, userCompletedToday } = await getContext(userId);
   const squad = buildSquadStats(seed, squadId, userCompletedToday, profile.streak);
   const accountabilityMessage = getAccountabilityMessage(seed.name, squad.completionPct, squad.weeklyStreak, userCompletedToday);
 
@@ -191,8 +209,9 @@ router.post("/squads/join", async (req, res) => {
 });
 
 router.get("/squads/leaderboard", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   await ensureSquads();
-  const { profile, userCompletedToday, userSquadId } = await getContext();
+  const { profile, userCompletedToday, userSquadId } = await getContext(userId);
 
   const entries = SQUAD_SEEDS.map(s => {
     const squad = buildSquadStats(s, userSquadId, userCompletedToday, profile.streak);

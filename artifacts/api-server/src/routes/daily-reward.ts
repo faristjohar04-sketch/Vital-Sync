@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { dailyRewardTable, profileTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { getOrCreateProfile } from "./profile";
+import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const router = Router();
 
@@ -17,15 +18,23 @@ function getCrateForDay(day: number): string | null {
   return CRATE_BY_DAY[day] ?? null;
 }
 
-async function getOrCreateReward() {
-  const rows = await db.select().from(dailyRewardTable).limit(1);
-  if (rows.length > 0) return rows[0];
-  const [created] = await db.insert(dailyRewardTable).values({ loginDay: 1, loginStreak: 1 }).returning();
+async function getOrCreateReward(userId: string) {
+  const [row] = await db
+    .select()
+    .from(dailyRewardTable)
+    .where(eq(dailyRewardTable.userId, userId))
+    .limit(1);
+  if (row) return row;
+  const [created] = await db
+    .insert(dailyRewardTable)
+    .values({ userId, loginDay: 1, loginStreak: 1 })
+    .returning();
   return created;
 }
 
 router.get("/daily-reward", async (req, res) => {
-  const reward = await getOrCreateReward();
+  const { userId } = req as AuthedRequest;
+  const reward = await getOrCreateReward(userId);
   const today = new Date().toISOString().split("T")[0];
   const canClaim = reward.lastClaimDate !== today;
 
@@ -40,7 +49,8 @@ router.get("/daily-reward", async (req, res) => {
 });
 
 router.post("/daily-reward", async (req, res) => {
-  const reward = await getOrCreateReward();
+  const { userId } = req as AuthedRequest;
+  const reward = await getOrCreateReward(userId);
   const today = new Date().toISOString().split("T")[0];
 
   if (reward.lastClaimDate === today) {
@@ -60,13 +70,18 @@ router.post("/daily-reward", async (req, res) => {
   const newStreak = isConsecutive ? reward.loginStreak + 1 : 1;
   const newDay = isConsecutive ? reward.loginDay + 1 : 1;
 
-  const [updated] = await db.update(dailyRewardTable).set({
-    loginDay: newDay, loginStreak: newStreak, lastClaimDate: today,
-  }).where(eq(dailyRewardTable.id, reward.id)).returning();
+  const [updated] = await db
+    .update(dailyRewardTable)
+    .set({ loginDay: newDay, loginStreak: newStreak, lastClaimDate: today })
+    .where(eq(dailyRewardTable.id, reward.id))
+    .returning();
 
   const xpBonus = getXpForDay(newDay);
-  const profile = await getOrCreateProfile();
-  await db.update(profileTable).set({ xp: profile.xp + xpBonus }).where(eq(profileTable.id, profile.id));
+  const profile = await getOrCreateProfile(userId);
+  await db
+    .update(profileTable)
+    .set({ xp: profile.xp + xpBonus })
+    .where(eq(profileTable.id, profile.id));
 
   res.json({
     loginDay: updated.loginDay,

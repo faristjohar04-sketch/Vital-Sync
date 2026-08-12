@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { bossBattlesTable, profileTable, badgesTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { getOrCreateProfile } from "./profile";
+import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const router = Router();
 
@@ -41,34 +42,59 @@ const BOSS_TEMPLATES = [
   },
 ];
 
-async function seedBossesIfEmpty() {
-  const existing = await db.select().from(bossBattlesTable).limit(1);
-  if (existing.length > 0) return;
-  await db.insert(bossBattlesTable).values(BOSS_TEMPLATES);
+async function seedBossesIfEmpty(userId: string) {
+  const [existing] = await db
+    .select()
+    .from(bossBattlesTable)
+    .where(eq(bossBattlesTable.userId, userId))
+    .limit(1);
+  if (existing) return;
+  await db
+    .insert(bossBattlesTable)
+    .values(BOSS_TEMPLATES.map(t => ({ ...t, userId })));
 }
 
 router.get("/boss-battles", async (req, res) => {
-  await seedBossesIfEmpty();
-  const battles = await db.select().from(bossBattlesTable);
+  const { userId } = req as AuthedRequest;
+  await seedBossesIfEmpty(userId);
+  const battles = await db
+    .select()
+    .from(bossBattlesTable)
+    .where(eq(bossBattlesTable.userId, userId));
   res.json(battles);
 });
 
 router.post("/boss-battles/:bossId/start", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const bossId = parseInt(req.params.bossId);
-  const [boss] = await db.select().from(bossBattlesTable).where(eq(bossBattlesTable.id, bossId)).limit(1);
+
+  // Ownership check
+  const [boss] = await db
+    .select()
+    .from(bossBattlesTable)
+    .where(and(eq(bossBattlesTable.id, bossId), eq(bossBattlesTable.userId, userId)))
+    .limit(1);
   if (!boss) { res.status(404).json({ error: "Boss not found" }); return; }
 
-  const [updated] = await db.update(bossBattlesTable).set({
-    enrolled: true, status: "active", completedDays: 0,
-    startedAt: new Date(), lastCheckIn: null,
-  }).where(eq(bossBattlesTable.id, bossId)).returning();
+  const [updated] = await db
+    .update(bossBattlesTable)
+    .set({ enrolled: true, status: "active", completedDays: 0, startedAt: new Date(), lastCheckIn: null })
+    .where(eq(bossBattlesTable.id, bossId))
+    .returning();
 
   res.json(updated);
 });
 
 router.post("/boss-battles/:bossId/check-in", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const bossId = parseInt(req.params.bossId);
-  const [boss] = await db.select().from(bossBattlesTable).where(eq(bossBattlesTable.id, bossId)).limit(1);
+
+  // Ownership check
+  const [boss] = await db
+    .select()
+    .from(bossBattlesTable)
+    .where(and(eq(bossBattlesTable.id, bossId), eq(bossBattlesTable.userId, userId)))
+    .limit(1);
   if (!boss) { res.status(404).json({ error: "Boss not found" }); return; }
 
   const today = new Date().toISOString().split("T")[0];
@@ -80,19 +106,29 @@ router.post("/boss-battles/:bossId/check-in", async (req, res) => {
   const newCompletedDays = boss.completedDays + 1;
   const isComplete = newCompletedDays >= boss.durationDays;
 
-  const [updated] = await db.update(bossBattlesTable).set({
-    completedDays: newCompletedDays,
-    lastCheckIn: today,
-    status: isComplete ? "completed" : "active",
-  }).where(eq(bossBattlesTable.id, bossId)).returning();
+  const [updated] = await db
+    .update(bossBattlesTable)
+    .set({ completedDays: newCompletedDays, lastCheckIn: today, status: isComplete ? "completed" : "active" })
+    .where(eq(bossBattlesTable.id, bossId))
+    .returning();
 
   if (isComplete) {
-    const profile = await getOrCreateProfile();
-    await db.update(profileTable).set({ xp: profile.xp + boss.xpReward }).where(eq(profileTable.id, profile.id));
+    const profile = await getOrCreateProfile(userId);
+    await db
+      .update(profileTable)
+      .set({ xp: profile.xp + boss.xpReward })
+      .where(eq(profileTable.id, profile.id));
 
-    const badgeRows = await db.select().from(badgesTable).where(eq(badgesTable.name, boss.badgeName)).limit(1);
-    if (badgeRows.length > 0 && !badgeRows[0].unlocked) {
-      await db.update(badgesTable).set({ unlocked: true, unlockedAt: new Date() }).where(eq(badgesTable.id, badgeRows[0].id));
+    const [badge] = await db
+      .select()
+      .from(badgesTable)
+      .where(and(eq(badgesTable.userId, userId), eq(badgesTable.name, boss.badgeName)))
+      .limit(1);
+    if (badge && !badge.unlocked) {
+      await db
+        .update(badgesTable)
+        .set({ unlocked: true, unlockedAt: new Date() })
+        .where(eq(badgesTable.id, badge.id));
     }
   }
 

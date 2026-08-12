@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { missionsTable, profileTable } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
-import { getOrCreateProfile, getLevelInfo, getIdentityInfo, getRank, calcDisciplineScore } from "./profile";
+import { eq, desc, and } from "drizzle-orm";
+import { getOrCreateProfile, getLevelInfo, getIdentityInfo, calcDisciplineScore } from "./profile";
+import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const router = Router();
 
@@ -44,46 +45,66 @@ const MISSION_TEMPLATES = [
   { title: "Read for 20 Minutes",     category: "discipline", xpReward: 50,  description: "Read a physical book or long-form article for at least 20 minutes.", briefing: "Operative, intelligence is continuous. 20 minutes of deep reading today. No scrolling counts. Pages or long-form only." },
 ];
 
-async function ensureTodayMission() {
+async function ensureTodayMission(userId: string) {
   const today = new Date().toISOString().split("T")[0];
-  const [existing] = await db.select().from(missionsTable).where(eq(missionsTable.date, today)).limit(1);
+  const [existing] = await db
+    .select()
+    .from(missionsTable)
+    .where(and(eq(missionsTable.userId, userId), eq(missionsTable.date, today)))
+    .limit(1);
   if (existing) return existing;
 
-  // Pull the most recently used mission titles (up to pool size - 1)
-  // so we never repeat a mission until the entire pool has cycled through
+  // Avoid repeating titles until the full pool has cycled (per user)
   const recentMissions = await db
     .select({ title: missionsTable.title })
     .from(missionsTable)
+    .where(eq(missionsTable.userId, userId))
     .orderBy(desc(missionsTable.createdAt))
     .limit(MISSION_TEMPLATES.length - 1);
 
   const usedTitles = new Set(recentMissions.map(m => m.title));
   const available = MISSION_TEMPLATES.filter(t => !usedTitles.has(t.title));
-  // Fall back to full pool only when every template has been used
   const pool = available.length > 0 ? available : MISSION_TEMPLATES;
   const template = pool[Math.floor(Math.random() * pool.length)];
 
-  const [created] = await db.insert(missionsTable).values({ ...template, date: today }).returning();
+  const [created] = await db
+    .insert(missionsTable)
+    .values({ ...template, date: today, userId })
+    .returning();
   return created;
 }
 
 router.get("/missions", async (req, res) => {
-  await ensureTodayMission();
-  const missions = await db.select().from(missionsTable).orderBy(desc(missionsTable.createdAt)).limit(30);
+  const { userId } = req as AuthedRequest;
+  await ensureTodayMission(userId);
+  const missions = await db
+    .select()
+    .from(missionsTable)
+    .where(eq(missionsTable.userId, userId))
+    .orderBy(desc(missionsTable.createdAt))
+    .limit(30);
   res.json(missions);
 });
 
 router.get("/missions/today", async (req, res) => {
-  const mission = await ensureTodayMission();
+  const { userId } = req as AuthedRequest;
+  const mission = await ensureTodayMission(userId);
   res.json(mission);
 });
 
 router.post("/missions/:missionId/complete", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const missionId = parseInt(req.params.missionId);
-  const [mission] = await db.select().from(missionsTable).where(eq(missionsTable.id, missionId)).limit(1);
+
+  // Verify the mission belongs to this user
+  const [mission] = await db
+    .select()
+    .from(missionsTable)
+    .where(and(eq(missionsTable.id, missionId), eq(missionsTable.userId, userId)))
+    .limit(1);
   if (!mission) { res.status(404).json({ error: "Mission not found" }); return; }
 
-  const profile = await getOrCreateProfile();
+  const profile = await getOrCreateProfile(userId);
   const oldIdentityInfo = getIdentityInfo(getLevelInfo(profile.xp).level);
 
   if (mission.completed) {
@@ -93,7 +114,11 @@ router.post("/missions/:missionId/complete", async (req, res) => {
     return;
   }
 
-  const [updatedMission] = await db.update(missionsTable).set({ completed: true }).where(eq(missionsTable.id, missionId)).returning();
+  const [updatedMission] = await db
+    .update(missionsTable)
+    .set({ completed: true })
+    .where(eq(missionsTable.id, missionId))
+    .returning();
 
   const today = new Date().toISOString().split("T")[0];
   const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
@@ -104,16 +129,18 @@ router.post("/missions/:missionId/complete", async (req, res) => {
   const newCompletedMissions = profile.completedMissions + 1;
   const newXp = profile.xp + mission.xpReward;
 
-  const updatedProfileData = {
-    xp: newXp,
-    completedMissions: newCompletedMissions,
-    streak: newStreak,
-    bestStreak: newBestStreak,
-    longestStreak: newLongestStreak,
-    lastMissionDate: today,
-  };
-
-  const [updatedProfile] = await db.update(profileTable).set(updatedProfileData).where(eq(profileTable.id, profile.id)).returning();
+  const [updatedProfile] = await db
+    .update(profileTable)
+    .set({
+      xp: newXp,
+      completedMissions: newCompletedMissions,
+      streak: newStreak,
+      bestStreak: newBestStreak,
+      longestStreak: newLongestStreak,
+      lastMissionDate: today,
+    })
+    .where(eq(profileTable.id, profile.id))
+    .returning();
 
   const newLevelInfo = getLevelInfo(updatedProfile.xp);
   const newIdentityInfo = getIdentityInfo(newLevelInfo.level);

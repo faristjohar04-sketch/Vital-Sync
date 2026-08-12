@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const challengesTable = pgTable("challenges", {
   id: serial("id").primaryKey(),
+  userId: text("user_id"),   // Clerk user ID — nullable for pre-scoping rows
   title: text("title").notNull(),
   description: text("description").notNull(),
   category: text("category").notNull(),
@@ -15,6 +16,7 @@ export const challengesTable = pgTable("challenges", {
 
 export const challengeDaysTable = pgTable("challenge_days", {
   id: serial("id").primaryKey(),
+  userId: text("user_id"),   // Clerk user ID — nullable for pre-scoping rows
   challengeId: integer("challenge_id").notNull(),
   day: integer("day").notNull(),
   title: text("title").notNull(),

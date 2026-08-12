@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const missionsTable = pgTable("missions", {
   id: serial("id").primaryKey(),
+  userId: text("user_id"),   // Clerk user ID — nullable for pre-scoping rows
   title: text("title").notNull(),
   description: text("description").notNull(),
   xpReward: integer("xp_reward").notNull().default(50),

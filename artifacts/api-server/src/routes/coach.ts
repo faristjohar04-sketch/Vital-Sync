@@ -2,10 +2,10 @@ import { Router } from "express";
 import OpenAI from "openai";
 import { db } from "@workspace/db";
 import { missionsTable } from "@workspace/db";
-import { desc } from "drizzle-orm";
+import { desc, eq, and } from "drizzle-orm";
 import { getOrCreateProfile, getLevelInfo, getIdentityInfo, calcDisciplineScore } from "./profile";
+import { type AuthedRequest } from "../middlewares/requireAuth";
 
-// Mirrors the identity XP thresholds in profile.ts / dashboard.tsx
 const IDENTITY_XP_MIN: Record<string, number> = {
   Cadet: 5000, Operative: 30000, Warrior: 50000, Champion: 100000,
 };
@@ -33,6 +33,7 @@ When they're struggling — acknowledge it briefly, then redirect to the next co
 Keep responses under 100 words unless they ask for a detailed plan. Be precise. Be useful.`;
 
 router.post("/coach/message", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const { message, conversationHistory = [] } = req.body;
 
   if (!message?.trim()) {
@@ -40,18 +41,20 @@ router.post("/coach/message", async (req, res) => {
     return;
   }
 
-  const profile = await getOrCreateProfile();
+  const profile = await getOrCreateProfile(userId);
   const levelInfo = getLevelInfo(profile.xp);
   const disciplineScore = calcDisciplineScore(profile);
 
+  const today = new Date().toISOString().split("T")[0];
   const recentMissions = await db
     .select({ title: missionsTable.title, completed: missionsTable.completed, date: missionsTable.date })
     .from(missionsTable)
+    .where(eq(missionsTable.userId, userId))
     .orderBy(desc(missionsTable.createdAt))
     .limit(7);
 
   const completedRecently = recentMissions.filter(m => m.completed).length;
-  const todayMission = recentMissions[0];
+  const todayMission = recentMissions.find(m => m.date === today) ?? recentMissions[0];
 
   const identityInfo = getIdentityInfo(levelInfo.level);
   const xpToNextIdentity = identityInfo.nextIdentityName
@@ -90,20 +93,22 @@ OPERATIVE DOSSIER:
 });
 
 router.get("/coach/brief", async (req, res) => {
-  const profile = await getOrCreateProfile();
+  const { userId } = req as AuthedRequest;
+  const profile = await getOrCreateProfile(userId);
   const levelInfo = getLevelInfo(profile.xp);
   const identityInfo = getIdentityInfo(levelInfo.level);
   const xpToNextIdentity = identityInfo.nextIdentityName
     ? Math.max(0, (IDENTITY_XP_MIN[identityInfo.nextIdentityName] ?? 0) - profile.xp)
     : 0;
 
-  const todayRow = await db
+  const today = new Date().toISOString().split("T")[0];
+  const [todayRow] = await db
     .select({ title: missionsTable.title, completed: missionsTable.completed })
     .from(missionsTable)
-    .orderBy(desc(missionsTable.createdAt))
+    .where(and(eq(missionsTable.userId, userId), eq(missionsTable.date, today)))
     .limit(1);
 
-  const mission = todayRow[0];
+  const mission = todayRow;
   const missionDone = mission?.completed ?? false;
   const streak = profile.streak;
   const pb = profile.longestStreak;

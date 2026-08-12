@@ -2,6 +2,7 @@ import { Router } from "express";
 import webpush from "web-push";
 import { db, pushSubscriptionsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const router = Router();
 
@@ -15,6 +16,11 @@ if (pushEnabled) {
   webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY!, VAPID_PRIVATE_KEY!);
 }
 
+/**
+ * Sends a push notification to all registered subscriptions.
+ * Used by the server-side reminder scheduler (no per-user context available there).
+ * Expired/invalid subscriptions are automatically cleaned up.
+ */
 export async function sendPushToAll(payload: { title: string; body: string; tag?: string }) {
   if (!pushEnabled) return;
   const subs = await db.select().from(pushSubscriptionsTable);
@@ -22,14 +28,10 @@ export async function sendPushToAll(payload: { title: string; body: string; tag?
     subs.map(async (sub) => {
       try {
         await webpush.sendNotification(
-          {
-            endpoint: sub.endpoint,
-            keys: { p256dh: sub.p256dh, auth: sub.auth },
-          },
+          { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
           JSON.stringify(payload)
         );
       } catch (err: any) {
-        // Subscription expired or invalid — remove it
         if (err?.statusCode === 404 || err?.statusCode === 410) {
           await db.delete(pushSubscriptionsTable).where(eq(pushSubscriptionsTable.id, sub.id));
         }
@@ -38,6 +40,7 @@ export async function sendPushToAll(payload: { title: string; body: string; tag?
   );
 }
 
+// Public endpoint — no auth enforced (excluded via PUBLIC_PATHS in requireAuth)
 router.get("/push/vapid-public-key", (_req, res) => {
   if (!pushEnabled) {
     res.status(503).json({ error: "Push notifications are not configured." });
@@ -47,6 +50,7 @@ router.get("/push/vapid-public-key", (_req, res) => {
 });
 
 router.post("/push/subscribe", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const { endpoint, keys } = req.body ?? {};
   if (!endpoint || !keys?.p256dh || !keys?.auth) {
     res.status(400).json({ error: "Invalid push subscription payload." });
@@ -60,11 +64,19 @@ router.post("/push/subscribe", async (req, res) => {
     .limit(1);
 
   if (existing) {
+    // Update userId in case device re-subscribes under a different account
+    if (existing.userId !== userId) {
+      await db
+        .update(pushSubscriptionsTable)
+        .set({ userId })
+        .where(eq(pushSubscriptionsTable.id, existing.id));
+    }
     res.json({ subscribed: true });
     return;
   }
 
   await db.insert(pushSubscriptionsTable).values({
+    userId,
     endpoint,
     p256dh: keys.p256dh,
     auth: keys.auth,
@@ -79,7 +91,9 @@ router.post("/push/unsubscribe", async (req, res) => {
     res.status(400).json({ error: "Missing endpoint." });
     return;
   }
-  await db.delete(pushSubscriptionsTable).where(eq(pushSubscriptionsTable.endpoint, endpoint));
+  await db
+    .delete(pushSubscriptionsTable)
+    .where(eq(pushSubscriptionsTable.endpoint, endpoint));
   res.json({ subscribed: false });
 });
 

@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { badgesTable, profileTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
+import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const router = Router();
 
@@ -23,21 +24,34 @@ const ALL_BADGES = [
   { name: "Discipline Score 500", description: "Achieve a Discipline Score of 500.", icon: "trending-up" },
 ];
 
-async function seedBadgesIfEmpty() {
-  const existing = await db.select().from(badgesTable).limit(1);
-  if (existing.length > 0) return;
-  await db.insert(badgesTable).values(ALL_BADGES.map((b) => ({ ...b, unlocked: false })));
+async function seedBadgesIfEmpty(userId: string) {
+  const [existing] = await db
+    .select()
+    .from(badgesTable)
+    .where(eq(badgesTable.userId, userId))
+    .limit(1);
+  if (existing) return;
+  await db
+    .insert(badgesTable)
+    .values(ALL_BADGES.map(b => ({ ...b, unlocked: false, userId })));
 }
 
-async function syncBadges(profileId: number) {
-  const [profile] = await db.select().from(profileTable).where(eq(profileTable.id, profileId)).limit(1);
+async function syncBadges(profileId: number, userId: string) {
+  const [profile] = await db
+    .select()
+    .from(profileTable)
+    .where(eq(profileTable.id, profileId))
+    .limit(1);
   if (!profile) return;
 
-  const badges = await db.select().from(badgesTable);
-  const updates: { id: number }[] = [];
+  const badges = await db
+    .select()
+    .from(badgesTable)
+    .where(eq(badgesTable.userId, userId));
 
+  const updates: { id: number }[] = [];
   const check = (name: string, condition: boolean) => {
-    const badge = badges.find((b) => b.name === name);
+    const badge = badges.find(b => b.name === name);
     if (badge && !badge.unlocked && condition) updates.push({ id: badge.id });
   };
 
@@ -50,15 +64,26 @@ async function syncBadges(profileId: number) {
   check("Discipline Score 500", profile.disciplineScore >= 500);
 
   for (const { id } of updates) {
-    await db.update(badgesTable).set({ unlocked: true, unlockedAt: new Date() }).where(eq(badgesTable.id, id));
+    await db
+      .update(badgesTable)
+      .set({ unlocked: true, unlockedAt: new Date() })
+      .where(and(eq(badgesTable.id, id), eq(badgesTable.userId, userId)));
   }
 }
 
 router.get("/badges", async (req, res) => {
-  await seedBadgesIfEmpty();
-  const [profile] = await db.select().from(profileTable).limit(1);
-  if (profile) await syncBadges(profile.id);
-  const badges = await db.select().from(badgesTable);
+  const { userId } = req as AuthedRequest;
+  await seedBadgesIfEmpty(userId);
+  const [profile] = await db
+    .select()
+    .from(profileTable)
+    .where(eq(profileTable.clerkId, userId))
+    .limit(1);
+  if (profile) await syncBadges(profile.id, userId);
+  const badges = await db
+    .select()
+    .from(badgesTable)
+    .where(eq(badgesTable.userId, userId));
   res.json(badges);
 });
 

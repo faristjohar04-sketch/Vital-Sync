@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { challengesTable, challengeDaysTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
+import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const router = Router();
 
@@ -68,52 +69,73 @@ const CHALLENGE_TEMPLATES = [
   }
 ];
 
-async function seedChallengesIfEmpty() {
-  const existing = await db.select().from(challengesTable).limit(1);
-  if (existing.length > 0) return;
+async function seedChallengesIfEmpty(userId: string) {
+  const [existing] = await db
+    .select()
+    .from(challengesTable)
+    .where(eq(challengesTable.userId, userId))
+    .limit(1);
+  if (existing) return;
 
   for (const template of CHALLENGE_TEMPLATES) {
     const [challenge] = await db
       .insert(challengesTable)
-      .values({ title: template.title, description: template.description, category: template.category })
+      .values({ title: template.title, description: template.description, category: template.category, userId })
       .returning();
 
-    const days = template.missions.map((title, i) => ({
-      challengeId: challenge.id,
-      day: i + 1,
-      title,
-      completed: false,
-    }));
-    await db.insert(challengeDaysTable).values(days);
+    await db.insert(challengeDaysTable).values(
+      template.missions.map((title, i) => ({
+        userId,
+        challengeId: challenge.id,
+        day: i + 1,
+        title,
+        completed: false,
+      }))
+    );
   }
 }
 
 router.get("/challenges", async (req, res) => {
-  await seedChallengesIfEmpty();
-  const challenges = await db.select().from(challengesTable);
+  const { userId } = req as AuthedRequest;
+  await seedChallengesIfEmpty(userId);
+  const challenges = await db
+    .select()
+    .from(challengesTable)
+    .where(eq(challengesTable.userId, userId));
   res.json(challenges);
 });
 
 router.get("/challenges/:challengeId", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const challengeId = parseInt(req.params.challengeId);
-  const [challenge] = await db.select().from(challengesTable).where(eq(challengesTable.id, challengeId)).limit(1);
+
+  const [challenge] = await db
+    .select()
+    .from(challengesTable)
+    .where(and(eq(challengesTable.id, challengeId), eq(challengesTable.userId, userId)))
+    .limit(1);
   if (!challenge) {
     res.status(404).json({ error: "Challenge not found" });
     return;
   }
 
-  const days = await db.select().from(challengeDaysTable).where(eq(challengeDaysTable.challengeId, challengeId));
+  const days = await db
+    .select()
+    .from(challengeDaysTable)
+    .where(and(eq(challengeDaysTable.challengeId, challengeId), eq(challengeDaysTable.userId, userId)));
   days.sort((a, b) => a.day - b.day);
 
   res.json({ ...challenge, days });
 });
 
 router.post("/challenges/:challengeId/enroll", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const challengeId = parseInt(req.params.challengeId);
+
   const [updated] = await db
     .update(challengesTable)
     .set({ enrolled: true })
-    .where(eq(challengesTable.id, challengeId))
+    .where(and(eq(challengesTable.id, challengeId), eq(challengesTable.userId, userId)))
     .returning();
 
   if (!updated) {
@@ -124,25 +146,46 @@ router.post("/challenges/:challengeId/enroll", async (req, res) => {
 });
 
 router.post("/challenges/:challengeId/days/:day/complete", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const challengeId = parseInt(req.params.challengeId);
   const day = parseInt(req.params.day);
+
+  // Verify the challenge belongs to this user
+  const [challenge] = await db
+    .select()
+    .from(challengesTable)
+    .where(and(eq(challengesTable.id, challengeId), eq(challengesTable.userId, userId)))
+    .limit(1);
+  if (!challenge) {
+    res.status(404).json({ error: "Challenge not found" });
+    return;
+  }
 
   await db
     .update(challengeDaysTable)
     .set({ completed: true })
-    .where(and(eq(challengeDaysTable.challengeId, challengeId), eq(challengeDaysTable.day, day)));
+    .where(
+      and(
+        eq(challengeDaysTable.userId, userId),
+        eq(challengeDaysTable.challengeId, challengeId),
+        eq(challengeDaysTable.day, day)
+      )
+    );
 
-  const days = await db.select().from(challengeDaysTable).where(eq(challengeDaysTable.challengeId, challengeId));
-  const completedCount = days.filter((d) => d.completed).length;
+  const days = await db
+    .select()
+    .from(challengeDaysTable)
+    .where(and(eq(challengeDaysTable.challengeId, challengeId), eq(challengeDaysTable.userId, userId)));
+  const completedCount = days.filter(d => d.completed).length;
 
-  const [challenge] = await db
+  const [updatedChallenge] = await db
     .update(challengesTable)
     .set({ completedDays: completedCount })
     .where(eq(challengesTable.id, challengeId))
     .returning();
 
   days.sort((a, b) => a.day - b.day);
-  res.json({ ...challenge, days });
+  res.json({ ...updatedChallenge, days });
 });
 
 export default router;

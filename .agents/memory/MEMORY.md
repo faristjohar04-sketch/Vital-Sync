@@ -1,3 +1,4 @@
+- [Per-user data scoping architecture](user-scoping-architecture.md) — how userId columns, requireAuth middleware, and scoped helper functions work together for multi-user isolation
 - [Diet & Recovery System](diet-recovery-system.md) — new tables (user_goals, water_logs, meal_checkins, recovery_logs) + 4 new API routes + recovery page + updated meals page + dashboard alignment scores
 - [Orval codegen workflow](orval-codegen.md) — after changing openapi.yaml, run `pnpm --filter @workspace/api-spec run codegen` then restart API server (it builds before start)
 - [API server rebuild required](api-server-rebuild.md) — api-server runs compiled dist/, so new routes need `restart_workflow` after code changes to trigger rebuild

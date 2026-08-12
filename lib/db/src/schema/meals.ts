@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const mealsTable = pgTable("meals", {
   id: serial("id").primaryKey(),
+  userId: text("user_id"),   // Clerk user ID — nullable for pre-scoping rows
   name: text("name").notNull(),
   calories: integer("calories").notNull(),
   protein: real("protein").notNull(),
