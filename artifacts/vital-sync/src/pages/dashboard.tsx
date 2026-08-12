@@ -178,6 +178,34 @@ export function DashboardPage() {
 
   const missionCountdown = useTimeUntilMidnight();
 
+  // todayKey — tracks the current LOCAL calendar date ("YYYY-MM-DD") and refreshes at every
+  // local midnight. The streak forecast reads this value so day labels and the "NOW" dot always
+  // reflect the correct date even when the tab stays open across midnight without a page reload.
+  // Uses local getFullYear/Month/Date (not toISOString/UTC) so users in all timezones see the
+  // right day. Schedules itself recursively so it continues working on nights 2, 3, …
+  function getLocalDateKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+  const [todayKey, setTodayKey] = useState(getLocalDateKey);
+  useEffect(() => {
+    let id: ReturnType<typeof setTimeout>;
+    function scheduleNextMidnight() {
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      const ms = midnight.getTime() - Date.now();
+      id = setTimeout(() => {
+        setTodayKey(getLocalDateKey());
+        scheduleNextMidnight(); // reschedule for every subsequent midnight
+      }, ms);
+    }
+    scheduleNextMidnight();
+    return () => clearTimeout(id);
+  }, []);
+
   // Midnight unlock — persist to localStorage so a refresh within the same day keeps the card revealed
   const [isMidnightUnlocked, setIsMidnightUnlocked] = useState<boolean>(() => {
     try {
@@ -806,10 +834,15 @@ export function DashboardPage() {
                   />
 
                   {/* 7-DAY STREAK FORECAST — shows what's at stake over the next week */}
+                  {/* todayKey is derived from state that resets at midnight, so this re-evaluates */}
+                  {/* correctly when the user crosses midnight without refreshing the page.       */}
                   {(() => {
                     const streak = stats?.streak ?? 0;
-                    // Build 7 nodes: today + next 6 days
-                    const today = new Date();
+                    // Build 7 nodes: today + next 6 days.
+                    // Use todayKey (a "YYYY-MM-DD" state value updated at midnight) so the day
+                    // labels and the "NOW" dot always reflect the current calendar date, even
+                    // when the tab has been open since yesterday.
+                    const today = new Date(todayKey + "T00:00:00");
                     const nodes = Array.from({ length: 7 }, (_, i) => {
                       const d = new Date(today);
                       d.setDate(today.getDate() + i);
