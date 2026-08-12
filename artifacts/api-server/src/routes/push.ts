@@ -1,6 +1,6 @@
 import { Router } from "express";
 import webpush from "web-push";
-import { db, pushSubscriptionsTable } from "@workspace/db";
+import { db, pushSubscriptionsTable, expoPushTokensTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { type AuthedRequest } from "../middlewares/requireAuth";
 
@@ -38,6 +38,56 @@ export async function sendPushToAll(payload: { title: string; body: string; tag?
       }
     })
   );
+}
+
+/** Send a push notification to all registered Expo (mobile) push tokens. */
+export async function sendExpoPushToAll(payload: { title: string; body: string }) {
+  const rows = await db.select().from(expoPushTokensTable);
+  if (rows.length === 0) return;
+
+  const messages = rows.map((row) => ({
+    to: row.token,
+    title: payload.title,
+    body: payload.body,
+    sound: "default" as const,
+  }));
+
+  try {
+    const response = await fetch("https://exp.host/--/api/v2/push/send", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "Accept-Encoding": "gzip, deflate",
+      },
+      body: JSON.stringify(messages),
+    });
+
+    if (!response.ok) {
+      console.error("Expo push send failed:", response.status, await response.text());
+      return;
+    }
+
+    // Check for per-token errors and remove invalid tokens
+    const result = (await response.json()) as { data?: Array<{ status: string; details?: { error?: string } }> };
+    if (result.data) {
+      await Promise.all(
+        result.data.map(async (item, i) => {
+          if (
+            item.status === "error" &&
+            (item.details?.error === "DeviceNotRegistered" ||
+              item.details?.error === "InvalidCredentials")
+          ) {
+            await db
+              .delete(expoPushTokensTable)
+              .where(eq(expoPushTokensTable.token, rows[i].token));
+          }
+        })
+      );
+    }
+  } catch (err) {
+    console.error("Expo push send error:", err);
+  }
 }
 
 // Public endpoint — no auth enforced (excluded via PUBLIC_PATHS in requireAuth)
@@ -95,6 +145,40 @@ router.post("/push/unsubscribe", async (req, res) => {
     .delete(pushSubscriptionsTable)
     .where(eq(pushSubscriptionsTable.endpoint, endpoint));
   res.json({ subscribed: false });
+});
+
+/** Register an Expo push token from the mobile app. */
+router.post("/push/expo-token", async (req, res) => {
+  const { token } = req.body ?? {};
+  if (!token || typeof token !== "string") {
+    res.status(400).json({ error: "Missing or invalid token." });
+    return;
+  }
+
+  const [existing] = await db
+    .select()
+    .from(expoPushTokensTable)
+    .where(eq(expoPushTokensTable.token, token))
+    .limit(1);
+
+  if (existing) {
+    res.json({ registered: true });
+    return;
+  }
+
+  await db.insert(expoPushTokensTable).values({ token });
+  res.json({ registered: true });
+});
+
+/** Unregister an Expo push token (e.g. on sign-out or notification disable). */
+router.delete("/push/expo-token", async (req, res) => {
+  const { token } = req.body ?? {};
+  if (!token) {
+    res.status(400).json({ error: "Missing token." });
+    return;
+  }
+  await db.delete(expoPushTokensTable).where(eq(expoPushTokensTable.token, token));
+  res.json({ registered: false });
 });
 
 export default router;

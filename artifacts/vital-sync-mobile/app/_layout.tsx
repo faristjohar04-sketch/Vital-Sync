@@ -21,6 +21,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { scheduleStreakNotification, scheduleMorningBriefing, getNotificationPermissionStatus } from "@/hooks/useStreakNotifications";
+import Constants from "expo-constants";
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
@@ -62,10 +63,27 @@ export default function RootLayout() {
   }, [fontsLoaded, fontError]);
 
   useEffect(() => {
-    getNotificationPermissionStatus().then((status) => {
+    getNotificationPermissionStatus().then(async (status) => {
       if (status === "granted") {
         scheduleStreakNotification();
         scheduleMorningBriefing();
+        if (Platform.OS !== "web" && domain) {
+          try {
+            const projectId =
+              (Constants.expoConfig?.extra?.eas?.projectId as string | undefined) ??
+              (Constants.easConfig?.projectId as string | undefined);
+            const tokenData = await Notifications.getExpoPushTokenAsync(
+              projectId ? { projectId } : {}
+            );
+            await fetch(`https://${domain}/api/push/expo-token`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ token: tokenData.data }),
+            });
+          } catch {
+            // Non-fatal — token registration failure should not block startup
+          }
+        }
       }
     });
   }, []);

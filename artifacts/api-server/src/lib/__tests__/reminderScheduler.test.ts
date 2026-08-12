@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // becomes "../../routes/push" from here.
 
 const mockSendPushToAll = vi.fn().mockResolvedValue(undefined);
+const mockSendExpoPushToAll = vi.fn().mockResolvedValue(undefined);
 let mockPushEnabled = true;
 
 vi.mock("../../routes/push", () => ({
@@ -13,6 +14,7 @@ vi.mock("../../routes/push", () => ({
     return mockPushEnabled;
   },
   sendPushToAll: (...args: unknown[]) => mockSendPushToAll(...args),
+  sendExpoPushToAll: (...args: unknown[]) => mockSendExpoPushToAll(...args),
 }));
 
 const mockGetOrCreateProfile = vi.fn();
@@ -82,18 +84,28 @@ beforeEach(() => {
 
 describe("checkAndSendFirstBreakWarning", () => {
   describe("double-send prevention", () => {
-    it("sends the push on the first tick with streak=7 and an incomplete mission", async () => {
+    it("sends to both web and Expo on the first tick with streak=7 and an incomplete mission", async () => {
       mockGetOrCreateProfile.mockResolvedValue(makeProfile());
       mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: false }]));
 
       await checkAndSendFirstBreakWarning(TODAY);
 
+      // Web push (VAPID)
       expect(mockSendPushToAll).toHaveBeenCalledOnce();
       expect(mockSendPushToAll).toHaveBeenCalledWith(
         expect.objectContaining({
           title: expect.stringContaining("7"),
           body: expect.stringContaining("7"),
           tag: "first-break-warning",
+        }),
+      );
+
+      // Expo push (mobile)
+      expect(mockSendExpoPushToAll).toHaveBeenCalledOnce();
+      expect(mockSendExpoPushToAll).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: expect.stringContaining("7"),
+          body: expect.stringContaining("7"),
         }),
       );
     });
@@ -108,6 +120,7 @@ describe("checkAndSendFirstBreakWarning", () => {
       await checkAndSendFirstBreakWarning(TODAY);
 
       expect(mockSendPushToAll).toHaveBeenCalledOnce();
+      expect(mockSendExpoPushToAll).toHaveBeenCalledOnce();
     });
 
     it("sends exactly one push when two invocations race (slow DB overlapping next tick)", async () => {
@@ -128,8 +141,9 @@ describe("checkAndSendFirstBreakWarning", () => {
 
       await Promise.all([p1, p2]);
 
-      // Exactly one push, not two
+      // Exactly one push per channel, not two
       expect(mockSendPushToAll).toHaveBeenCalledOnce();
+      expect(mockSendExpoPushToAll).toHaveBeenCalledOnce();
     });
 
     it("does NOT send when firstBreakWarnSentStreak already matches the current streak (server restart case)", async () => {
@@ -142,6 +156,7 @@ describe("checkAndSendFirstBreakWarning", () => {
       await checkAndSendFirstBreakWarning(TODAY);
 
       expect(mockSendPushToAll).not.toHaveBeenCalled();
+      expect(mockSendExpoPushToAll).not.toHaveBeenCalled();
     });
   });
 
@@ -153,6 +168,7 @@ describe("checkAndSendFirstBreakWarning", () => {
       await checkAndSendFirstBreakWarning(TODAY);
 
       expect(mockSendPushToAll).not.toHaveBeenCalled();
+      expect(mockSendExpoPushToAll).not.toHaveBeenCalled();
     });
 
     it("suppresses the second tick regardless of mission state", async () => {
@@ -169,6 +185,7 @@ describe("checkAndSendFirstBreakWarning", () => {
       await checkAndSendFirstBreakWarning(TODAY);
 
       expect(mockSendPushToAll).not.toHaveBeenCalled();
+      expect(mockSendExpoPushToAll).not.toHaveBeenCalled();
     });
   });
 
@@ -180,28 +197,42 @@ describe("checkAndSendFirstBreakWarning", () => {
       await checkAndSendFirstBreakWarning(TODAY);
 
       expect(mockSendPushToAll).not.toHaveBeenCalled();
+      expect(mockSendExpoPushToAll).not.toHaveBeenCalled();
     });
 
-    it("DOES send for a streak of exactly 4 days", async () => {
+    it("DOES send to both channels for a streak of exactly 4 days", async () => {
       mockGetOrCreateProfile.mockResolvedValue(makeProfile({ streak: 4 }));
       mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: false }]));
 
       await checkAndSendFirstBreakWarning(TODAY);
 
       expect(mockSendPushToAll).toHaveBeenCalledOnce();
+      expect(mockSendExpoPushToAll).toHaveBeenCalledOnce();
     });
   });
 
-  describe("push disabled", () => {
-    it("does nothing when pushEnabled is false", async () => {
+  describe("VAPID disabled — Expo push still fires", () => {
+    it("still sends Expo push and proceeds normally when VAPID keys are absent", async () => {
+      // sendPushToAll no-ops internally when pushEnabled=false, but both
+      // senders are always dispatched by the scheduler. This ensures mobile
+      // subscribers still receive the alert even when the web push channel
+      // is not configured.
       mockPushEnabled = false;
       mockGetOrCreateProfile.mockResolvedValue(makeProfile());
       mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: false }]));
 
       await checkAndSendFirstBreakWarning(TODAY);
 
-      expect(mockSendPushToAll).not.toHaveBeenCalled();
-      expect(mockGetOrCreateProfile).not.toHaveBeenCalled();
+      expect(mockGetOrCreateProfile).toHaveBeenCalled();
+      expect(mockSendExpoPushToAll).toHaveBeenCalledOnce();
+      expect(mockSendExpoPushToAll).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: expect.stringContaining("7"),
+          body: expect.stringContaining("7"),
+        }),
+      );
+      // sendPushToAll is dispatched but will no-op when it checks pushEnabled
+      expect(mockSendPushToAll).toHaveBeenCalledOnce();
     });
   });
 

@@ -1,6 +1,6 @@
 import { db, missionsTable, profileTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { pushEnabled, sendPushToAll } from "../routes/push";
+import { pushEnabled, sendPushToAll, sendExpoPushToAll } from "../routes/push";
 import { getOrCreateProfile } from "../routes/profile";
 import { logger } from "./logger";
 
@@ -19,7 +19,6 @@ export function _resetFirstBreakStateForTest() {
 }
 
 export async function checkAndSendFirstBreakWarning(today: string) {
-  if (!pushEnabled) return;
   if (lastFirstBreakDate === today) return;
   // Drop concurrent invocations before any await so the check-then-act is safe
   // within a single Node.js process.
@@ -63,18 +62,21 @@ async function _checkAndSendFirstBreakWarningInner(today: string) {
     .set({ firstBreakWarnSentStreak: streak })
     .where(eq(profileTable.id, profile.id));
 
-  await sendPushToAll({
+  const payload = {
     title: `${streak}-day streak at risk`,
     body: `You've never broken your ${streak}-day streak — don't let tonight be the first.`,
-    tag: "first-break-warning",
-  });
+  };
+
+  // Send to both web (VAPID) and mobile (Expo) subscribers in parallel
+  await Promise.all([
+    sendPushToAll({ ...payload, tag: "first-break-warning" }),
+    sendExpoPushToAll(payload),
+  ]);
 
   logger.info({ date: today, streak }, "Sent first-break streak warning push notification");
 }
 
 async function checkAndSendReminder() {
-  if (!pushEnabled) return;
-
   const now = new Date();
   const today = now.toISOString().split("T")[0];
   const hour = now.getHours();
@@ -85,6 +87,7 @@ async function checkAndSendReminder() {
 
   if (hour !== REMINDER_HOUR) return;
   if (lastSentDate === today) return;
+  if (!pushEnabled) return; // 9 PM reminder is web-push only (mobile has its own local scheduled notif)
 
   const [todayMission] = await db.select().from(missionsTable).where(eq(missionsTable.date, today)).limit(1);
   if (todayMission?.completed) {
@@ -110,12 +113,14 @@ async function checkAndSendReminder() {
 }
 
 export function startReminderScheduler() {
-  if (!pushEnabled) {
-    logger.info("Push notifications not configured (missing VAPID keys) — reminder scheduler disabled.");
-    return;
-  }
+  // Start the scheduler unconditionally — the 8 PM first-break warning uses
+  // Expo push (no VAPID keys required). The 9 PM web-push reminder guards
+  // itself inside checkAndSendReminder.
   setInterval(() => {
     checkAndSendReminder().catch((err) => logger.error({ err }, "Reminder scheduler error"));
   }, 60_000);
-  logger.info({ reminderHour: REMINDER_HOUR, firstBreakHour: FIRST_BREAK_HOUR }, "Streak reminder scheduler started");
+  logger.info(
+    { reminderHour: REMINDER_HOUR, firstBreakHour: FIRST_BREAK_HOUR, webPushEnabled: pushEnabled },
+    "Streak reminder scheduler started"
+  );
 }
