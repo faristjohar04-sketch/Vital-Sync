@@ -8,10 +8,31 @@ const REMINDER_HOUR = 21; // 9 PM server time — evening nudge before the midni
 const FIRST_BREAK_HOUR = 20; // 8 PM server time — first-break personalised warning
 let lastSentDate: string | null = null;
 let lastFirstBreakDate: string | null = null;
+// In-flight lock: prevents two overlapping async invocations from both sending
+// the same push (e.g. if a slow DB/push call overlaps the next scheduler tick).
+let firstBreakInFlight = false;
 
-async function checkAndSendFirstBreakWarning(today: string) {
+/** Exported for unit tests only — do not call directly in production code. */
+export function _resetFirstBreakStateForTest() {
+  lastFirstBreakDate = null;
+  firstBreakInFlight = false;
+}
+
+export async function checkAndSendFirstBreakWarning(today: string) {
   if (!pushEnabled) return;
   if (lastFirstBreakDate === today) return;
+  // Drop concurrent invocations before any await so the check-then-act is safe
+  // within a single Node.js process.
+  if (firstBreakInFlight) return;
+  firstBreakInFlight = true;
+  try {
+    await _checkAndSendFirstBreakWarningInner(today);
+  } finally {
+    firstBreakInFlight = false;
+  }
+}
+
+async function _checkAndSendFirstBreakWarningInner(today: string) {
 
   const profile = await getOrCreateProfile();
   const streak = profile.streak ?? 0;
