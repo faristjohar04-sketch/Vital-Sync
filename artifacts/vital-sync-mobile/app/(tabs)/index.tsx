@@ -657,9 +657,13 @@ export default function MissionScreen() {
   const [xpEarned, setXpEarned] = useState(0);
   const [isPending, setIsPending] = useState(false);
   const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [celebStreakCount, setCelebStreakCount] = useState(0);
 
   const levelUpFadeAnim = useRef(new Animated.Value(0)).current;
   const levelUpScaleAnim = useRef(new Animated.Value(0.9)).current;
+  const celebFadeAnim = useRef(new Animated.Value(0)).current;
+  const celebScaleAnim = useRef(new Animated.Value(0.85)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.95)).current;
   const glowAnim = useRef(new Animated.Value(0)).current;
@@ -869,6 +873,22 @@ export default function MissionScreen() {
         setJustCompleted(true);
         setIsPending(false);
         AsyncStorage.setItem(getTodayKey(), JSON.stringify({ missionId: mission.id, xp: earned }));
+
+        // ── Completion celebration overlay ──
+        setCelebStreakCount(stats?.streak ?? 0);
+        setShowCelebration(true);
+        celebFadeAnim.setValue(0);
+        celebScaleAnim.setValue(0.85);
+        Animated.parallel([
+          Animated.timing(celebFadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }),
+          Animated.spring(celebScaleAnim, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }),
+        ]).start(() => {
+          setTimeout(() => {
+            Animated.timing(celebFadeAnim, { toValue: 0, duration: 350, useNativeDriver: true }).start(() => {
+              setShowCelebration(false);
+            });
+          }, 1900);
+        });
         cancelStreakNotification();
         cancelMorningBriefing();
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
@@ -1005,6 +1025,29 @@ export default function MissionScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      {/* ── Completion celebration overlay ── */}
+      {showCelebration && (
+        <Animated.View
+          style={[styles.celebOverlay, { opacity: celebFadeAnim }]}
+          pointerEvents="none"
+        >
+          <Animated.View style={[styles.celebCard, { transform: [{ scale: celebScaleAnim }] }]}>
+            <Text style={styles.celebEyebrow}>VITAL SYNC COMMAND</Text>
+            <View style={styles.celebXpRow}>
+              <Feather name="zap" size={22} color="#00e647" />
+              <Text style={styles.celebXpNum}>+{xpEarned} XP</Text>
+            </View>
+            <View style={styles.celebDivider} />
+            <Text style={styles.celebTitle}>MISSION COMPLETE</Text>
+            {celebStreakCount > 0 && (
+              <Text style={styles.celebStreak}>
+                DAY {celebStreakCount} CHAIN SECURED
+              </Text>
+            )}
+          </Animated.View>
+        </Animated.View>
+      )}
 
       {/* Level-up overlay */}
       {levelUpData && (
@@ -2258,6 +2301,72 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     bonusArrow: {
       alignSelf: "flex-end",
       marginTop: 4,
+    },
+
+    // ── Completion celebration overlay ──
+    celebOverlay: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      zIndex: 40,
+      backgroundColor: "rgba(0,0,0,0.78)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    celebCard: {
+      backgroundColor: "#080808",
+      borderWidth: 1.5,
+      borderColor: "rgba(0,230,71,0.55)",
+      borderRadius: 24,
+      paddingHorizontal: 32,
+      paddingVertical: 30,
+      alignItems: "center",
+      width: "82%",
+      maxWidth: 320,
+      shadowColor: "#00e647",
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.45,
+      shadowRadius: 44,
+      elevation: 12,
+    },
+    celebEyebrow: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: "rgba(0,230,71,0.65)",
+      letterSpacing: 4,
+      marginBottom: 16,
+    },
+    celebXpRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    celebXpNum: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 52,
+      color: "#00e647",
+      letterSpacing: -1,
+    },
+    celebDivider: {
+      width: 48,
+      height: 2,
+      backgroundColor: "rgba(0,230,71,0.35)",
+      marginVertical: 16,
+    },
+    celebTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 18,
+      color: "#ffffff",
+      letterSpacing: 3,
+      marginBottom: 8,
+    },
+    celebStreak: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: "rgba(0,230,71,0.65)",
+      letterSpacing: 3,
     },
 
     // ── Level-up overlay ──
