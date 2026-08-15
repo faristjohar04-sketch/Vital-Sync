@@ -49,11 +49,20 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
  * Replicates `getTodayKey()` from MissionNudgeBanner.tsx.
- * Returns the key for "today" as YYYY-MM-DD.
+ * Returns the key for "today" as YYYY-MM-DD — evaluated at call time so it
+ * always reflects the current clock, even after midnight.
  */
 function getTodayKey(): string {
   const d = new Date();
   return `completed_mission_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Returns the ISO date string for `date` in YYYY-MM-DD format.
+ * Used by midnight-rollover tests to build explicit date keys.
+ */
+function keyForDate(date: Date): string {
+  return `completed_mission_${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 /**
@@ -178,6 +187,106 @@ describe('MissionNudgeBanner — mid-session completion flow', () => {
     (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce('1');
     const second = await simulateFocusCheck();
     expect(second).toBe(true);
+  });
+
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Midnight rollover: session spans two calendar days
+//
+// The critical invariant: getTodayKey() is evaluated at invocation time (not
+// at mount). After midnight the key rolls to the new date, so a flag written
+// for yesterday never suppresses the banner for today.
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('MissionNudgeBanner — midnight rollover', () => {
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('uses the current calendar date each time a check runs, not the mount date', async () => {
+    // Pin the clock to 23:59 on day 1
+    const day1 = new Date('2026-08-12T23:59:00.000Z');
+    jest.setSystemTime(day1);
+
+    const keyDay1 = getTodayKey();   // evaluated now → day 1 key
+
+    // Advance clock past midnight to day 2
+    jest.setSystemTime(new Date('2026-08-13T00:01:00.000Z'));
+
+    const keyDay2 = getTodayKey();   // re-evaluated now → day 2 key
+
+    expect(keyDay1).not.toBe(keyDay2);
+    expect(keyDay1).toContain('2026-08-12');
+    expect(keyDay2).toContain('2026-08-13');
+  });
+
+  it('shows the banner after midnight even though yesterday\'s mission was completed', async () => {
+    // Session start: 23:59 on day 1, user completed yesterday's mission
+    const day1 = new Date('2026-08-12T23:59:00.000Z');
+    jest.setSystemTime(day1);
+
+    const yesterdayKey = keyForDate(day1);
+
+    // Storage holds the completion flag for day 1
+    (AsyncStorage.getItem as jest.Mock).mockImplementation(async (key: string) => {
+      return key === yesterdayKey ? '1' : null;
+    });
+
+    // Check before midnight → hidden (yesterday completed)
+    const completedBeforeMidnight = await simulateFocusCheck();
+    expect(isBannerHidden(completedBeforeMidnight)).toBe(true);
+
+    // Clock advances past midnight — now it is day 2
+    jest.setSystemTime(new Date('2026-08-13T00:01:00.000Z'));
+
+    // Simulate the foreground-active event that triggers checkCompletion.
+    // getTodayKey() now returns the day 2 key; storage has no flag for it.
+    const completedAfterMidnight = await simulateFocusCheck();
+
+    // Banner must be visible: today's mission is not yet done
+    expect(completedAfterMidnight).toBe(false);
+    expect(isBannerHidden(completedAfterMidnight)).toBe(false);
+  });
+
+  it('reads the day-2 key after midnight, not the day-1 key', async () => {
+    // Pin to day 1
+    jest.setSystemTime(new Date('2026-08-12T23:59:00.000Z'));
+    (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
+
+    await simulateFocusCheck(); // key resolved here is day-1
+
+    // Advance past midnight
+    jest.setSystemTime(new Date('2026-08-13T00:01:00.000Z'));
+
+    await simulateFocusCheck(); // key resolved here must be day-2
+
+    const calls = (AsyncStorage.getItem as jest.Mock).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0][0]).toContain('2026-08-12');
+    expect(calls[1][0]).toContain('2026-08-13');
+  });
+
+  it('hides the banner after midnight if the user also completed today\'s mission', async () => {
+    const day2 = new Date('2026-08-13T00:01:00.000Z');
+    jest.setSystemTime(day2);
+
+    const todayKey = keyForDate(day2);
+
+    // User has already completed today's mission (e.g. right after midnight)
+    (AsyncStorage.getItem as jest.Mock).mockImplementation(async (key: string) => {
+      return key === todayKey ? '1' : null;
+    });
+
+    const completed = await simulateFocusCheck();
+
+    expect(completed).toBe(true);
+    expect(isBannerHidden(completed)).toBe(true);
   });
 
 });

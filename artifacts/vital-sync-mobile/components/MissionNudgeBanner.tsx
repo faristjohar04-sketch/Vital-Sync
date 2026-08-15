@@ -7,8 +7,8 @@
  *
  * Completely self-contained — no props required.
  */
-import React, { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Feather } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
@@ -25,15 +25,31 @@ export function MissionNudgeBanner() {
   const { data: stats } = useGetStats();
   const [completed, setCompleted] = useState<boolean | null>(null);
 
+  // Extracted so both useFocusEffect and the AppState listener share the same
+  // logic. getTodayKey() is called at invocation time — not at mount — so the
+  // key always reflects the current calendar date even after midnight.
+  const checkCompletion = useCallback(() => {
+    AsyncStorage.getItem(getTodayKey()).then((val) => {
+      setCompleted(val !== null);
+    });
+  }, []);
+
   // Re-check every time this tab gains focus so the banner disappears
   // immediately after the user completes their mission on another tab.
-  useFocusEffect(
-    useCallback(() => {
-      AsyncStorage.getItem(getTodayKey()).then((val) => {
-        setCompleted(val !== null);
-      });
-    }, [])
-  );
+  useFocusEffect(checkCompletion);
+
+  // Re-check whenever the app returns to the foreground. This handles the
+  // midnight-rollover case: if the device clock crosses midnight while the
+  // tab is still visible, the AppState "active" transition (e.g. the user
+  // locks/unlocks their phone) causes a fresh key evaluation for the new day.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        checkCompletion();
+      }
+    });
+    return () => subscription.remove();
+  }, [checkCompletion]);
 
   // Don't render until we know the completion state
   if (completed === null || completed === true) return null;
