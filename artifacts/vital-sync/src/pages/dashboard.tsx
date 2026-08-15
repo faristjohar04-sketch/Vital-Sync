@@ -270,12 +270,16 @@ export function DashboardPage() {
     !todayCompleted &&
     missionCountdown.hours < 8;  // Banner only when risk is real — prevents alarm fatigue all day
 
+  // Use server-side longestStreak as fallback so the comeback card works cross-device
+  // (localStorage-only previousStreak is absent on new devices / cleared storage).
+  const effectivePreviousStreak = Math.max(previousStreak, stats?.longestStreak ?? 0);
+
   const showComebackCard =
     !statsLoading &&
     !missionLoading &&
     stats?.streak === 0 &&
     !todayCompleted &&
-    previousStreak > 0;
+    effectivePreviousStreak > 0;
 
   const handleStreakFreeze = () => {
     activateFreeze.mutate(undefined, {
@@ -438,10 +442,10 @@ export function DashboardPage() {
             </div>
             <div>
               <div className="text-sm font-black uppercase tracking-wider text-orange-400">
-                {previousStreak}-Day Streak Ended
+                {effectivePreviousStreak}-Day Streak Ended
               </div>
               <div className="text-xs text-muted-foreground mt-0.5">
-                You built {previousStreak} consecutive days. Personal best:{" "}
+                You built {effectivePreviousStreak} consecutive days. Personal best:{" "}
                 <span className="text-orange-400 font-bold">
                   {Math.max(previousStreak, stats?.longestStreak ?? 0)} days
                 </span>{" "}
@@ -765,7 +769,7 @@ export function DashboardPage() {
                     <div className="flex items-center gap-2">
                       <Flame className="w-4 h-4 text-orange-400" />
                       <span className="text-sm font-black text-white uppercase tracking-wide">
-                        Day {stats?.streak ?? 0} Streak Secured
+                        Day {Math.max(1, stats?.streak ?? 0)} Streak Secured
                       </span>
                     </div>
                     <span className="text-[10px] font-black text-primary uppercase tracking-widest">Locked ✓</span>
