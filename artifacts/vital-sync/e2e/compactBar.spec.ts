@@ -72,6 +72,91 @@ async function assertWithinViewport(
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
+// ── Expanded-panel helpers ────────────────────────────────────────────────────
+
+/**
+ * Navigate to /video with the branding panel force-expanded via localStorage,
+ * then reload so the preference is active on mount.
+ */
+async function gotoVideoPageExpanded(page: Page) {
+  await page.goto('/video', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    localStorage.setItem('vsExportPanelCollapsed', 'false');
+    localStorage.removeItem('vsBrandWord1');
+    localStorage.removeItem('vsBrandWord2');
+    localStorage.removeItem('vsBrandTagline');
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// Expanded-panel geometry tests — 320×480 with panelCollapsed=false
+//
+// The collapsed-state tests already cover the auto-collapse path.  These tests
+// cover the explicit expand path: the user taps the chevron on a 320×480
+// viewport, revealing branding inputs and the format selector, and the Export
+// button must remain fully within the viewport.
+// ═════════════════════════════════════════════════════════════════════════════
+test.describe('320×480 — expanded panel (panelCollapsed=false)', () => {
+  test.use({ viewport: { width: 320, height: 480 } });
+
+  test('Export button bounding box is fully within the 320×480 viewport when panel is expanded', async ({ page }) => {
+    await gotoVideoPageExpanded(page);
+
+    const exportBtn = page.getByRole('button', { name: /export pulse animation/i });
+    await expect(exportBtn).toBeVisible();
+    await assertWithinViewport(exportBtn, 320, 480, 'Export button (expanded panel, 320×480)');
+  });
+
+  test('Export button is interactable (not covered) when panel is expanded at 320×480', async ({ page }) => {
+    await gotoVideoPageExpanded(page);
+
+    const exportBtn = page.getByRole('button', { name: /export pulse animation/i });
+    await expect(exportBtn).toBeEnabled();
+    // hit-test: fails if something overlaps the button
+    await exportBtn.click({ trial: true });
+  });
+
+  test('branding inputs are visible and within viewport when panel is expanded at 320×480', async ({ page }) => {
+    await gotoVideoPageExpanded(page);
+
+    const brandingLabel = page.getByText(/app branding/i);
+    await expect(brandingLabel).toBeVisible();
+    await assertWithinViewport(brandingLabel, 320, 480, 'App Branding label');
+  });
+
+  test('collapse chevron stays within viewport when panel is expanded at 320×480', async ({ page }) => {
+    await gotoVideoPageExpanded(page);
+
+    const chevron = page.getByRole('button', { name: /collapse export options/i });
+    await expect(chevron).toBeVisible();
+    await assertWithinViewport(chevron, 320, 480, 'Collapse chevron');
+  });
+
+  test('Export button and collapse chevron remain on the same row when panel is expanded', async ({ page }) => {
+    await gotoVideoPageExpanded(page);
+
+    const exportBtn = page.getByRole('button', { name: /export pulse animation/i });
+    const chevron   = page.getByRole('button', { name: /collapse export options/i });
+
+    const [btnBox, chevBox] = await Promise.all([
+      exportBtn.boundingBox(),
+      chevron.boundingBox(),
+    ]);
+
+    expect(btnBox,  'Export button must have a bounding box').not.toBeNull();
+    expect(chevBox, 'Chevron must have a bounding box').not.toBeNull();
+    if (!btnBox || !chevBox) throw new Error('unreachable');
+
+    const btnCentreY  = btnBox.y  + btnBox.height  / 2;
+    const chevCentreY = chevBox.y + chevBox.height / 2;
+    expect(
+      Math.abs(btnCentreY - chevCentreY),
+      'Export button and collapse chevron should be on the same horizontal row',
+    ).toBeLessThanOrEqual(8);
+  });
+});
+
 for (const vp of VIEWPORTS) {
   test.describe(`${vp.label} viewport`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });

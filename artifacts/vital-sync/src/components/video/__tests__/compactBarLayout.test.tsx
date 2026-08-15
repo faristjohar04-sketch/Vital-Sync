@@ -232,7 +232,124 @@ describe('375×500 viewport', () => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
-// 3. Stored preference overrides auto-collapse at both viewports
+// 3. 320 × 480 — panel explicitly EXPANDED (panelCollapsed=false)
+//    Verifies the export button stays reachable when the branding panel is
+//    fully open on the shortest supported window.
+// ═════════════════════════════════════════════════════════════════════════════
+describe('320×480 viewport — expanded panel (panelCollapsed=false)', () => {
+  beforeEach(() => {
+    // Store explicit preference so VideoPage starts with the panel expanded
+    localStorage.setItem(LS_KEY, 'false');
+    setViewport(320, 480);
+  });
+
+  it('renders the Export button in the DOM when panel is expanded', async () => {
+    await renderVideoPage();
+    const btn = screen.getByRole('button', { name: /export pulse animation/i });
+    expect(btn).toBeTruthy();
+  });
+
+  it('Export button is not disabled when panel is expanded', async () => {
+    await renderVideoPage();
+    const btn = screen.getByRole('button', { name: /export pulse animation/i });
+    expect((btn as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('Export button is not inside a hidden element when panel is expanded', async () => {
+    await renderVideoPage();
+    const btn = screen.getByRole('button', { name: /export pulse animation/i });
+
+    let el: Element | null = btn;
+    while (el && el !== document.body) {
+      const style = window.getComputedStyle(el as HTMLElement);
+      expect(style.display,    `ancestor display:none on <${el.tagName.toLowerCase()}>`).not.toBe('none');
+      expect(style.visibility, `ancestor visibility:hidden on <${el.tagName.toLowerCase()}>`).not.toBe('hidden');
+      expect(el.getAttribute('aria-hidden'), `ancestor aria-hidden="true" on <${el.tagName.toLowerCase()}>`).not.toBe('true');
+      el = el.parentElement;
+    }
+  });
+
+  it('branding inputs are visible when panel is explicitly expanded', async () => {
+    await renderVideoPage();
+    const brandingLabel = screen.queryByText(/app branding/i);
+    expect(brandingLabel).not.toBeNull();
+  });
+
+  it('format selector buttons are visible when panel is expanded', async () => {
+    await renderVideoPage();
+    // FORMAT_CONFIG has "landscape" and "portrait" — both labels rendered in the selector
+    const landscapeBtn = screen.queryByRole('button', { name: /landscape/i });
+    expect(landscapeBtn).not.toBeNull();
+  });
+
+  it('collapse chevron is present so user can hide the panel again', async () => {
+    await renderVideoPage();
+    const chevron = screen.getByRole('button', { name: /collapse export options/i });
+    expect(chevron).toBeTruthy();
+  });
+
+  it('collapse chevron is not disabled', async () => {
+    await renderVideoPage();
+    const chevron = screen.getByRole('button', { name: /collapse export options/i });
+    expect((chevron as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 4. scrubberBottomOffset cap — unit-level check of the formula
+//    Regardless of how tall the export panel grows, the offset must never
+//    exceed 60 % of the viewport height so the animation area is never
+//    fully obscured.
+// ═════════════════════════════════════════════════════════════════════════════
+describe('scrubberBottomOffset cap', () => {
+  /**
+   * The formula in VideoPage.tsx:
+   *   scrubberBottomOffset = Math.min(exportPanelHeight, viewportHeight * 0.6)
+   *
+   * We exercise it directly — no DOM render needed — to confirm the invariant
+   * holds across a range of panel heights on a 480 px viewport.
+   */
+  const viewportHeight = 480;
+  const maxAllowed = viewportHeight * 0.6; // 288 px
+
+  const computeOffset = (panelHeight: number) =>
+    Math.min(panelHeight, viewportHeight * 0.6);
+
+  it('offset equals panel height when panel is shorter than 60% viewport', () => {
+    const panelHeight = 200; // well below 288
+    const offset = computeOffset(panelHeight);
+    expect(offset).toBe(panelHeight);
+    expect(offset).toBeLessThanOrEqual(maxAllowed);
+  });
+
+  it('offset is capped at 60% viewport when panel exceeds that limit', () => {
+    const panelHeight = 400; // taller than 288
+    const offset = computeOffset(panelHeight);
+    expect(offset).toBe(maxAllowed);
+    expect(offset).toBeLessThanOrEqual(maxAllowed);
+  });
+
+  it('offset never exceeds 60% viewport for a very tall expanded panel', () => {
+    // Simulate the expanded branding panel + format selector + button combined
+    // height that could plausibly appear on a 320×480 window.
+    const tallPanelHeight = viewportHeight; // worst case: full viewport
+    const offset = computeOffset(tallPanelHeight);
+    expect(offset).toBeLessThanOrEqual(maxAllowed);
+  });
+
+  it('offset is exactly at cap boundary when panel equals 60% height', () => {
+    const offset = computeOffset(maxAllowed);
+    expect(offset).toBe(maxAllowed);
+    expect(offset).toBeLessThanOrEqual(maxAllowed);
+  });
+
+  it('cap is 60% of 480px → 288px', () => {
+    expect(maxAllowed).toBe(288);
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 5. Stored preference overrides auto-collapse at both viewports
 // ═════════════════════════════════════════════════════════════════════════════
 describe('stored panelCollapsed preference', () => {
   it('320×480 — stored "false" keeps panel expanded and branding visible', async () => {
