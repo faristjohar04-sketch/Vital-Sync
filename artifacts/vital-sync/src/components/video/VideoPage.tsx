@@ -479,9 +479,10 @@ export default function VideoPage() {
           </div>
         )}
 
-        {/* Error detail */}
+        {/* Error detail — line-clamp-2 bounds height so the panel never grows
+            tall enough to push the Export button above the bottom anchor. */}
         {exportState === 'error' && errorMsg && (
-          <p className="text-xs text-red-400/70 max-w-xs text-center">{errorMsg}</p>
+          <p className="text-xs text-red-400/70 max-w-xs text-center line-clamp-2">{errorMsg}</p>
         )}
 
         {/* Filename preview — always shown during export so the user can see

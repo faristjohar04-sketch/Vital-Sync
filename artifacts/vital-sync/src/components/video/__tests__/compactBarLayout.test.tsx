@@ -15,8 +15,8 @@
  *  - rAF/cAF       → fast no-op shims to prevent infinite animation loops
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, vi } from 'vitest';
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import React from 'react';
 
 // ── Mocks (hoisted before imports by vitest) ──────────────────────────────────
@@ -49,7 +49,7 @@ vi.mock('../VideoTemplate', () => ({
 
 vi.mock('@/lib/video/canvasExporter', () => ({
   pickMimeType:      () => 'video/webm',
-  exportPulseVideo:  () => Promise.resolve({ blob: new Blob(), container: 'webm', filename: 'test.webm' }),
+  exportPulseVideo:  vi.fn(() => Promise.resolve({ blob: new Blob(), container: 'webm', filename: 'test.webm' })),
   loadImage:         () => Promise.resolve({ naturalWidth: 100, naturalHeight: 100 } as HTMLImageElement),
   renderFrame:       () => {},
   RENDERER_DEFAULTS: { titleWords: ['Vital', 'Sync'] as [string, string], tagline: 'STAY IN SYNC.' },
@@ -59,6 +59,10 @@ vi.mock('@/lib/video', () => ({
   useVideoPlayer: () => ({ currentTime: 0, isPlaying: false }),
   useSceneTimer:  () => ({ elapsed: 0 }),
 }));
+
+// Import the mocked canvasExporter so we can override exportPulseVideo per test.
+// vitest's mock hoisting ensures this resolves to the stubbed module.
+import { exportPulseVideo } from '@/lib/video/canvasExporter';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -380,3 +384,7 @@ describe('stored panelCollapsed preference', () => {
     expect(btn).toBeTruthy();
   });
 });
+
+// exportState='exporting' and 'error' layout regression tests are in
+// exportStateNarrowViewport.test.tsx — DOM render tests with real component
+// state transitions at 320×480 and 375×500.

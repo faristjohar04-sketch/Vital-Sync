@@ -12,6 +12,10 @@ export default defineConfig({
         resources: 'usable',
       },
     },
+    // Run one worker at a time so multiple jsdom workers don't compete for RAM.
+    // Forked workers inherit the parent's NODE_OPTIONS heap limit automatically.
+    maxWorkers: 1,
+    minWorkers: 1,
   },
   resolve: {
     alias: {
