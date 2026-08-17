@@ -31,6 +31,8 @@ export * from './mealInput';
 export * from './mission';
 export * from './missionResult';
 export * from './mySquad';
+export * from './onboarding';
+export * from './onboardingUpdate';
 export * from './profile';
 export * from './profileUpdate';
 export * from './recoveryInput';

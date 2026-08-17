@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { missionsTable, profileTable } from "@workspace/db";
+import { missionsTable, profileTable, onboardingTable } from "@workspace/db";
 import { eq, desc, and } from "drizzle-orm";
 import { getOrCreateProfile, getLevelInfo, getIdentityInfo, calcDisciplineScore } from "./profile";
+import { getOrCreateOnboarding } from "./onboarding";
 import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const router = Router();
@@ -45,7 +46,79 @@ const MISSION_TEMPLATES = [
   { title: "Read for 20 Minutes",     category: "discipline", xpReward: 50,  description: "Read a physical book or long-form article for at least 20 minutes.", briefing: "Operative, intelligence is continuous. 20 minutes of deep reading today. No scrolling counts. Pages or long-form only." },
 ];
 
-async function ensureTodayMission(userId: string) {
+// ── Personalization helpers ───────────────────────────────────────────────────
+
+type OnboardingRow = Awaited<ReturnType<typeof getOrCreateOnboarding>>;
+
+/**
+ * Returns per-category weights based on the user's onboarding profile.
+ * Unboarded users get uniform weights (all 1) so selection is pure random.
+ */
+function getCategoryWeights(onb: OnboardingRow): Record<string, number> {
+  const w: Record<string, number> = {
+    movement: 1, strength: 1, nutrition: 1,
+    fitness: 1, recovery: 1, discipline: 1,
+  };
+
+  // Primary goal drives the largest weight shift
+  switch (onb.primaryGoal) {
+    case "lose_weight":
+      w.movement += 2; w.nutrition += 2; w.fitness += 2; break;
+    case "build_muscle":
+      w.strength += 3; w.nutrition += 2; w.fitness += 1; break;
+    case "improve_endurance":
+      w.fitness += 3; w.movement += 2; break;
+    case "improve_flexibility":
+      w.recovery += 3; w.movement += 2; break;
+    case "athletic_performance":
+      w.fitness += 2; w.strength += 2; w.nutrition += 2; break;
+    // general_fitness: no adjustment
+  }
+
+  // Training style refines within the goal direction
+  switch (onb.trainingStyle) {
+    case "weights":      w.strength  += 2; break;
+    case "bodyweight":   w.strength  += 1; w.movement += 1; break;
+    case "cardio":       w.fitness   += 2; w.movement += 1; break;
+    case "yoga_mobility": w.recovery += 2; break;
+    // mixed: no adjustment
+  }
+
+  // No equipment → pull-up missions are less appropriate; reduce strength slightly
+  if (onb.equipment === "none") {
+    w.strength = Math.max(0.5, w.strength - 1);
+  }
+
+  // Nutrition goal
+  if (onb.nutritionGoal === "lose_fat" || onb.nutritionGoal === "build_muscle") {
+    w.nutrition += 1;
+  }
+
+  // Recovery priority
+  if (onb.recoveryPriority === "sleep" || onb.recoveryPriority === "stress") {
+    w.recovery += 1;
+  }
+
+  return w;
+}
+
+/** Weighted random draw from the available mission pool. */
+function pickWeighted(
+  pool: typeof MISSION_TEMPLATES,
+  weights: Record<string, number>,
+): (typeof MISSION_TEMPLATES)[number] {
+  const total = pool.reduce((s, t) => s + (weights[t.category] ?? 1), 0);
+  let r = Math.random() * total;
+  for (const t of pool) {
+    r -= weights[t.category] ?? 1;
+    if (r <= 0) return t;
+  }
+  return pool[pool.length - 1];
+}
+
+// ── Mission management ────────────────────────────────────────────────────────
+
+export async function ensureTodayMission(userId: string) {
   const today = new Date().toISOString().split("T")[0];
   const [existing] = await db
     .select()
@@ -65,7 +138,12 @@ async function ensureTodayMission(userId: string) {
   const usedTitles = new Set(recentMissions.map(m => m.title));
   const available = MISSION_TEMPLATES.filter(t => !usedTitles.has(t.title));
   const pool = available.length > 0 ? available : MISSION_TEMPLATES;
-  const template = pool[Math.floor(Math.random() * pool.length)];
+
+  // Personalise selection for users who completed onboarding
+  const onb = await getOrCreateOnboarding(userId);
+  const template = onb.completed
+    ? pickWeighted(pool, getCategoryWeights(onb))
+    : pool[Math.floor(Math.random() * pool.length)];
 
   const [created] = await db
     .insert(missionsTable)
@@ -96,7 +174,6 @@ router.post("/missions/:missionId/complete", async (req, res) => {
   const { userId } = req as AuthedRequest;
   const missionId = parseInt(req.params.missionId);
 
-  // Verify the mission belongs to this user
   const [mission] = await db
     .select()
     .from(missionsTable)

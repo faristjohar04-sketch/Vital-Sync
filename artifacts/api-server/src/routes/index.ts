@@ -20,6 +20,7 @@ import streakFreezeRouter from "./streak-freeze";
 import evidenceRouter from "./evidence";
 import stripeRouter from "./stripe";
 import pushRouter from "./push";
+import onboardingRouter from "./onboarding";
 
 const router: IRouter = Router();
 
@@ -50,5 +51,6 @@ router.use(streakFreezeRouter);
 router.use(evidenceRouter);
 router.use(stripeRouter);
 router.use(pushRouter);
+router.use(onboardingRouter);
 
 export default router;

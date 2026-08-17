@@ -4,6 +4,7 @@ import { db } from "@workspace/db";
 import { missionsTable } from "@workspace/db";
 import { desc, eq, and } from "drizzle-orm";
 import { getOrCreateProfile, getLevelInfo, getIdentityInfo, calcDisciplineScore } from "./profile";
+import { getOrCreateOnboarding } from "./onboarding";
 import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const IDENTITY_XP_MIN: Record<string, number> = {
@@ -41,7 +42,10 @@ router.post("/coach/message", async (req, res) => {
     return;
   }
 
-  const profile = await getOrCreateProfile(userId);
+  const [profile, onb] = await Promise.all([
+    getOrCreateProfile(userId),
+    getOrCreateOnboarding(userId),
+  ]);
   const levelInfo = getLevelInfo(profile.xp);
   const disciplineScore = calcDisciplineScore(profile);
 
@@ -61,6 +65,42 @@ router.post("/coach/message", async (req, res) => {
     ? Math.max(0, (IDENTITY_XP_MIN[identityInfo.nextIdentityName] ?? 0) - profile.xp)
     : 0;
 
+  // Build onboarding profile block (only when the operative has completed setup)
+  const goalLabels: Record<string, string> = {
+    lose_weight: "Lose Weight", build_muscle: "Build Muscle",
+    improve_endurance: "Improve Endurance", improve_flexibility: "Improve Flexibility",
+    general_fitness: "General Fitness", athletic_performance: "Athletic Performance",
+  };
+  const styleLabels: Record<string, string> = {
+    weights: "Weights/Gym", bodyweight: "Bodyweight", cardio: "Cardio",
+    mixed: "Mixed", yoga_mobility: "Yoga/Mobility",
+  };
+  const equipLabels: Record<string, string> = {
+    none: "No equipment", minimal: "Minimal (bands/dumbbells)",
+    home_gym: "Home gym", full_gym: "Full gym",
+  };
+  const freqLabels: Record<string, string> = {
+    "1_2x": "1–2x/week", "3_4x": "3–4x/week", "5_6x": "5–6x/week", daily: "Daily",
+  };
+  const activityLabels: Record<string, string> = {
+    sedentary: "Sedentary", lightly_active: "Lightly active",
+    moderately_active: "Moderately active", very_active: "Very active",
+  };
+  const recoveryLabels: Record<string, string> = {
+    sleep: "Better sleep", stress: "Stress management",
+    active_recovery: "Active recovery", flexibility: "Flexibility/mobility",
+  };
+
+  const onbBlock = onb.completed ? `
+OPERATIVE FITNESS PROFILE:
+- Primary goal: ${goalLabels[onb.primaryGoal ?? ""] ?? onb.primaryGoal ?? "Not set"}
+- Experience: ${onb.experienceLevel ?? "Not set"}
+- Trains: ${freqLabels[onb.trainingFrequency ?? ""] ?? "Not set"} | Style: ${styleLabels[onb.trainingStyle ?? ""] ?? "Not set"} | Equipment: ${equipLabels[onb.equipment ?? ""] ?? "Not set"}
+- Nutrition focus: ${goalLabels[onb.nutritionGoal ?? ""] ?? onb.nutritionGoal ?? "Not set"}
+- Activity level: ${activityLabels[onb.activityLevel ?? ""] ?? "Not set"}
+- Recovery priority: ${recoveryLabels[onb.recoveryPriority ?? ""] ?? "Not set"}${onb.preferredWorkoutTime ? `\n- Preferred training time: ${onb.preferredWorkoutTime}` : ""}${onb.injuryNotes ? `\n- Injury/limitation notes: ${onb.injuryNotes}` : ""}
+`.trim() : "";
+
   const contextBlock = `
 OPERATIVE DOSSIER:
 - Level: ${levelInfo.level} (${levelInfo.levelName}) | Total XP: ${profile.xp} | XP to next level: ${levelInfo.xpToNextLevel}
@@ -70,7 +110,7 @@ OPERATIVE DOSSIER:
 - Missions completed (last 7 days): ${completedRecently}/7
 - Discipline score: ${disciplineScore}
 - Today's mission: "${todayMission?.title ?? "Not yet assigned"}" — ${todayMission?.completed ? "COMPLETED ✓" : "INCOMPLETE"}
-`.trim();
+${onbBlock ? `\n${onbBlock}` : ""}`.trim();
 
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     { role: "system", content: `${SYSTEM_PROMPT}\n\n${contextBlock}` },

@@ -21,8 +21,39 @@ tags:
   - name: wellness
   - name: recovery
   - name: squads
+  - name: onboarding
 
 paths:
+  /onboarding:
+    get:
+      operationId: getOnboarding
+      tags: [onboarding]
+      summary: Get or create the authenticated user's onboarding record
+      responses:
+        "200":
+          description: Onboarding record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Onboarding"
+    patch:
+      operationId: updateOnboarding
+      tags: [onboarding]
+      summary: Update onboarding fields; set completed=true to finish setup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnboardingUpdate"
+      responses:
+        "200":
+          description: Updated onboarding record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Onboarding"
+
   /healthz:
     get:
       operationId: healthCheck
@@ -1230,6 +1261,93 @@ components:
           type: integer
         challengeDaysCompleted:
           type: integer
+
+    Onboarding:
+      type: object
+      required: [id, userId, completed, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        primaryGoal:
+          type: string
+          nullable: true
+        experienceLevel:
+          type: string
+          nullable: true
+        trainingFrequency:
+          type: string
+          nullable: true
+        trainingStyle:
+          type: string
+          nullable: true
+        equipment:
+          type: string
+          nullable: true
+        nutritionGoal:
+          type: string
+          nullable: true
+        activityLevel:
+          type: string
+          nullable: true
+        recoveryPriority:
+          type: string
+          nullable: true
+        preferredWorkoutTime:
+          type: string
+          nullable: true
+        injuryNotes:
+          type: string
+          nullable: true
+        completed:
+          type: boolean
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    OnboardingUpdate:
+      type: object
+      properties:
+        primaryGoal:
+          type: string
+          nullable: true
+        experienceLevel:
+          type: string
+          nullable: true
+        trainingFrequency:
+          type: string
+          nullable: true
+        trainingStyle:
+          type: string
+          nullable: true
+        equipment:
+          type: string
+          nullable: true
+        nutritionGoal:
+          type: string
+          nullable: true
+        activityLevel:
+          type: string
+          nullable: true
+        recoveryPriority:
+          type: string
+          nullable: true
+        preferredWorkoutTime:
+          type: string
+          nullable: true
+        injuryNotes:
+          type: string
+          nullable: true
+        completed:
+          type: boolean
 
     EvidenceResponse:
       type: object

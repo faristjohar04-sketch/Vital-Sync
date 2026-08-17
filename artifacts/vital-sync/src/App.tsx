@@ -7,6 +7,7 @@ import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import { Switch, Route, useLocation, Router as WouterRouter, Redirect, Link } from "wouter";
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { useGetOnboarding, getGetOnboardingQueryKey } from "@workspace/api-client-react";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -29,6 +30,7 @@ import { EvidencePage } from "@/pages/evidence";
 import { CheckoutSuccessPage } from "@/pages/checkout-success";
 import { DemoPage } from "@/pages/demo";
 import VideoPage from "@/components/video/VideoPage";
+import { OnboardingPage } from "@/pages/onboarding";
 import { ActionRewardProvider } from "@/hooks/use-action-reward";
 import { ActionRewardSheet } from "@/components/action-reward-sheet";
 import { ProStatusProvider } from "@/hooks/use-pro-status";
@@ -194,11 +196,44 @@ function HomeRedirect() {
   );
 }
 
+/** Plain auth guard — used for the /onboarding route itself (no onboarding check). */
 function ProtectedPage({ component: Component }: { component: React.ComponentType }) {
   return (
     <>
       <Show when="signed-in">
         <Layout><Component /></Layout>
+      </Show>
+      <Show when="signed-out"><Redirect to="/login" /></Show>
+    </>
+  );
+}
+
+/** Auth guard + onboarding gate — used for every protected page except /onboarding. */
+function OnboardingGate({ children }: { children: React.ReactNode }) {
+  const { data: onboarding, isLoading } = useGetOnboarding();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-7 h-7 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (onboarding && !onboarding.completed) {
+    return <Redirect to="/onboarding" />;
+  }
+
+  return <>{children}</>;
+}
+
+function GatedPage({ component: Component }: { component: React.ComponentType }) {
+  return (
+    <>
+      <Show when="signed-in">
+        <OnboardingGate>
+          <Layout><Component /></Layout>
+        </OnboardingGate>
       </Show>
       <Show when="signed-out"><Redirect to="/login" /></Show>
     </>
@@ -214,18 +249,19 @@ function Router() {
       <Route path="/video" component={VideoPage} />
       <Route path="/login/*?" component={SignInPage} />
       <Route path="/signup/*?" component={SignUpPage} />
-      <Route path="/dashboard">{() => <ProtectedPage component={DashboardPage} />}</Route>
-      <Route path="/missions">{() => <ProtectedPage component={MissionsPage} />}</Route>
-      <Route path="/challenges/:id">{() => <ProtectedPage component={ChallengeDetailPage} />}</Route>
-      <Route path="/challenges">{() => <ProtectedPage component={ChallengesPage} />}</Route>
-      <Route path="/meals">{() => <ProtectedPage component={MealsPage} />}</Route>
-      <Route path="/workouts">{() => <ProtectedPage component={WorkoutsPage} />}</Route>
-      <Route path="/coach">{() => <ProtectedPage component={CoachPage} />}</Route>
-      <Route path="/profile">{() => <ProtectedPage component={ProfilePage} />}</Route>
-      <Route path="/badges">{() => <ProtectedPage component={BadgesPage} />}</Route>
-      <Route path="/recovery">{() => <ProtectedPage component={RecoveryPage} />}</Route>
-      <Route path="/squad">{() => <ProtectedPage component={SquadPage} />}</Route>
-      <Route path="/evidence">{() => <ProtectedPage component={EvidencePage} />}</Route>
+      <Route path="/onboarding">{() => <ProtectedPage component={OnboardingPage} />}</Route>
+      <Route path="/dashboard">{() => <GatedPage component={DashboardPage} />}</Route>
+      <Route path="/missions">{() => <GatedPage component={MissionsPage} />}</Route>
+      <Route path="/challenges/:id">{() => <GatedPage component={ChallengeDetailPage} />}</Route>
+      <Route path="/challenges">{() => <GatedPage component={ChallengesPage} />}</Route>
+      <Route path="/meals">{() => <GatedPage component={MealsPage} />}</Route>
+      <Route path="/workouts">{() => <GatedPage component={WorkoutsPage} />}</Route>
+      <Route path="/coach">{() => <GatedPage component={CoachPage} />}</Route>
+      <Route path="/profile">{() => <GatedPage component={ProfilePage} />}</Route>
+      <Route path="/badges">{() => <GatedPage component={BadgesPage} />}</Route>
+      <Route path="/recovery">{() => <GatedPage component={RecoveryPage} />}</Route>
+      <Route path="/squad">{() => <GatedPage component={SquadPage} />}</Route>
+      <Route path="/evidence">{() => <GatedPage component={EvidencePage} />}</Route>
       <Route path="/demo">{() => <DemoPage />}</Route>
       <Route path="/checkout/success">{() => <CheckoutSuccessPage />}</Route>
       <Route component={NotFound} />

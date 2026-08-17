@@ -9,6 +9,66 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Get or create the authenticated user's onboarding record
+ */
+export const GetOnboardingResponse = zod.object({
+  "id": zod.number(),
+  "userId": zod.string(),
+  "primaryGoal": zod.string().nullish(),
+  "experienceLevel": zod.string().nullish(),
+  "trainingFrequency": zod.string().nullish(),
+  "trainingStyle": zod.string().nullish(),
+  "equipment": zod.string().nullish(),
+  "nutritionGoal": zod.string().nullish(),
+  "activityLevel": zod.string().nullish(),
+  "recoveryPriority": zod.string().nullish(),
+  "preferredWorkoutTime": zod.string().nullish(),
+  "injuryNotes": zod.string().nullish(),
+  "completed": zod.boolean(),
+  "completedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update onboarding fields; set completed=true to finish setup
+ */
+export const UpdateOnboardingBody = zod.object({
+  "primaryGoal": zod.string().nullish(),
+  "experienceLevel": zod.string().nullish(),
+  "trainingFrequency": zod.string().nullish(),
+  "trainingStyle": zod.string().nullish(),
+  "equipment": zod.string().nullish(),
+  "nutritionGoal": zod.string().nullish(),
+  "activityLevel": zod.string().nullish(),
+  "recoveryPriority": zod.string().nullish(),
+  "preferredWorkoutTime": zod.string().nullish(),
+  "injuryNotes": zod.string().nullish(),
+  "completed": zod.boolean().optional()
+})
+
+export const UpdateOnboardingResponse = zod.object({
+  "id": zod.number(),
+  "userId": zod.string(),
+  "primaryGoal": zod.string().nullish(),
+  "experienceLevel": zod.string().nullish(),
+  "trainingFrequency": zod.string().nullish(),
+  "trainingStyle": zod.string().nullish(),
+  "equipment": zod.string().nullish(),
+  "nutritionGoal": zod.string().nullish(),
+  "activityLevel": zod.string().nullish(),
+  "recoveryPriority": zod.string().nullish(),
+  "preferredWorkoutTime": zod.string().nullish(),
+  "injuryNotes": zod.string().nullish(),
+  "completed": zod.boolean(),
+  "completedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({

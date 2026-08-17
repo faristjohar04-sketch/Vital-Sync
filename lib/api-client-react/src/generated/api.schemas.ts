@@ -336,6 +336,39 @@ export interface EvidenceLifetime {
   challengeDaysCompleted: number;
 }
 
+export interface Onboarding {
+  id: number;
+  userId: string;
+  primaryGoal?: string | null;
+  experienceLevel?: string | null;
+  trainingFrequency?: string | null;
+  trainingStyle?: string | null;
+  equipment?: string | null;
+  nutritionGoal?: string | null;
+  activityLevel?: string | null;
+  recoveryPriority?: string | null;
+  preferredWorkoutTime?: string | null;
+  injuryNotes?: string | null;
+  completed: boolean;
+  completedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OnboardingUpdate {
+  primaryGoal?: string | null;
+  experienceLevel?: string | null;
+  trainingFrequency?: string | null;
+  trainingStyle?: string | null;
+  equipment?: string | null;
+  nutritionGoal?: string | null;
+  activityLevel?: string | null;
+  recoveryPriority?: string | null;
+  preferredWorkoutTime?: string | null;
+  injuryNotes?: string | null;
+  completed?: boolean;
+}
+
 export interface EvidenceResponse {
   today: EvidenceItem[];
   todayXP: number;

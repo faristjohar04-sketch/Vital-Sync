@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useGetProfile, useGetBadges, useGetAlignment, useGetMissions } from "@workspace/api-client-react";
+import { useGetProfile, useGetBadges, useGetAlignment, useGetMissions, useGetOnboarding } from "@workspace/api-client-react";
 import { useClerk } from "@clerk/react";
 import { ProGate } from "@/components/pro-gate";
 import { useProStatus } from "@/hooks/use-pro-status";
@@ -368,10 +368,75 @@ export function ProfilePage() {
           {/* Pro-locked: Transformation Report */}
           <TransformationReportCard />
 
+          {/* MISSION PROFILE */}
+          <MissionProfileCard />
+
           {/* SESSION — sign out */}
           <SignOutSection />
         </>
       ) : null}
+    </div>
+  );
+}
+
+// ── Mission Profile edit card ─────────────────────────────────────────────────
+
+const GOAL_LABELS: Record<string, string> = {
+  lose_weight: "Lose Weight", build_muscle: "Build Muscle",
+  improve_endurance: "Improve Endurance", improve_flexibility: "Improve Flexibility",
+  general_fitness: "General Fitness", athletic_performance: "Athletic Performance",
+};
+const FREQ_LABELS: Record<string, string> = {
+  "1_2x": "1–2× / week", "3_4x": "3–4× / week", "5_6x": "5–6× / week", daily: "Daily",
+};
+const STYLE_LABELS: Record<string, string> = {
+  weights: "Weights", bodyweight: "Bodyweight", cardio: "Cardio", mixed: "Mixed", yoga_mobility: "Yoga/Mobility",
+};
+const EQUIP_LABELS: Record<string, string> = {
+  none: "No equipment", minimal: "Minimal", home_gym: "Home gym", full_gym: "Full gym",
+};
+
+function MissionProfileCard() {
+  const { data: onb, isLoading } = useGetOnboarding();
+
+  if (isLoading) return null;
+  if (!onb?.completed) return null;
+
+  const rows = [
+    onb.primaryGoal && { label: "Primary goal", value: GOAL_LABELS[onb.primaryGoal] ?? onb.primaryGoal },
+    onb.experienceLevel && { label: "Experience", value: onb.experienceLevel.charAt(0).toUpperCase() + onb.experienceLevel.slice(1) },
+    onb.trainingFrequency && { label: "Training frequency", value: FREQ_LABELS[onb.trainingFrequency] ?? onb.trainingFrequency },
+    onb.trainingStyle && { label: "Style", value: STYLE_LABELS[onb.trainingStyle] ?? onb.trainingStyle },
+    onb.equipment && { label: "Equipment", value: EQUIP_LABELS[onb.equipment] ?? onb.equipment },
+    onb.injuryNotes && { label: "Limitations", value: onb.injuryNotes },
+  ].filter(Boolean) as { label: string; value: string }[];
+
+  return (
+    <div className="bg-card border border-primary/20 rounded-2xl overflow-hidden">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+        <div>
+          <div className="text-[9px] font-black uppercase tracking-[0.3em] text-primary/60">Mission Profile</div>
+          <div className="text-xs font-black uppercase tracking-wide text-white mt-0.5">Your fitness parameters</div>
+        </div>
+        <Link
+          href="/onboarding"
+          className="text-[10px] font-black uppercase tracking-widest text-primary hover:text-primary/80 transition-colors border border-primary/30 px-3 py-1.5 rounded-lg hover:border-primary/60"
+        >
+          Edit →
+        </Link>
+      </div>
+      {rows.length > 0 ? (
+        <div className="divide-y divide-border">
+          {rows.map(r => (
+            <div key={r.label} className="flex items-center justify-between px-5 py-3">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{r.label}</span>
+              <span className="text-xs font-black uppercase tracking-wide text-white">{r.value}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="px-5 py-4 text-xs text-muted-foreground">No profile data — tap Edit to complete setup.</div>
+      )}
     </div>
   );
 }
