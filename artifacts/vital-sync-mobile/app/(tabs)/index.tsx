@@ -22,6 +22,7 @@ import {
   type NotificationPermissionStatus,
 } from "@/hooks/useStreakNotifications";
 import { runNudgeEnable } from "@/lib/nudgeEnable";
+import { createMissionCompleteNudgeScheduler } from "@/lib/missionCompleteNudge";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
@@ -865,6 +866,7 @@ export default function MissionScreen() {
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
         const earned = result.xpEarned ?? 0;
+        const nudgeScheduler = createMissionCompleteNudgeScheduler(setShowNotifNudge);
         setXpEarned(earned);
         setStreakRecovered(result.streakRecovered ?? false);
         setJustCompleted(true);
@@ -883,6 +885,7 @@ export default function MissionScreen() {
           setTimeout(() => {
             Animated.timing(celebFadeAnim, { toValue: 0, duration: 350, useNativeDriver: true }).start(() => {
               setShowCelebration(false);
+              nudgeScheduler.markCompletionAnimationFinished();
             });
           }, 1900);
         });
@@ -900,12 +903,12 @@ export default function MissionScreen() {
             nudgeShownRef.current = true;
             AsyncStorage.setItem(NOTIF_NUDGE_SHOWN_KEY, "1");
             setNudgeVariant("undetermined");
-            setTimeout(() => setShowNotifNudge(true), 1200);
+            nudgeScheduler.requestNudge();
           } else if (status === "denied" && !deniedNudgeShownRef.current) {
             deniedNudgeShownRef.current = true;
             AsyncStorage.setItem(NOTIF_NUDGE_DENIED_SHOWN_KEY, "1");
             setNudgeVariant("denied");
-            setTimeout(() => setShowNotifNudge(true), 1200);
+            nudgeScheduler.requestNudge();
           }
         });
 

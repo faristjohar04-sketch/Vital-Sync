@@ -14,9 +14,9 @@
  * would require patching a large surface of the react-native mock that
  * jest-expo ships.
  *
- * Instead, these tests exercise the *exact code paths* from the component
- * directly — the same statements, the same branching conditions — without
- * going through React rendering.  This is both faster and more robust.
+ * The persistence branches are simulated directly, while the timing behavior
+ * imports the production scheduler used by the component. This keeps native
+ * mocks small while protecting the user-visible animation sequencing.
  *
  * Code paths under test (from `app/(tabs)/index.tsx`):
  *
@@ -38,11 +38,11 @@
  *     if (status === 'undetermined' && !nudgeShownRef.current) {
  *       nudgeShownRef.current = true;
  *       AsyncStorage.setItem(NOTIF_NUDGE_SHOWN_KEY, '1');
- *       setTimeout(() => setShowNotifNudge(true), 1200);       // ← tested
+ *       nudgeScheduler.requestNudge();
  *     } else if (status === 'denied' && !deniedNudgeShownRef.current) {
  *       deniedNudgeShownRef.current = true;
  *       AsyncStorage.setItem(NOTIF_NUDGE_DENIED_SHOWN_KEY, '1');
- *       setTimeout(() => setShowNotifNudge(true), 1200);       // ← tested
+ *       nudgeScheduler.requestNudge();
  *     }
  *   });
  */
@@ -75,6 +75,10 @@ import {
   scheduleMorningBriefing,
 } from '@/hooks/useStreakNotifications';
 import { runNudgeEnable, REMINDER_BANNER_DISMISSED_KEY as LIB_BANNER_KEY } from '@/lib/nudgeEnable';
+import {
+  createMissionCompleteNudgeScheduler,
+  type MissionCompleteNudgeScheduler,
+} from '@/lib/missionCompleteNudge';
 
 // ─── Constants (mirrors the component) ────────────────────────────────────────
 
@@ -108,15 +112,20 @@ async function simulateMount(refs: NudgeRefs) {
  * Simulates the `handleComplete → onSuccess → notification check` block.
  * Returns the variant that fired ("undetermined" | "denied" | null).
  */
-async function simulateHandleComplete(refs: NudgeRefs): Promise<'undetermined' | 'denied' | null> {
+async function simulateHandleComplete(
+  refs: NudgeRefs,
+  nudgeScheduler?: MissionCompleteNudgeScheduler,
+): Promise<'undetermined' | 'denied' | null> {
   const status = await getNotificationPermissionStatus();
   if (status === 'undetermined' && !refs.nudgeShownRef.current) {
     refs.nudgeShownRef.current = true;
     await AsyncStorage.setItem(NOTIF_NUDGE_SHOWN_KEY, '1');
+    nudgeScheduler?.requestNudge();
     return 'undetermined';
   } else if (status === 'denied' && !refs.deniedNudgeShownRef.current) {
     refs.deniedNudgeShownRef.current = true;
     await AsyncStorage.setItem(NOTIF_NUDGE_DENIED_SHOWN_KEY, '1');
+    nudgeScheduler?.requestNudge();
     return 'denied';
   }
   return null;
@@ -277,6 +286,61 @@ describe('Denied nudge — shows once then never again', () => {
     expect(v2).toBeNull();
   });
 
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Mission-complete animation timing
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('Notification nudge — waits for the mission-complete animation', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('does not show the undetermined nudge before 1,200 ms, then shows it at 1,200 ms', async () => {
+    const refs = makeRefs();
+    const setShowNotifNudge = jest.fn();
+    const nudgeScheduler = createMissionCompleteNudgeScheduler(setShowNotifNudge);
+
+    await simulateMount(refs);
+    await simulateHandleComplete(refs, nudgeScheduler);
+
+    jest.advanceTimersByTime(1_200);
+    expect(setShowNotifNudge).not.toHaveBeenCalled();
+
+    nudgeScheduler.markCompletionAnimationFinished();
+
+    jest.advanceTimersByTime(1_199);
+    expect(setShowNotifNudge).not.toHaveBeenCalled();
+
+    jest.advanceTimersByTime(1);
+    expect(setShowNotifNudge).toHaveBeenCalledWith(true);
+  });
+
+  it('does not show the denied nudge before 1,200 ms, then shows it at 1,200 ms', async () => {
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('denied');
+    const refs = makeRefs();
+    const setShowNotifNudge = jest.fn();
+    const nudgeScheduler = createMissionCompleteNudgeScheduler(setShowNotifNudge);
+
+    await simulateMount(refs);
+    await simulateHandleComplete(refs, nudgeScheduler);
+
+    jest.advanceTimersByTime(1_200);
+    expect(setShowNotifNudge).not.toHaveBeenCalled();
+
+    nudgeScheduler.markCompletionAnimationFinished();
+
+    jest.advanceTimersByTime(1_199);
+    expect(setShowNotifNudge).not.toHaveBeenCalled();
+
+    jest.advanceTimersByTime(1);
+    expect(setShowNotifNudge).toHaveBeenCalledWith(true);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
