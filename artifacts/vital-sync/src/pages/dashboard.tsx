@@ -243,6 +243,7 @@ export function DashboardPage() {
   const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
   const [isAnimatingXP, setIsAnimatingXP] = useState(false);
   const [lastXpEarned, setLastXpEarned] = useState(0);
+  const [streakRecovered, setStreakRecovered] = useState(false);
 
   const todayCompleted = stats?.todayCompleted ?? mission?.completed ?? false;
 
@@ -305,6 +306,7 @@ export function DashboardPage() {
     if (!mission || mission.completed) return;
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
+        setStreakRecovered(result.streakRecovered ?? false);
         // Capture alignment "before" values first, then fire the reward sheet
         captureAndShow({
           action: "Mission Accomplished",
@@ -769,10 +771,12 @@ export function DashboardPage() {
                     <div className="flex items-center gap-2">
                       <Flame className="w-4 h-4 text-orange-400" />
                       <span className="text-sm font-black text-white uppercase tracking-wide">
-                        Day {Math.max(1, stats?.streak ?? 0)} Streak Secured
+                        Day {Math.max(1, stats?.streak ?? 0)} Streak {streakRecovered ? "Recovered" : "Secured"}
                       </span>
                     </div>
-                    <span className="text-[10px] font-black text-primary uppercase tracking-widest">Locked ✓</span>
+                    <span className="text-[10px] font-black text-primary uppercase tracking-widest">
+                      {streakRecovered ? "Shield used ✓" : "Locked ✓"}
+                    </span>
                   </div>
                   {/* PERSONAL BEST BADGE */}
                   {(stats?.longestStreak ?? 0) > 0 && (stats?.streak ?? 0) >= (stats?.longestStreak ?? 0) && (

@@ -660,6 +660,7 @@ export default function MissionScreen() {
   const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebStreakCount, setCelebStreakCount] = useState(0);
+  const [streakRecovered, setStreakRecovered] = useState(false);
 
   const levelUpFadeAnim = useRef(new Animated.Value(0)).current;
   const levelUpScaleAnim = useRef(new Animated.Value(0.9)).current;
@@ -865,6 +866,7 @@ export default function MissionScreen() {
       onSuccess: (result) => {
         const earned = result.xpEarned ?? 0;
         setXpEarned(earned);
+        setStreakRecovered(result.streakRecovered ?? false);
         setJustCompleted(true);
         setIsPending(false);
         AsyncStorage.setItem(getTodayKey(), JSON.stringify({ missionId: mission.id, xp: earned }));
@@ -1037,7 +1039,7 @@ export default function MissionScreen() {
             <Text style={styles.celebTitle}>MISSION COMPLETE</Text>
             {celebStreakCount > 0 && (
               <Text style={styles.celebStreak}>
-                DAY {celebStreakCount} CHAIN SECURED
+                DAY {celebStreakCount} CHAIN {streakRecovered ? "RECOVERED" : "SECURED"}
               </Text>
             )}
           </Animated.View>

@@ -11,3 +11,5 @@
 - [Streak stakes on mission card](streak-stakes-mission-card.md) — stakesRow added to hero mission card between XP chip and BEGIN MISSION button; shows streak count + urgency countdown when isStreakAtRisk; heroXpRow marginBottom reduced 20→10 to make room
 - [Persistent stats header on web](persistent-stats-header.md) — layout.tsx full-width fixed header; PersistentStatsBar shows streak chip + level chip with live XP progress bar (xpProgress%, xpToNextLevel from useGetStats) on every page; auth excluded; main pt-14
 - [Onboarding System](onboarding-system.md) — Stage 2: onboarding table, gate, mission personalization by goal/style/equipment, coach OPERATIVE PROFILE block; mutation call: `{ data: { ...fields, completed: true } }`
+- [Real Squad truth policy](real-squad-truth.md) — production Squad data must come from real memberships and verified activity; empty groups stay empty.
+- [Streak recovery policy](streak-recovery-policy.md) — one missed day can consume the existing Shield once per seven days; longer lapses reset.

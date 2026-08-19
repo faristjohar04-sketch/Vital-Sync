@@ -187,7 +187,7 @@ router.post("/missions/:missionId/complete", async (req, res) => {
   if (mission.completed) {
     const levelInfo = getLevelInfo(profile.xp);
     const identityInfo = getIdentityInfo(levelInfo.level);
-    res.json({ mission, xpEarned: 0, newXp: profile.xp, newLevel: levelInfo.level, leveledUp: false, newDisciplineScore: calcDisciplineScore(profile), promoted: false, newIdentity: null });
+    res.json({ mission, xpEarned: 0, newXp: profile.xp, newLevel: levelInfo.level, leveledUp: false, newDisciplineScore: calcDisciplineScore(profile), promoted: false, newIdentity: null, streakRecovered: false });
     return;
   }
 
@@ -199,8 +199,28 @@ router.post("/missions/:missionId/complete", async (req, res) => {
 
   const today = new Date().toISOString().split("T")[0];
   const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+  const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().split("T")[0];
   const lastDate = profile.lastMissionDate;
-  const newStreak = lastDate === yesterday ? profile.streak + 1 : lastDate === today ? profile.streak : 1;
+  const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString().split("T")[0];
+  const shieldOnCooldown = Boolean(
+    profile.streakFreezeUsedAt && profile.streakFreezeUsedAt > sevenDaysAgo,
+  );
+
+  // A single missed day is the highest-risk dropout moment. Recover it once per
+  // seven days by consuming the same Streak Shield allowance used for manual
+  // protection. Longer lapses still restart at day one.
+  const streakRecovered = Boolean(
+    profile.streak > 0
+    && lastDate === twoDaysAgo
+    && !shieldOnCooldown,
+  );
+  const newStreak = lastDate === yesterday
+    ? profile.streak + 1
+    : lastDate === today
+      ? profile.streak
+      : streakRecovered
+        ? profile.streak + 1
+        : 1;
   const newLongestStreak = Math.max(profile.longestStreak, newStreak);
   const newBestStreak = Math.max(profile.bestStreak, newStreak);
   const newCompletedMissions = profile.completedMissions + 1;
@@ -215,6 +235,7 @@ router.post("/missions/:missionId/complete", async (req, res) => {
       bestStreak: newBestStreak,
       longestStreak: newLongestStreak,
       lastMissionDate: today,
+      ...(streakRecovered ? { streakFreezeUsedAt: yesterday } : {}),
     })
     .where(eq(profileTable.id, profile.id))
     .returning();
@@ -233,6 +254,7 @@ router.post("/missions/:missionId/complete", async (req, res) => {
     newDisciplineScore,
     promoted,
     newIdentity: promoted ? newIdentityInfo.identityName : null,
+    streakRecovered,
   });
 });
 

@@ -82,7 +82,7 @@ export default function SquadScreen() {
           <View style={s.briefCard}>
             <Text style={s.briefLabel}>MISSION BRIEFING</Text>
             <Text style={s.briefTitle}>Choose your accountability squad.</Text>
-            <Text style={s.briefSub}>Your squad tracks your progress and keeps you accountable.</Text>
+            <Text style={s.briefSub}>Every member and completion is real. Join a squad to build accountability together.</Text>
           </View>
 
           <View style={s.squadGrid}>
@@ -91,7 +91,9 @@ export default function SquadScreen() {
               const pct = squad.completionPct ?? 0;
               return (
                 <View key={squad.id} style={[s.squadCard, { borderColor: c.border }]}>
-                  <Text style={[s.squadMemberCount, { color: c.text }]}>{squad.memberCount} MEMBERS</Text>
+                  <Text style={[s.squadMemberCount, { color: c.text }]}>
+                    {squad.memberCount === 0 ? "NEW SQUAD" : `${squad.memberCount} MEMBER${squad.memberCount === 1 ? "" : "S"}`}
+                  </Text>
                   <Text style={s.squadName}>{squad.name.toUpperCase()}</Text>
                   <Text style={s.squadDesc}>{squad.description}</Text>
                   <View style={s.squadProgress}>
@@ -103,7 +105,7 @@ export default function SquadScreen() {
                       <View style={[s.progressFill, { width: `${pct}%` as any, backgroundColor: c.text }]} />
                     </View>
                     <Text style={s.progressSub}>
-                      {squad.completedToday}/{squad.memberCount} completed · {squad.weeklyStreak}d streak
+                      {squad.memberCount === 0 ? "BE THE FIRST TO JOIN" : `${squad.completedToday}/${squad.memberCount} COMPLETED · ${squad.weeklyStreak}D STREAK`}
                     </Text>
                   </View>
                   <Pressable

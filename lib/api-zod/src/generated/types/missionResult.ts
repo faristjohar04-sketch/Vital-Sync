@@ -17,4 +17,5 @@ export interface MissionResult {
   promoted: boolean;
   /** @nullable */
   newIdentity: string | null;
+  streakRecovered: boolean;
 }
