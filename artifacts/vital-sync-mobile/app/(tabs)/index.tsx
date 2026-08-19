@@ -23,13 +23,20 @@ import {
 } from "@/hooks/useStreakNotifications";
 import { runNudgeEnable } from "@/lib/nudgeEnable";
 import { createMissionCompleteNudgeScheduler } from "@/lib/missionCompleteNudge";
+import {
+  getNotificationNudgeContent,
+  NOTIF_NUDGE_DENIED_SHOWN_KEY,
+  NOTIF_NUDGE_SHOWN_KEY,
+  openNotificationNudgeSettings,
+  requestMissionCompleteNudge,
+  type NotificationNudgeVariant,
+} from "@/lib/notificationNudge";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
-  Linking,
   Modal,
   Platform,
   Pressable,
@@ -51,8 +58,6 @@ function getTodayKey() {
 
 const REMINDER_BANNER_DISMISSED_KEY = "reminder_banner_dismissed";
 const LAST_STREAK_KEY = "vs_lastStreak";
-const NOTIF_NUDGE_SHOWN_KEY = "notif_nudge_shown";
-const NOTIF_NUDGE_DENIED_SHOWN_KEY = "notif_nudge_denied_shown";
 
 const LEVEL_NAMES: Record<number, string> = {
   1: "Rookie", 2: "Rookie II", 3: "Rookie III",
@@ -678,9 +683,10 @@ export default function MissionScreen() {
   const [reminderDismissed, setReminderDismissed] = useState(true);
   const [reminderEnabling, setReminderEnabling] = useState(false);
   const [showNotifNudge, setShowNotifNudge] = useState(false);
-  const [nudgeVariant, setNudgeVariant] = useState<"undetermined" | "denied">("undetermined");
+  const [nudgeVariant, setNudgeVariant] = useState<NotificationNudgeVariant>("undetermined");
   const nudgeShownRef = useRef(false);
   const deniedNudgeShownRef = useRef(false);
+  const nudgeContent = getNotificationNudgeContent(nudgeVariant);
 
   useEffect(() => {
     Promise.all([
@@ -724,8 +730,7 @@ export default function MissionScreen() {
   };
 
   const handleNudgeOpenSettings = () => {
-    setShowNotifNudge(false);
-    Linking.openSettings();
+    openNotificationNudgeSettings(setShowNotifNudge);
   };
 
   const handleNudgeEnable = () => {
@@ -899,17 +904,13 @@ export default function MissionScreen() {
         // the undetermined nudge still gets the Settings deep-link nudge.
         getNotificationPermissionStatus().then((status) => {
           setReminderStatus(status);
-          if (status === "undetermined" && !nudgeShownRef.current) {
-            nudgeShownRef.current = true;
-            AsyncStorage.setItem(NOTIF_NUDGE_SHOWN_KEY, "1");
-            setNudgeVariant("undetermined");
-            nudgeScheduler.requestNudge();
-          } else if (status === "denied" && !deniedNudgeShownRef.current) {
-            deniedNudgeShownRef.current = true;
-            AsyncStorage.setItem(NOTIF_NUDGE_DENIED_SHOWN_KEY, "1");
-            setNudgeVariant("denied");
-            nudgeScheduler.requestNudge();
-          }
+          requestMissionCompleteNudge({
+            status,
+            nudgeShownRef,
+            deniedNudgeShownRef,
+            setNudgeVariant,
+            requestNudge: nudgeScheduler.requestNudge,
+          });
         });
 
         if (result.leveledUp) {
@@ -973,9 +974,7 @@ export default function MissionScreen() {
             </View>
 
             <Text style={styles.nudgeTitle}>
-              {nudgeVariant === "denied"
-                ? "UPDATE NOTIFICATION SETTINGS"
-                : "RECEIVE TOMORROW'S DIRECTIVE"}
+              {nudgeContent.title}
             </Text>
             <Text style={styles.nudgeBody}>
               {nudgeVariant === "denied"
@@ -999,7 +998,7 @@ export default function MissionScreen() {
                 style={({ pressed }) => [styles.nudgeEnableBtn, pressed && { opacity: 0.85 }]}
                 onPress={handleNudgeOpenSettings}
               >
-                <Text style={styles.nudgeEnableBtnText}>OPEN NOTIFICATION SETTINGS</Text>
+                <Text style={styles.nudgeEnableBtnText}>{nudgeContent.cta}</Text>
               </Pressable>
             ) : (
               <Pressable

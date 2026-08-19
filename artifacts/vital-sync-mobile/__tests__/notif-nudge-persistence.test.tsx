@@ -66,9 +66,16 @@ jest.mock('@/hooks/useStreakNotifications', () => ({
   cancelMorningBriefing:           jest.fn().mockResolvedValue(undefined),
 }));
 
+jest.mock('react-native', () => ({
+  Linking: {
+    openSettings: jest.fn(),
+  },
+}));
+
 // ─── Imports ─────────────────────────────────────────────────────────────────
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Linking } from 'react-native';
 import {
   getNotificationPermissionStatus,
   scheduleStreakNotification,
@@ -79,24 +86,21 @@ import {
   createMissionCompleteNudgeScheduler,
   type MissionCompleteNudgeScheduler,
 } from '@/lib/missionCompleteNudge';
+import {
+  getNotificationNudgeContent,
+  NOTIF_NUDGE_DENIED_SHOWN_KEY,
+  NOTIF_NUDGE_SHOWN_KEY,
+  openNotificationNudgeSettings,
+  requestMissionCompleteNudge,
+  type NudgeRefs,
+} from '@/lib/notificationNudge';
 
-// ─── Constants (mirrors the component) ────────────────────────────────────────
+// ─── Constants ────────────────────────────────────────────────────────────────
 
-const NOTIF_NUDGE_SHOWN_KEY        = 'notif_nudge_shown';
-const NOTIF_NUDGE_DENIED_SHOWN_KEY = 'notif_nudge_denied_shown';
 const REMINDER_BANNER_DISMISSED_KEY = 'reminder_banner_dismissed';
 
-// ─── Helpers: the exact functions extracted from the component ─────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
-type NudgeRefs = {
-  nudgeShownRef:       { current: boolean };
-  deniedNudgeShownRef: { current: boolean };
-};
-
-/**
- * Simulates the mount-time useEffect that reads both flags and populates
- * the two ref objects.
- */
 async function simulateMount(refs: NudgeRefs) {
   const [, , nudgeShown, deniedNudgeShown] = await Promise.all([
     getNotificationPermissionStatus(),
@@ -109,26 +113,21 @@ async function simulateMount(refs: NudgeRefs) {
 }
 
 /**
- * Simulates the `handleComplete → onSuccess → notification check` block.
- * Returns the variant that fired ("undetermined" | "denied" | null).
+ * Provides the same permission-status boundary as the screen, while calling
+ * the production nudge branch that records flags, selects a variant, and
+ * requests modal display.
  */
 async function simulateHandleComplete(
   refs: NudgeRefs,
   nudgeScheduler?: MissionCompleteNudgeScheduler,
 ): Promise<'undetermined' | 'denied' | null> {
   const status = await getNotificationPermissionStatus();
-  if (status === 'undetermined' && !refs.nudgeShownRef.current) {
-    refs.nudgeShownRef.current = true;
-    await AsyncStorage.setItem(NOTIF_NUDGE_SHOWN_KEY, '1');
-    nudgeScheduler?.requestNudge();
-    return 'undetermined';
-  } else if (status === 'denied' && !refs.deniedNudgeShownRef.current) {
-    refs.deniedNudgeShownRef.current = true;
-    await AsyncStorage.setItem(NOTIF_NUDGE_DENIED_SHOWN_KEY, '1');
-    nudgeScheduler?.requestNudge();
-    return 'denied';
-  }
-  return null;
+  return requestMissionCompleteNudge({
+    status,
+    ...refs,
+    setNudgeVariant: jest.fn(),
+    requestNudge: nudgeScheduler?.requestNudge ?? jest.fn(),
+  });
 }
 
 function makeRefs(): NudgeRefs {
@@ -144,6 +143,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   (AsyncStorage.setItem    as jest.Mock).mockResolvedValue(undefined);
   (AsyncStorage.removeItem as jest.Mock).mockResolvedValue(undefined);
+  (Linking.openSettings as jest.Mock).mockResolvedValue(undefined);
   // Default: undetermined, no flags set
   (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('undetermined');
   (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
@@ -284,6 +284,59 @@ describe('Denied nudge — shows once then never again', () => {
     await simulateMount(refs2);
     const v2 = await simulateHandleComplete(refs2);
     expect(v2).toBeNull();
+  });
+
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Denied nudge modal — settings action and user-visible copy
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('Denied nudge modal — opens notification settings', () => {
+
+  it('shows the denied modal after completion animation when the flag is absent', async () => {
+    jest.useFakeTimers();
+    try {
+      (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('denied');
+      const refs = makeRefs();
+      const setShowNotifNudge = jest.fn();
+      const nudgeScheduler = createMissionCompleteNudgeScheduler(setShowNotifNudge);
+
+      await simulateMount(refs);
+      const variant = await simulateHandleComplete(refs, nudgeScheduler);
+      expect(variant).toBe('denied');
+
+      nudgeScheduler.markCompletionAnimationFinished();
+      jest.advanceTimersByTime(1_199);
+      expect(setShowNotifNudge).not.toHaveBeenCalled();
+
+      jest.advanceTimersByTime(1);
+      expect(setShowNotifNudge).toHaveBeenCalledWith(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('uses the settings-specific title and CTA for the denied variant', () => {
+    expect(getNotificationNudgeContent('denied')).toEqual({
+      title: 'UPDATE NOTIFICATION SETTINGS',
+      cta: 'OPEN NOTIFICATION SETTINGS',
+    });
+  });
+
+  it('dismisses the modal before navigating to OS settings', () => {
+    const events: string[] = [];
+    const setShowNotifNudge = jest.fn((visible: boolean) => {
+      expect(visible).toBe(false);
+      events.push('dismiss');
+    });
+    (Linking.openSettings as jest.Mock).mockImplementation(() => events.push('open-settings'));
+
+    openNotificationNudgeSettings(setShowNotifNudge);
+
+    expect(setShowNotifNudge).toHaveBeenCalledWith(false);
+    expect(Linking.openSettings).toHaveBeenCalledTimes(1);
+    expect(events).toEqual(['dismiss', 'open-settings']);
   });
 
 });
