@@ -69,7 +69,12 @@ jest.mock('@/hooks/useStreakNotifications', () => ({
 // ─── Imports ─────────────────────────────────────────────────────────────────
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getNotificationPermissionStatus } from '@/hooks/useStreakNotifications';
+import {
+  getNotificationPermissionStatus,
+  scheduleStreakNotification,
+  scheduleMorningBriefing,
+} from '@/hooks/useStreakNotifications';
+import { runNudgeEnable, REMINDER_BANNER_DISMISSED_KEY as LIB_BANNER_KEY } from '@/lib/nudgeEnable';
 
 // ─── Constants (mirrors the component) ────────────────────────────────────────
 
@@ -373,6 +378,98 @@ describe('Notification nudge — edge cases', () => {
     const refs = makeRefs();
     await simulateMount(refs);
     expect(refs.deniedNudgeShownRef.current).toBe(true);
+  });
+
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Enable button — runNudgeEnable (production function from lib/nudgeEnable.ts)
+//
+// These tests import and call the *real* production function that powers the
+// "ENABLE NOTIFICATIONS" button (`handleNudgeEnable` in app/(tabs)/index.tsx).
+// The function's dependencies (notification schedulers, permission check,
+// AsyncStorage) are already mocked above; the component delegates to this
+// shared function so any regression in the handler will fail these tests.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Spy setters that capture every call made by runNudgeEnable. */
+function makeSetterSpies() {
+  return {
+    setReminderEnabling: jest.fn(),
+    setReminderStatus:   jest.fn(),
+    setShowNotifNudge:   jest.fn(),
+    setReminderDismissed: jest.fn(),
+  };
+}
+
+describe('Enable button — runNudgeEnable schedules notifications, hides modal, dismisses banner', () => {
+
+  const ctx = { streak: 5, missionTitle: 'IRON PROTOCOL', missionCategory: 'STRENGTH' };
+
+  beforeEach(() => {
+    // After scheduling, permission status resolves to 'granted'
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('granted');
+  });
+
+  it('calls scheduleStreakNotification with the mission context when Enable is tapped', async () => {
+    const setters = makeSetterSpies();
+    await runNudgeEnable(ctx, setters);
+    expect(scheduleStreakNotification).toHaveBeenCalledTimes(1);
+    expect(scheduleStreakNotification).toHaveBeenCalledWith(ctx);
+  });
+
+  it('calls scheduleMorningBriefing with the mission context when Enable is tapped', async () => {
+    const setters = makeSetterSpies();
+    await runNudgeEnable(ctx, setters);
+    expect(scheduleMorningBriefing).toHaveBeenCalledTimes(1);
+    expect(scheduleMorningBriefing).toHaveBeenCalledWith(ctx);
+  });
+
+  it('calls both scheduleStreakNotification and scheduleMorningBriefing together', async () => {
+    const setters = makeSetterSpies();
+    await runNudgeEnable(ctx, setters);
+    expect(scheduleStreakNotification).toHaveBeenCalledTimes(1);
+    expect(scheduleMorningBriefing).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls setShowNotifNudge(false) — hides the nudge modal — after Enable is tapped', async () => {
+    const setters = makeSetterSpies();
+    await runNudgeEnable(ctx, setters);
+    expect(setters.setShowNotifNudge).toHaveBeenCalledWith(false);
+  });
+
+  it('calls setReminderDismissed(true) so the in-memory banner flag is cleared', async () => {
+    const setters = makeSetterSpies();
+    await runNudgeEnable(ctx, setters);
+    expect(setters.setReminderDismissed).toHaveBeenCalledWith(true);
+  });
+
+  it('writes REMINDER_BANNER_DISMISSED_KEY to AsyncStorage so the banner never resurfaces', async () => {
+    const setters = makeSetterSpies();
+    await runNudgeEnable(ctx, setters);
+    // Let the fire-and-forget setItem settle
+    await Promise.resolve();
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(LIB_BANNER_KEY, '1');
+  });
+
+  it('setShowNotifNudge(false) is called before setReminderDismissed(true)', async () => {
+    const order: string[] = [];
+    const setters = {
+      setReminderEnabling:  jest.fn(),
+      setReminderStatus:    jest.fn(),
+      setShowNotifNudge:    jest.fn().mockImplementation(() => order.push('modal')),
+      setReminderDismissed: jest.fn().mockImplementation(() => order.push('banner')),
+    };
+    await runNudgeEnable(ctx, setters);
+    expect(order).toEqual(['modal', 'banner']);
+  });
+
+  it('works with streak 0 and no mission (fallback context)', async () => {
+    const setters = makeSetterSpies();
+    await runNudgeEnable({ streak: 0 }, setters);
+    expect(scheduleStreakNotification).toHaveBeenCalledWith({ streak: 0 });
+    expect(scheduleMorningBriefing).toHaveBeenCalledWith({ streak: 0 });
+    expect(setters.setShowNotifNudge).toHaveBeenCalledWith(false);
   });
 
 });

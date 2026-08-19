@@ -21,6 +21,7 @@ import {
   getNotificationPermissionStatus,
   type NotificationPermissionStatus,
 } from "@/hooks/useStreakNotifications";
+import { runNudgeEnable } from "@/lib/nudgeEnable";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
@@ -726,25 +727,19 @@ export default function MissionScreen() {
   };
 
   const handleNudgeEnable = () => {
-    setReminderEnabling(true);
-    const ctx = {
-      streak: stats?.streak ?? 0,
-      missionTitle: mission?.title,
-      missionCategory: mission?.category,
-    };
-    Promise.all([
-      scheduleStreakNotification(ctx),
-      scheduleMorningBriefing(ctx),
-    ])
-      .then(() => getNotificationPermissionStatus())
-      .then((status) => {
-        setReminderStatus(status);
-        setReminderEnabling(false);
-        setShowNotifNudge(false);
-        // Also mark the persistent banner as dismissed since user already acted
-        setReminderDismissed(true);
-        AsyncStorage.setItem(REMINDER_BANNER_DISMISSED_KEY, "1");
-      });
+    runNudgeEnable(
+      {
+        streak: stats?.streak ?? 0,
+        missionTitle: mission?.title,
+        missionCategory: mission?.category,
+      },
+      {
+        setReminderEnabling,
+        setReminderStatus,
+        setShowNotifNudge,
+        setReminderDismissed,
+      },
+    );
   };
 
   const showReminderBanner = reminderStatus === "undetermined" && !reminderDismissed;
