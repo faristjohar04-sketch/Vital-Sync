@@ -27,6 +27,7 @@ import {
   getNotificationNudgeContent,
   NOTIF_NUDGE_DENIED_SHOWN_KEY,
   NOTIF_NUDGE_SHOWN_KEY,
+  dismissNotificationNudge,
   openNotificationNudgeSettings,
   requestMissionCompleteNudge,
   type NotificationNudgeVariant,
@@ -726,6 +727,12 @@ export default function MissionScreen() {
   };
 
   const handleNudgeDismiss = () => {
+    // Mark the nudge as handled before hiding it so a second completion cannot
+    // schedule it while the AsyncStorage write is still in flight.
+    void dismissNotificationNudge(
+      { nudgeShownRef, deniedNudgeShownRef },
+      nudgeVariant,
+    );
     setShowNotifNudge(false);
   };
 

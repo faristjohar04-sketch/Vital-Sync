@@ -87,6 +87,7 @@ import {
   type MissionCompleteNudgeScheduler,
 } from '@/lib/missionCompleteNudge';
 import {
+  dismissNotificationNudge,
   getNotificationNudgeContent,
   NOTIF_NUDGE_DENIED_SHOWN_KEY,
   NOTIF_NUDGE_SHOWN_KEY,
@@ -339,6 +340,47 @@ describe('Denied nudge modal — opens notification settings', () => {
     expect(events).toEqual(['dismiss', 'open-settings']);
   });
 
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Dismissal persistence
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('Notification nudge — dismissing the modal persists the shared flag', () => {
+  it('persists the shared flag when the denied Settings variant is dismissed', async () => {
+    const refs = makeRefs();
+
+    await dismissNotificationNudge(refs, 'denied');
+
+    expect(refs.nudgeShownRef.current).toBe(true);
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(NOTIF_NUDGE_SHOWN_KEY, '1');
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(NOTIF_NUDGE_DENIED_SHOWN_KEY, '1');
+  });
+
+  it('prevents an undetermined nudge after a dismissed Settings variant', async () => {
+    const refs = makeRefs();
+    await dismissNotificationNudge(refs, 'denied');
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('undetermined');
+
+    const variant = await simulateHandleComplete(refs);
+
+    expect(variant).toBeNull();
+  });
+
+  it('prevents a later denied nudge after the Settings dismissal is restored on mount', async () => {
+    (AsyncStorage.getItem as jest.Mock).mockImplementation((key: string) =>
+      Promise.resolve(
+        key === NOTIF_NUDGE_SHOWN_KEY || key === NOTIF_NUDGE_DENIED_SHOWN_KEY ? '1' : null,
+      ),
+    );
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('denied');
+    const refs = makeRefs();
+
+    await simulateMount(refs);
+    const variant = await simulateHandleComplete(refs);
+
+    expect(variant).toBeNull();
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

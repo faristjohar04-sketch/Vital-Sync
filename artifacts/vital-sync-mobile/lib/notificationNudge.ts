@@ -62,6 +62,26 @@ export function requestMissionCompleteNudge({
   return null;
 }
 
+/**
+ * Records a user's explicit dismissal immediately. The shared flag prevents an
+ * undetermined prompt from resurfacing, while the denied flag preserves the
+ * Settings variant's own one-time guarantee across app restarts.
+ */
+export function dismissNotificationNudge(
+  { nudgeShownRef, deniedNudgeShownRef }: NudgeRefs,
+  variant: NotificationNudgeVariant,
+) {
+  nudgeShownRef.current = true;
+  const writes = [AsyncStorage.setItem(NOTIF_NUDGE_SHOWN_KEY, "1")];
+
+  if (variant === "denied") {
+    deniedNudgeShownRef.current = true;
+    writes.push(AsyncStorage.setItem(NOTIF_NUDGE_DENIED_SHOWN_KEY, "1"));
+  }
+
+  return Promise.all(writes);
+}
+
 export function openNotificationNudgeSettings(
   setShowNotifNudge: (visible: boolean) => void,
 ) {
