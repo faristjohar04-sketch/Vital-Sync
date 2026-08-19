@@ -3,6 +3,7 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 const NOTIF_ID_KEY = "streak_daily_notif_id";
+const MISSION_ALERTS_ENABLED_KEY = "mission_alerts_enabled";
 
 export type StreakNotifContext = {
   streak?: number;
@@ -39,6 +40,15 @@ export async function getNotificationPermissionStatus(): Promise<NotificationPer
   return result.canAskAgain ? "undetermined" : "denied";
 }
 
+/**
+ * The OS permission and the user's in-app alert preference are independent.
+ * Existing users default to enabled; only an explicit "off" choice is stored.
+ */
+export async function getMissionAlertsEnabled(): Promise<boolean> {
+  if (Platform.OS === "web") return false;
+  return (await AsyncStorage.getItem(MISSION_ALERTS_ENABLED_KEY)) !== "0";
+}
+
 async function cancelExisting(): Promise<void> {
   const existingId = await AsyncStorage.getItem(NOTIF_ID_KEY);
   if (existingId) {
@@ -51,6 +61,7 @@ async function cancelExisting(): Promise<void> {
 
 export async function scheduleStreakNotification(ctx?: StreakNotifContext): Promise<void> {
   if (Platform.OS === "web") return;
+  if (!(await getMissionAlertsEnabled())) return;
 
   const granted = await requestNotificationPermission();
   if (!granted) return;
@@ -71,17 +82,12 @@ export async function scheduleStreakNotification(ctx?: StreakNotifContext): Prom
 
 export async function disableStreakNotifications(): Promise<void> {
   if (Platform.OS === "web") return;
-  const existingId = await AsyncStorage.getItem(NOTIF_ID_KEY);
-  if (existingId) {
-    try {
-      await Notifications.cancelScheduledNotificationAsync(existingId);
-    } catch {}
-    await AsyncStorage.removeItem(NOTIF_ID_KEY);
-  }
+  await cancelExisting();
 }
 
 export async function cancelStreakNotification(ctx?: StreakNotifContext): Promise<void> {
   if (Platform.OS === "web") return;
+  if (!(await getMissionAlertsEnabled())) return;
 
   await cancelExisting();
 
@@ -129,6 +135,7 @@ async function cancelExistingMorning(): Promise<void> {
 
 export async function scheduleMorningBriefing(ctx?: StreakNotifContext): Promise<void> {
   if (Platform.OS === "web") return;
+  if (!(await getMissionAlertsEnabled())) return;
 
   const granted = await requestNotificationPermission();
   if (!granted) return;
@@ -149,6 +156,7 @@ export async function scheduleMorningBriefing(ctx?: StreakNotifContext): Promise
 
 export async function cancelMorningBriefing(ctx?: StreakNotifContext): Promise<void> {
   if (Platform.OS === "web") return;
+  if (!(await getMissionAlertsEnabled())) return;
 
   await cancelExistingMorning();
 
@@ -168,4 +176,29 @@ export async function cancelMorningBriefing(ctx?: StreakNotifContext): Promise<v
   });
 
   await AsyncStorage.setItem(MORNING_NOTIF_ID_KEY, id);
+}
+
+/**
+ * Records the user's opt-in before scheduling so every scheduler, including
+ * the root-layout reschedule on app launch, respects the same preference.
+ */
+export async function enableMissionAlerts(ctx?: StreakNotifContext): Promise<void> {
+  if (Platform.OS === "web") return;
+  await AsyncStorage.setItem(MISSION_ALERTS_ENABLED_KEY, "1");
+  await Promise.all([
+    scheduleStreakNotification(ctx),
+    scheduleMorningBriefing(ctx),
+  ]);
+}
+
+/**
+ * Cancels both local mission-alert schedules and persists the user's opt-out.
+ */
+export async function disableMissionAlerts(): Promise<void> {
+  if (Platform.OS === "web") return;
+  await AsyncStorage.setItem(MISSION_ALERTS_ENABLED_KEY, "0");
+  await Promise.all([
+    cancelExisting(),
+    cancelExistingMorning(),
+  ]);
 }
