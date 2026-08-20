@@ -187,7 +187,7 @@ router.post("/missions/:missionId/complete", async (req, res) => {
   if (mission.completed) {
     const levelInfo = getLevelInfo(profile.xp);
     const identityInfo = getIdentityInfo(levelInfo.level);
-    res.json({ mission, xpEarned: 0, newXp: profile.xp, newLevel: levelInfo.level, leveledUp: false, newDisciplineScore: calcDisciplineScore(profile), promoted: false, newIdentity: null, streakRecovered: false });
+    res.json({ mission, xpEarned: 0, newXp: profile.xp, newLevel: levelInfo.level, newStreak: profile.streak, leveledUp: false, newDisciplineScore: calcDisciplineScore(profile), promoted: false, newIdentity: null, streakRecovered: false });
     return;
   }
 
@@ -250,6 +250,7 @@ router.post("/missions/:missionId/complete", async (req, res) => {
     xpEarned: mission.xpReward,
     newXp: updatedProfile.xp,
     newLevel: newLevelInfo.level,
+    newStreak,
     leveledUp: newLevelInfo.level > getLevelInfo(profile.xp).level,
     newDisciplineScore,
     promoted,

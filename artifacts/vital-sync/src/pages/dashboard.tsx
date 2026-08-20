@@ -244,6 +244,7 @@ export function DashboardPage() {
   const [isAnimatingXP, setIsAnimatingXP] = useState(false);
   const [lastXpEarned, setLastXpEarned] = useState(0);
   const [streakRecovered, setStreakRecovered] = useState(false);
+  const [completedStreak, setCompletedStreak] = useState<number | null>(null);
 
   const todayCompleted = stats?.todayCompleted ?? mission?.completed ?? false;
 
@@ -307,6 +308,7 @@ export function DashboardPage() {
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
         setStreakRecovered(result.streakRecovered ?? false);
+        setCompletedStreak(result.newStreak);
         // Capture alignment "before" values first, then fire the reward sheet
         captureAndShow({
           action: "Mission Accomplished",
@@ -343,7 +345,7 @@ export function DashboardPage() {
         }
 
         // Streak milestone celebration — fires for days 3, 7, 14, 30, 60, 100
-        const newStreak = (stats?.streak ?? 0) + 1;
+        const newStreak = result.newStreak;
         const milestone = STREAK_MILESTONES[newStreak];
         if (milestone) {
           const delay = (result.promoted || result.leveledUp) ? 1400 : 700;
@@ -771,7 +773,7 @@ export function DashboardPage() {
                     <div className="flex items-center gap-2">
                       <Flame className="w-4 h-4 text-orange-400" />
                       <span className="text-sm font-black text-white uppercase tracking-wide">
-                        Day {Math.max(1, stats?.streak ?? 0)} Streak {streakRecovered ? "Recovered" : "Secured"}
+                        Day {completedStreak ?? Math.max(1, stats?.streak ?? 0)} Streak {streakRecovered ? "Recovered" : "Secured"}
                       </span>
                     </div>
                     <span className="text-[10px] font-black text-primary uppercase tracking-widest">

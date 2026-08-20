@@ -806,7 +806,7 @@ components:
 
     MissionResult:
       type: object
-      required: [mission, xpEarned, newXp, newLevel, leveledUp, newDisciplineScore, promoted, newIdentity, streakRecovered]
+      required: [mission, xpEarned, newXp, newLevel, newStreak, leveledUp, newDisciplineScore, promoted, newIdentity, streakRecovered]
       properties:
         mission:
           $ref: "#/components/schemas/Mission"
@@ -815,6 +815,8 @@ components:
         newXp:
           type: integer
         newLevel:
+          type: integer
+        newStreak:
           type: integer
         leveledUp:
           type: boolean

@@ -886,7 +886,7 @@ export default function MissionScreen() {
         AsyncStorage.setItem(getTodayKey(), JSON.stringify({ missionId: mission.id, xp: earned }));
 
         // ── Completion celebration overlay ──
-        setCelebStreakCount(stats?.streak ?? 0);
+        setCelebStreakCount(result.newStreak);
         setShowCelebration(true);
         celebFadeAnim.setValue(0);
         celebScaleAnim.setValue(0.85);

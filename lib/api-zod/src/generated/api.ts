@@ -213,6 +213,7 @@ export const CompleteMissionResponse = zod.object({
   "xpEarned": zod.number(),
   "newXp": zod.number(),
   "newLevel": zod.number(),
+  "newStreak": zod.number(),
   "leveledUp": zod.boolean(),
   "newDisciplineScore": zod.number(),
   "promoted": zod.boolean(),
