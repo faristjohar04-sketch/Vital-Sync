@@ -36,6 +36,7 @@ import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  AppState,
   ActivityIndicator,
   Animated,
   Modal,
@@ -55,6 +56,11 @@ import { LoopingHeartbeat } from "@/components/LoopingHeartbeat";
 function getTodayKey() {
   const d = new Date();
   return `completed_mission_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function getLocalDateKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 const REMINDER_BANNER_DISMISSED_KEY = "reminder_banner_dismissed";
@@ -668,6 +674,7 @@ export default function MissionScreen() {
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebStreakCount, setCelebStreakCount] = useState(0);
   const [streakRecovered, setStreakRecovered] = useState(false);
+  const dateKeyRef = useRef(getLocalDateKey());
 
   const levelUpFadeAnim = useRef(new Animated.Value(0)).current;
   const levelUpScaleAnim = useRef(new Animated.Value(0.9)).current;
@@ -688,6 +695,43 @@ export default function MissionScreen() {
   const nudgeShownRef = useRef(false);
   const deniedNudgeShownRef = useRef(false);
   const nudgeContent = getNotificationNudgeContent(nudgeVariant);
+
+  // Keep the daily mission actionable when the app stays open overnight or
+  // returns from the background after midnight.
+  useEffect(() => {
+    let midnightTimer: ReturnType<typeof setTimeout>;
+    const refreshDailyData = () => {
+      const nextDateKey = getLocalDateKey();
+      const crossedIntoNewDay = nextDateKey !== dateKeyRef.current;
+      if (crossedIntoNewDay) {
+        dateKeyRef.current = nextDateKey;
+        restoredRef.current = false;
+        setJustCompleted(false);
+        setXpEarned(0);
+        setStreakRecovered(false);
+        setIsPending(false);
+      }
+      void queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getGetDailyRewardQueryKey() });
+    };
+    const scheduleNextMidnight = () => {
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      midnightTimer = setTimeout(() => {
+        refreshDailyData();
+        scheduleNextMidnight();
+      }, Math.max(1000, midnight.getTime() - Date.now() + 10));
+    };
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshDailyData();
+    });
+    scheduleNextMidnight();
+    return () => {
+      clearTimeout(midnightTimer);
+      subscription.remove();
+    };
+  }, [queryClient]);
 
   useEffect(() => {
     Promise.all([

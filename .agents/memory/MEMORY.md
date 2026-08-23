@@ -13,3 +13,4 @@
 - [Onboarding System](onboarding-system.md) — Stage 2: onboarding table, gate, mission personalization by goal/style/equipment, coach OPERATIVE PROFILE block; mutation call: `{ data: { ...fields, completed: true } }`
 - [Real Squad truth policy](real-squad-truth.md) — production Squad data must come from real memberships and verified activity; empty groups stay empty.
 - [Streak recovery policy](streak-recovery-policy.md) — one missed day can consume the existing Shield once per seven days; longer lapses reset.
+- [Daily state freshness](daily-state-freshness.md) — time-bound mission state must refresh at local midnight and when users return to the app.

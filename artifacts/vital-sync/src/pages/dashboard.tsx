@@ -193,18 +193,32 @@ export function DashboardPage() {
   const [todayKey, setTodayKey] = useState(getLocalDateKey);
   useEffect(() => {
     let id: ReturnType<typeof setTimeout>;
+    const refreshDailyData = () => {
+      setTodayKey(getLocalDateKey());
+      void queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getGetMissionsQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getGetDailyRewardQueryKey() });
+    };
     function scheduleNextMidnight() {
       const midnight = new Date();
       midnight.setHours(24, 0, 0, 0);
       const ms = midnight.getTime() - Date.now();
       id = setTimeout(() => {
-        setTodayKey(getLocalDateKey());
+        refreshDailyData();
         scheduleNextMidnight(); // reschedule for every subsequent midnight
       }, ms);
     }
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") refreshDailyData();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     scheduleNextMidnight();
-    return () => clearTimeout(id);
-  }, []);
+    return () => {
+      clearTimeout(id);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [queryClient]);
 
   // Midnight unlock — persist to localStorage so a refresh within the same day keeps the card revealed
   const [isMidnightUnlocked, setIsMidnightUnlocked] = useState<boolean>(() => {
