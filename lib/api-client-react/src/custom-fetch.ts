@@ -360,7 +360,11 @@ export async function customFetch<T = unknown>(
 
   const requestInfo = { method, url: resolveUrl(input) };
 
-  const response = await fetch(input, { ...init, method, headers });
+  // React Query owns freshness for API data. Allowing browser HTTP revalidation
+  // here can return a 304 with no body, which leaves an older user-specific
+  // value in the query cache after a successful mutation.
+  const cache = init.cache ?? (method === "GET" ? "no-store" : undefined);
+  const response = await fetch(input, { ...init, cache, method, headers });
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);

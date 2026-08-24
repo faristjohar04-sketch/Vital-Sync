@@ -14,3 +14,4 @@
 - [Real Squad truth policy](real-squad-truth.md) — production Squad data must come from real memberships and verified activity; empty groups stay empty.
 - [Streak recovery policy](streak-recovery-policy.md) — one missed day can consume the existing Shield once per seven days; longer lapses reset.
 - [Daily state freshness](daily-state-freshness.md) — time-bound mission state must refresh at local midnight and when users return to the app.
+- [Authenticated API cache ownership](authenticated-api-cache.md) — React Query, not browser HTTP revalidation, owns freshness for mutation-sensitive user data.

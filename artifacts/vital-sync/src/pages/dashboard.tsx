@@ -20,6 +20,8 @@ import { useProStatus } from "@/hooks/use-pro-status";
 import { CATEGORY_COLORS } from "@/lib/category-colors";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { BellRing } from "lucide-react";
+import { applyMissionCompletionToCache } from "@/lib/mission-completion-cache";
+import { useUser } from "@clerk/react";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -161,6 +163,7 @@ function StreakAtRiskBanner({
 }
 
 export function DashboardPage() {
+  const { user } = useUser();
   const { data: stats, isLoading: statsLoading } = useGetStats();
   const { data: mission, isLoading: missionLoading } = useGetTodayMission();
   const { data: missions } = useGetMissions();
@@ -259,8 +262,17 @@ export function DashboardPage() {
   const [lastXpEarned, setLastXpEarned] = useState(0);
   const [streakRecovered, setStreakRecovered] = useState(false);
   const [completedStreak, setCompletedStreak] = useState<number | null>(null);
+  const [justCompleted, setJustCompleted] = useState(false);
 
-  const todayCompleted = stats?.todayCompleted ?? mission?.completed ?? false;
+  // The completion mutation has already succeeded when this flag is set. Keep
+  // the primary action truthful while cache observers and background refetches
+  // catch up, then reset it when the local date rolls over.
+  useEffect(() => {
+    setJustCompleted(false);
+  }, [todayKey]);
+
+  const missionCompleted = justCompleted || mission?.completed === true;
+  const todayCompleted = missionCompleted || stats?.todayCompleted === true;
 
   const { supported: pushSupported, permission: pushPermission, isSubscribed: pushSubscribed, isLoading: pushLoading, subscribe: subscribeToPush } = usePushNotifications();
   const [reminderBannerDismissed, setReminderBannerDismissed] = useState<boolean>(() => {
@@ -318,9 +330,10 @@ export function DashboardPage() {
   };
 
   const handleAcceptMission = () => {
-    if (!mission || mission.completed) return;
+    if (!mission || missionCompleted) return;
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
+        setJustCompleted(true);
         setStreakRecovered(result.streakRecovered ?? false);
         setCompletedStreak(result.newStreak);
         // Capture alignment "before" values first, then fire the reward sheet
@@ -331,6 +344,7 @@ export function DashboardPage() {
           evidenceLabel: "Daily Directive Secured — Streak Maintained",
           alignmentType: "general",
         });
+        applyMissionCompletionToCache(queryClient, result, user?.id);
 
         // XP card burst animation
         setLastXpEarned(result.xpEarned ?? 0);
@@ -774,7 +788,7 @@ export function DashboardPage() {
               </p>
             </div>
 
-            {mission.completed ? (
+            {missionCompleted ? (
               <div className="space-y-3">
                 <div className="inline-flex items-center px-6 py-3 rounded-xl bg-primary/20 text-primary border border-primary/50 font-bold uppercase tracking-wider">
                   <CheckCircle2 className="w-5 h-5 mr-2" /> Mission Accomplished

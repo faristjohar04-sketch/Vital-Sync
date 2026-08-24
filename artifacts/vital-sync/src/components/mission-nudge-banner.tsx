@@ -17,8 +17,10 @@
  */
 import { Link } from "wouter";
 import { Target, ChevronRight, AlertTriangle, TrendingUp } from "lucide-react";
-import { useGetStats } from "@workspace/api-client-react";
+import { useGetStats, useGetTodayMission } from "@workspace/api-client-react";
 import { useEffect, useState } from "react";
+import { isMissionCompletionConfirmedToday } from "@/lib/mission-completion-cache";
+import { useUser } from "@clerk/react";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -54,13 +56,18 @@ interface Props {
 const EXCLUDED_ROUTES = new Set(["/", "/login", "/signup", "/dashboard", "/missions"]);
 
 export function MissionNudgeBanner({ location }: Props) {
+  const { user } = useUser();
   const { data: stats } = useGetStats();
+  const { data: mission } = useGetTodayMission();
   const countdown = useTimeUntilMidnight();
 
   // Don't show on auth/mission-primary pages
   if (EXCLUDED_ROUTES.has(location)) return null;
 
-  const todayCompleted = stats?.todayCompleted ?? false;
+  const todayCompleted =
+    stats?.todayCompleted === true ||
+    mission?.completed === true ||
+    isMissionCompletionConfirmedToday(mission?.id, user?.id);
   if (todayCompleted) return null;
 
   // While loading, render nothing (avoids flash)

@@ -1,8 +1,10 @@
 import { Link, useLocation } from "wouter";
 import { Home, Target, Sword, Utensils, Dumbbell, MessageSquare, User, Heart, Users, CheckCircle2, Shield, Crown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useGetStats } from "@workspace/api-client-react";
+import { useGetStats, useGetTodayMission } from "@workspace/api-client-react";
 import { useProStatus } from "@/hooks/use-pro-status";
+import { isMissionCompletionConfirmedToday } from "@/lib/mission-completion-cache";
+import { useUser } from "@clerk/react";
 
 const navItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
@@ -20,15 +22,20 @@ const navItems = [
 const MISSION_HREFS = new Set(["/dashboard", "/missions"]);
 
 export function BottomNav() {
+  const { user } = useUser();
   const [location] = useLocation();
   const { data: stats } = useGetStats();
+  const { data: mission } = useGetTodayMission();
   const { isPro } = useProStatus();
 
   if (location === "/" || location === "/login" || location === "/signup") {
     return null;
   }
 
-  const todayCompleted = stats?.todayCompleted ?? true;
+  const todayCompleted =
+    stats?.todayCompleted === true ||
+    mission?.completed === true ||
+    isMissionCompletionConfirmedToday(mission?.id, user?.id);
   const hasStreak = (stats?.streak ?? 0) > 0;
   const isUrgent = !todayCompleted && hasStreak && new Date().getHours() >= 20;
   const showBadge = !todayCompleted;

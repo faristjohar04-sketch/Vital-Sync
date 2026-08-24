@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Target, CheckCircle2, Circle, Zap, Flame, Shield, Utensils, Dumbbell, ChevronRight } from "lucide-react";
 import { useActionReward } from "@/hooks/use-action-reward";
+import { applyMissionCompletionToCache } from "@/lib/mission-completion-cache";
 import { CATEGORY_COLORS } from "@/lib/category-colors";
 import { Link } from "wouter";
+import { useUser } from "@clerk/react";
 
 function getTimeUntilMidnight() {
   const now = new Date();
@@ -234,6 +236,7 @@ const LEVEL_NAMES: Record<number, string> = {
 };
 
 export function MissionsPage() {
+  const { user } = useUser();
   const { data: missions, isLoading } = useGetMissions();
   const { data: stats } = useGetStats();
   const completeMission = useCompleteMission();
@@ -259,6 +262,7 @@ export function MissionsPage() {
           evidenceLabel: "Directive Executed — Evidence Added to Vault",
           alignmentType: "general",
         });
+        applyMissionCompletionToCache(queryClient, result, user?.id);
 
         queryClient.invalidateQueries({ queryKey: getGetMissionsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
