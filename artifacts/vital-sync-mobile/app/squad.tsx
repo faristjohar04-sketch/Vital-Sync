@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ScrollView, View, Text, Pressable, StyleSheet,
   ActivityIndicator, Platform,
@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetSquads, useGetMySquad, useJoinSquad, useGetSquadLeaderboard,
   getGetMySquadQueryKey, getGetSquadsQueryKey, getGetSquadLeaderboardQueryKey,
+  trackAnalyticsEvent,
 } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 
@@ -37,6 +38,10 @@ export default function SquadScreen() {
   const joinSquad = useJoinSquad();
   const [joining, setJoining] = useState<number | null>(null);
 
+  useEffect(() => {
+    void trackAnalyticsEvent("squad_viewed", { hasSquad: Boolean(mySquad?.joined) }, { platform: "mobile", screen: "squad" });
+  }, [mySquad?.joined]);
+
   const s = makeStyles(colors);
   const isLoading = myLoading || squadsLoading;
 
@@ -48,6 +53,7 @@ export default function SquadScreen() {
         queryClient.invalidateQueries({ queryKey: getGetSquadsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetSquadLeaderboardQueryKey() });
         setJoining(null);
+        void trackAnalyticsEvent("squad_joined", {}, { platform: "mobile", screen: "squad" });
       },
       onError: () => setJoining(null),
     });

@@ -9,6 +9,7 @@ import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@clerk/expo";
 import { useColors } from "@/hooks/useColors";
 import { MissionNudgeBanner } from "@/components/MissionNudgeBanner";
+import { trackAnalyticsEvent } from "@workspace/api-client-react";
 
 const API_BASE = process.env.EXPO_PUBLIC_DOMAIN
   ? `https://${process.env.EXPO_PUBLIC_DOMAIN}`
@@ -42,6 +43,7 @@ export default function CoachScreen() {
   const s = makeStyles(colors);
 
   useEffect(() => {
+    void trackAnalyticsEvent("coach_viewed", { isPro: true }, { platform: "mobile", screen: "coach" });
     let mounted = true;
     async function loadBrief() {
       try {
@@ -88,6 +90,7 @@ export default function CoachScreen() {
       });
       const data = await res.json();
       setMessages(prev => [...prev, { role: "coach", content: data.reply ?? "Signal lost. Retry, operative." }]);
+      void trackAnalyticsEvent("coach_message_sent", { isPro: true }, { platform: "mobile", screen: "coach" });
     } catch {
       setMessages(prev => [...prev, { role: "coach", content: "Signal lost. Check your connection and retry, operative." }]);
     } finally {

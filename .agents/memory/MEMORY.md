@@ -15,3 +15,4 @@
 - [Streak recovery policy](streak-recovery-policy.md) — one missed day can consume the existing Shield once per seven days; longer lapses reset.
 - [Daily state freshness](daily-state-freshness.md) — time-bound mission state must refresh at local midnight and when users return to the app.
 - [Authenticated API cache ownership](authenticated-api-cache.md) — React Query, not browser HTTP revalidation, owns freshness for mutation-sensitive user data.
+- [First-party product analytics](analytics-foundation.md) — server-owned, privacy-bounded telemetry with non-blocking web and mobile collection.

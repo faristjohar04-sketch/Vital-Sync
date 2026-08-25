@@ -3,6 +3,7 @@ import {
   useGetMissions, useCompleteMission, useGetStats,
   getGetMissionsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey,
 } from "@workspace/api-client-react";
+import { trackAnalyticsEvent } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -262,6 +263,11 @@ export function MissionsPage() {
           evidenceLabel: "Directive Executed — Evidence Added to Vault",
           alignmentType: "general",
         });
+        void trackAnalyticsEvent("mission_completed", {
+          xpEarned: result.xpEarned ?? xpReward,
+          streak: result.newStreak ?? stats?.streak ?? 0,
+        });
+        void trackAnalyticsEvent("activation_completed", { milestone: "mission_completed" });
         applyMissionCompletionToCache(queryClient, result, user?.id);
 
         queryClient.invalidateQueries({ queryKey: getGetMissionsQueryKey() });

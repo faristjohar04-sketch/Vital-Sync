@@ -4,10 +4,10 @@ import { Redirect, Tabs } from "expo-router";
 import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, View, useColorScheme } from "react-native";
 import { useAuth } from "@clerk/expo";
-import { setAuthTokenGetter } from "@workspace/api-client-react";
+import { trackAnalyticsEvent } from "@workspace/api-client-react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { useColors } from "@/hooks/useColors";
@@ -144,13 +144,25 @@ function ClassicTabLayout() {
 }
 
 export default function TabLayout() {
-  const { isSignedIn, isLoaded, getToken } = useAuth();
+  const { isSignedIn, isLoaded } = useAuth();
   const [onboardingChecked, setOnboardingChecked] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const hasTrackedSession = useRef(false);
 
   useEffect(() => {
-    setAuthTokenGetter(() => getToken());
-  }, [getToken]);
+    if (isSignedIn && !hasTrackedSession.current) {
+      hasTrackedSession.current = true;
+      void (async () => {
+        const hasStartedBefore = (await AsyncStorage.getItem("vs_analytics_has_started_session")) === "true";
+        await AsyncStorage.setItem("vs_analytics_has_started_session", "true");
+        await trackAnalyticsEvent(
+          "session_started",
+          { isReturning: hasStartedBefore },
+          { platform: "mobile", screen: "tabs" },
+        );
+      })();
+    }
+  }, [isSignedIn]);
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;

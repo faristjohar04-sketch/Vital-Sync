@@ -6,6 +6,7 @@ const PUBLIC_PATHS = new Set([
   "/healthz",
   "/stripe/products",
   "/push/vapid-public-key",
+  "/analytics/events",
 ]);
 
 export interface AuthedRequest extends Request {

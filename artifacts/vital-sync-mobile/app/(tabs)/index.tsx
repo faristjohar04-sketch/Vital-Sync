@@ -9,6 +9,7 @@ import {
   useGetDailyReward,
   useClaimDailyReward,
   getGetDailyRewardQueryKey,
+  trackAnalyticsEvent,
 } from "@workspace/api-client-react";
 import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -676,6 +677,10 @@ export default function MissionScreen() {
   const [streakRecovered, setStreakRecovered] = useState(false);
   const dateKeyRef = useRef(getLocalDateKey());
 
+  useEffect(() => {
+    void trackAnalyticsEvent("mission_viewed", {}, { platform: "mobile", screen: "mission" });
+  }, []);
+
   const levelUpFadeAnim = useRef(new Animated.Value(0)).current;
   const levelUpScaleAnim = useRef(new Animated.Value(0.9)).current;
   const celebFadeAnim = useRef(new Animated.Value(0)).current;
@@ -925,6 +930,13 @@ export default function MissionScreen() {
         const nudgeScheduler = createMissionCompleteNudgeScheduler(setShowNotifNudge);
         setXpEarned(earned);
         setStreakRecovered(result.streakRecovered ?? false);
+        void trackAnalyticsEvent("mission_completed", {
+          xpEarned: earned,
+          streak: result.newStreak,
+        }, { platform: "mobile", screen: "mission" });
+        void trackAnalyticsEvent("activation_completed", {
+          milestone: "mission_completed",
+        }, { platform: "mobile", screen: "mission" });
         setJustCompleted(true);
         setIsPending(false);
         AsyncStorage.setItem(getTodayKey(), JSON.stringify({ missionId: mission.id, xp: earned }));

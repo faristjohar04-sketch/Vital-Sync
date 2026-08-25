@@ -10,6 +10,7 @@ import {
   useGetMeals, useCreateMeal, useCheckInMeal,
   useGetGoals, useGetWaterStatus, useLogWater,
   getGetMealsQueryKey, getGetStatsQueryKey, getGetWaterStatusQueryKey,
+  trackAnalyticsEvent,
 } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 import { MissionNudgeBanner } from "@/components/MissionNudgeBanner";
@@ -84,7 +85,12 @@ export default function NutritionScreen() {
     createMeal.mutate(
       { data: { name: preset.name, calories: preset.calories, protein: preset.protein, carbs: preset.carbs, fat: preset.fat, notes: "" } },
       {
-        onSuccess: meal => { setQuickLogging(null); invalidate(); setPendingCheckinId(meal.id); },
+        onSuccess: meal => {
+          setQuickLogging(null);
+          void trackAnalyticsEvent("nutrition_logged", { mealType: "quick_log" }, { platform: "mobile", screen: "nutrition" });
+          invalidate();
+          setPendingCheckinId(meal.id);
+        },
         onError: () => setQuickLogging(null),
       }
     );
@@ -99,6 +105,7 @@ export default function NutritionScreen() {
         onSuccess: meal => {
           setSubmitting(false); setFormOpen(false);
           setMealName(""); setCalories(""); setProtein(""); setCarbs(""); setFat("");
+          void trackAnalyticsEvent("nutrition_logged", { mealType: "manual_log" }, { platform: "mobile", screen: "nutrition" });
           invalidate(); setPendingCheckinId(meal.id);
         },
         onError: () => setSubmitting(false),

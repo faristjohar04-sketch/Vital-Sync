@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetWorkouts, useCreateWorkout, useGetStats,
   getGetWorkoutsQueryKey, getGetStatsQueryKey,
+  normalizeAnalyticsCategory, trackAnalyticsEvent,
 } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 import { MissionNudgeBanner } from "@/components/MissionNudgeBanner";
@@ -93,7 +94,17 @@ export default function TrainScreen() {
     setQuickLogging(preset.name);
     createWorkout.mutate(
       { data: { name: preset.name, duration: preset.duration, type: preset.type, notes: "" } },
-      { onSuccess: () => { setQuickLogging(null); invalidate(); }, onError: () => setQuickLogging(null) }
+      {
+        onSuccess: () => {
+          setQuickLogging(null);
+          void trackAnalyticsEvent("training_logged", {
+            type: normalizeAnalyticsCategory(preset.type),
+            durationBucket: preset.duration >= 45 ? "45_plus" : "under_45",
+          }, { platform: "mobile", screen: "train" });
+          invalidate();
+        },
+        onError: () => setQuickLogging(null),
+      }
     );
   };
 
@@ -107,6 +118,10 @@ export default function TrainScreen() {
           setSubmitting(false);
           setFormOpen(false);
           setName(""); setDuration(""); setNotes(""); setSelectedType("Strength");
+          void trackAnalyticsEvent("training_logged", {
+            type: normalizeAnalyticsCategory(selectedType),
+            durationBucket: (parseInt(duration) || 0) >= 45 ? "45_plus" : "under_45",
+          }, { platform: "mobile", screen: "train" });
           invalidate();
         },
         onError: () => setSubmitting(false),

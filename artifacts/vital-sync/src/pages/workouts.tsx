@@ -4,6 +4,7 @@ import {
   useGetStats, useGetAlignment, useGetEvidence,
   getGetWorkoutsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey,
   getGetAlignmentQueryKey, getGetEvidenceQueryKey,
+  normalizeAnalyticsCategory, trackAnalyticsEvent,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -89,6 +90,10 @@ export function WorkoutsPage() {
             evidenceLabel: "Training Evidence Added to Vault",
             alignmentType: "general",
           });
+          void trackAnalyticsEvent("training_logged", {
+            type: normalizeAnalyticsCategory(preset.type),
+            durationBucket: preset.duration >= 45 ? "45_plus" : "under_45",
+          });
           invalidateAll();
         },
         onError: () => setQuickLoggingName(null),
@@ -117,6 +122,10 @@ export function WorkoutsPage() {
             xp: XP_PER_WORKOUT,
             evidenceLabel: "Training Evidence Added to Vault",
             alignmentType: "general",
+          });
+          void trackAnalyticsEvent("training_logged", {
+            type: normalizeAnalyticsCategory(formData.type || "other"),
+            durationBucket: Number(formData.duration) >= 45 ? "45_plus" : "under_45",
           });
           invalidateAll();
         },

@@ -21,6 +21,7 @@ import evidenceRouter from "./evidence";
 import stripeRouter from "./stripe";
 import pushRouter from "./push";
 import onboardingRouter from "./onboarding";
+import analyticsRouter from "./analytics";
 
 const router: IRouter = Router();
 
@@ -52,5 +53,6 @@ router.use(evidenceRouter);
 router.use(stripeRouter);
 router.use(pushRouter);
 router.use(onboardingRouter);
+router.use(analyticsRouter);
 
 export default router;

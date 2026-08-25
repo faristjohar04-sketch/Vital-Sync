@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   useGetSquads, useGetMySquad, useJoinSquad, useGetSquadLeaderboard,
   getGetMySquadQueryKey, getGetSquadsQueryKey, getGetSquadLeaderboardQueryKey,
+  trackAnalyticsEvent,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,7 @@ export function SquadPage() {
         queryClient.invalidateQueries({ queryKey: getGetSquadsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetSquadLeaderboardQueryKey() });
         setJoining(null);
+        void trackAnalyticsEvent("squad_joined");
         toast({
           title: `Joined ${squadName}`,
           description: "Your squad is counting on you. Complete today's mission.",

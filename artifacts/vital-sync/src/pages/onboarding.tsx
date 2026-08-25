@@ -5,6 +5,7 @@ import {
   useGetOnboarding,
   useUpdateOnboarding,
   getGetOnboardingQueryKey,
+  trackAnalyticsEvent,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -182,6 +183,10 @@ export function OnboardingPage() {
         data: { ...answers, completed: true },
       });
       await queryClient.invalidateQueries({ queryKey: getGetOnboardingQueryKey() });
+      void trackAnalyticsEvent("onboarding_completed", {
+        goal: answers.primaryGoal ? "selected" : "not_set",
+        trainingStyle: answers.trainingStyle ? "selected" : "not_set",
+      });
       navigate(isEditMode ? "/profile" : "/dashboard");
     } catch {
       setIsSubmitting(false);
@@ -192,6 +197,10 @@ export function OnboardingPage() {
     try {
       await updateOnboarding.mutateAsync({ data: { completed: true } });
       await queryClient.invalidateQueries({ queryKey: getGetOnboardingQueryKey() });
+      void trackAnalyticsEvent("onboarding_completed", {
+        goal: "skipped",
+        trainingStyle: "skipped",
+      });
       navigate("/dashboard");
     } catch { /* ignore */ }
   };
