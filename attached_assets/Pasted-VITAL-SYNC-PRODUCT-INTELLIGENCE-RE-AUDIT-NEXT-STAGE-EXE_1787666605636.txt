@@ -1,0 +1,987 @@
+VITAL SYNC — PRODUCT INTELLIGENCE RE-AUDIT + NEXT-STAGE EXECUTION
+
+Continue development of the EXISTING Vital Sync application.
+
+Do NOT rebuild the application.
+
+I have an external Competition & Product Intelligence report dated:
+
+August 24, 2026
+
+The report identified these major priorities:
+
+1. Per-user data scoping
+2. Remove simulated Squad activity / make Squads real
+3. Fix marketing/product mismatch
+4. Connect Apple Health as the first wearable
+5. Improve nutrition targets
+6. Surface the real AI Coach more prominently
+7. Fatigue-aware streaks
+8. Real training depth: sets / reps / weight / progressive overload
+9. Voice / natural-language logging later
+
+IMPORTANT:
+
+The intelligence report may now be stale because development has continued since it was generated.
+
+DO NOT assume its findings are still true.
+
+Your first job is to inspect the CURRENT Vital Sync codebase and determine what has already been completed.
+
+==================================================
+1. CURRENT-STATE RE-AUDIT
+==================================================
+
+Before building anything, inspect the current project.
+
+Specifically verify:
+
+USER DATA SCOPING
+
+Check whether:
+
+- profile queries are user-scoped
+- workouts are user-scoped
+- meals are user-scoped
+- recovery is user-scoped
+- XP is user-scoped
+- streaks are user-scoped
+- challenges are user-scoped
+- AI Coach context is user-scoped
+- subscriptions are user-scoped
+
+Verify that authenticated users cannot access each other's data.
+
+Do not rely only on comments or filenames.
+
+Inspect actual routes, queries and tests.
+
+--------------------------------
+
+SQUADS
+
+Check whether:
+
+- getGhostCompletions() still affects production
+- member counts are real
+- leaderboard activity is real
+- real users join Squads
+- Squad XP comes from real activity
+- invites work
+- roles/permissions work
+- fake members/activity have been removed
+
+--------------------------------
+
+ALIGNMENT
+
+Verify the existing Alignment engine.
+
+Do NOT rebuild it if it already works.
+
+Expected existing architecture includes approximately:
+
+Training 30%
+Nutrition 35%
+Recovery 35%
+
+with:
+
+- confidence rating
+- missing-pillar redistribution
+- real recovery inputs
+- real deterministic scoring
+
+--------------------------------
+
+AI COACH
+
+Verify:
+
+/coach/message
+
+or the current equivalent.
+
+The previous audit found this was a real GPT-powered coach with user context.
+
+Do not replace a functioning AI Coach with another implementation.
+
+Also distinguish this from any templated ambient brief.
+
+--------------------------------
+
+TRAINING
+
+Check current workout depth.
+
+Determine whether the current app now supports:
+
+- exercises
+- sets
+- reps
+- weight
+- RPE
+- volume
+- PRs
+- progressive overload
+
+Do not assume the August report's "shallow training" finding is still accurate.
+
+--------------------------------
+
+WEARABLES
+
+Search the CURRENT project for:
+
+- Apple Health
+- HealthKit
+- Garmin
+- WHOOP
+- Oura
+- Fitbit
+- Strava
+
+Confirm whether any real wearable integration exists now.
+
+--------------------------------
+
+NUTRITION
+
+Check whether the current system supports:
+
+- protein target
+- hydration target
+- calorie target
+- carbohydrate target
+- fat target
+
+--------------------------------
+
+PRODUCT ANALYTICS
+
+Check whether there is now proper product instrumentation for:
+
+- signup
+- onboarding
+- activation
+- missions
+- training
+- nutrition
+- recovery
+- Alignment
+- AI Coach
+- Squads
+- retention
+- Pro conversion
+
+==================================================
+2. CREATE A CURRENT STATE TABLE
+==================================================
+
+Before implementing anything, classify each area as:
+
+COMPLETE
+PARTIAL
+MISSING
+BROKEN
+NOT APPLICABLE
+
+Create a report containing:
+
+Area
+Previous Intelligence Finding
+Current Reality
+Evidence
+Action Required
+
+Areas:
+
+Multi-user scoping
+
+Squads
+
+Alignment
+
+Recovery
+
+Training
+
+Nutrition
+
+AI Coach
+
+Wearables
+
+Product analytics
+
+Marketing/product accuracy
+
+Monetization
+
+Mobile app
+
+==================================================
+3. DO NOT REDO COMPLETED STAGES
+==================================================
+
+This is critical.
+
+If per-user scoping is now complete:
+
+MARK IT COMPLETE.
+
+Do NOT rebuild it.
+
+If real Squads are now complete:
+
+MARK IT COMPLETE.
+
+Do NOT rebuild them.
+
+If analytics instrumentation has already been implemented:
+
+MARK IT COMPLETE.
+
+Do NOT create another analytics architecture.
+
+Do not create duplicate:
+
+tables
+
+routes
+
+columns
+
+services
+
+feature flags
+
+components
+
+event systems
+
+==================================================
+4. DETERMINE THE NEXT REAL PRODUCT PRIORITY
+==================================================
+
+After the re-audit, determine the highest-priority unresolved PRODUCT item.
+
+Use this priority order unless current evidence gives a strong reason to change it:
+
+PRIORITY A
+
+Security / data isolation
+
+PRIORITY B
+
+Trust-critical issues such as simulated social data
+
+PRIORITY C
+
+Core product measurement / analytics
+
+PRIORITY D
+
+Apple Health / wearable data supply
+
+PRIORITY E
+
+Training depth
+
+PRIORITY F
+
+Adaptive Recovery → Training intelligence
+
+PRIORITY G
+
+Fatigue-aware gamification
+
+PRIORITY H
+
+Logging friction improvements
+
+Do not prioritize cosmetic features over these.
+
+==================================================
+5. EXPECTED NEXT STAGE IF EARLIER WORK IS COMPLETE
+==================================================
+
+IF all of the following are confirmed complete:
+
+- Per-user data scoping
+- Real Squads
+- Product analytics instrumentation
+
+THEN the next product-development stage should be:
+
+APPLE HEALTH / HEALTHKIT INTEGRATION
+
+because the existing Alignment and Recovery engines already have useful logic but need automatic real-world data supply.
+
+The August 24 intelligence report specifically identified zero wearable integrations and considered Apple Health the first wearable to connect.
+
+Do NOT jump to Apple Health until the prerequisites above are verified.
+
+==================================================
+6. APPLE HEALTH STAGE — ONLY IF UNLOCKED
+==================================================
+
+If Apple Health is confirmed as the next legitimate stage, implement:
+
+STAGE — APPLE HEALTH FOUNDATION
+
+Goal:
+
+Connect Apple Health to the Vital Sync mobile app and feed authorized health data into existing Vital Sync systems.
+
+Do NOT rebuild Alignment.
+
+Do NOT rebuild Recovery.
+
+Apple Health should SUPPLY DATA to systems that already exist.
+
+==================================================
+7. APPLE HEALTH DATA
+==================================================
+
+Start with high-value, realistic signals.
+
+Potential read permissions:
+
+- Sleep duration
+- Resting heart rate
+- Heart rate
+- Steps
+- Active energy
+- Workout sessions
+- Walking/running distance
+
+Where technically supported and valuable:
+
+- HRV
+
+Do not request every HealthKit permission simply because it exists.
+
+Ask only for data Vital Sync actually uses.
+
+==================================================
+8. PERMISSION EXPERIENCE
+==================================================
+
+Create a clear mobile permission flow.
+
+Before the Apple permission dialog, explain:
+
+CONNECT APPLE HEALTH
+
+Use your existing health data to reduce manual logging and improve Vital Sync's understanding of your activity and recovery.
+
+Examples:
+
+Sleep
+Activity
+Workouts
+Heart metrics
+
+Buttons:
+
+CONNECT APPLE HEALTH
+
+NOT NOW
+
+Do not pressure users.
+
+Do not block core Vital Sync functionality if they refuse.
+
+==================================================
+9. PRIVACY
+==================================================
+
+Health information is sensitive.
+
+Requirements:
+
+- Explicit permission
+- Read only approved data types
+- Clearly explain usage
+- Allow disconnecting
+- Allow permission revocation
+- Never expose private Health data through Squads
+- Never send unnecessary raw health data to analytics
+- Never include health data in public leaderboards
+- Never sell or share health information for advertising
+
+Follow Apple HealthKit requirements.
+
+==================================================
+10. HEALTH DATA OWNERSHIP
+==================================================
+
+Imported health records must belong only to the authenticated Vital Sync user.
+
+Preserve Stage 1 user isolation.
+
+Never allow:
+
+User A Health data
+
+to influence:
+
+User B
+
+Alignment
+
+Recovery
+
+Coach context
+
+Stats
+
+==================================================
+11. SYNC ARCHITECTURE
+==================================================
+
+Build a clean Health sync layer.
+
+Suggested concept:
+
+Apple Health
+↓
+Health Sync Service
+↓
+Normalize Data
+↓
+Vital Sync Database
+↓
+Recovery / Alignment / Activity
+
+Do not let HealthKit logic spread randomly throughout UI components.
+
+==================================================
+12. HEALTH SYNC RECORDS
+==================================================
+
+Store enough information to support:
+
+- latest sync
+- source
+- timestamp
+- data type
+- value/unit where needed
+- duplicate protection
+
+Do not duplicate the same Apple Health sample repeatedly.
+
+Use stable sample identifiers or appropriate deduplication.
+
+==================================================
+13. RECOVERY CONNECTION
+==================================================
+
+Use Apple Health data to reduce manual Recovery friction.
+
+Example:
+
+Sleep duration can automatically populate or inform today's Recovery state.
+
+Heart signals may contribute where the existing algorithm legitimately supports them.
+
+IMPORTANT:
+
+Do NOT invent medical readiness formulas.
+
+If the current Recovery algorithm does not support a metric:
+
+store it safely for future use instead of forcing it into the score.
+
+==================================================
+14. ALIGNMENT CONNECTION
+==================================================
+
+Feed legitimate wearable-supported information into Alignment through the existing pillars.
+
+Do not create:
+
+Alignment V3
+
+Alignment AI
+
+Health Alignment
+
+unless genuinely required.
+
+The existing Alignment engine should remain the central system.
+
+==================================================
+15. WORKOUT IMPORT
+==================================================
+
+Where Apple Health provides completed workout sessions:
+
+Allow Vital Sync to recognize imported workouts.
+
+Prevent duplicate counting if:
+
+the workout was manually logged
+
+and
+
+also imported from Apple Health.
+
+Use source metadata.
+
+Example:
+
+source = manual
+
+source = apple_health
+
+==================================================
+16. MANUAL DATA STILL WORKS
+==================================================
+
+Apple Health must enhance Vital Sync, not replace manual functionality.
+
+Users without:
+
+Apple Watch
+
+iPhone Health data
+
+Health permissions
+
+must still be able to use Vital Sync normally.
+
+==================================================
+17. DATA CONFIDENCE
+==================================================
+
+Alignment/Recovery should understand when more automatic data is available.
+
+Example:
+
+Before Apple Health:
+
+PARTIAL DATA
+
+After sufficient Health + manual data:
+
+HIGHER DATA CONFIDENCE
+
+Do not call this medical confidence.
+
+It means:
+
+data completeness.
+
+==================================================
+18. APPLE HEALTH STATUS
+==================================================
+
+Create settings/status UI:
+
+APPLE HEALTH
+
+Connected / Not Connected
+
+Last Sync
+
+Permissions
+
+Manage Connection
+
+Disconnect
+
+Do not make the user search through the app to understand whether syncing works.
+
+==================================================
+19. SYNC TIMING
+==================================================
+
+Support sensible sync moments such as:
+
+App open
+
+Pull to refresh
+
+Relevant screen open
+
+Background sync where technically appropriate and permitted
+
+Do not continuously hammer HealthKit.
+
+==================================================
+20. FAILURE HANDLING
+==================================================
+
+Handle:
+
+Permission denied
+
+Partial permissions
+
+HealthKit unavailable
+
+No Health data
+
+Sync failure
+
+Network failure
+
+Database failure
+
+Expired authentication
+
+without crashing Vital Sync.
+
+Example:
+
+APPLE HEALTH CONNECTED
+
+Sleep data unavailable.
+
+Vital Sync will continue using your manual Recovery check-in.
+
+==================================================
+21. APPLE HEALTH DOES NOT EQUAL AI
+==================================================
+
+Do not label basic Health import as AI.
+
+Apple Health:
+
+supplies data.
+
+Alignment:
+
+calculates.
+
+AI Coach:
+
+can reason over authorized relevant data later.
+
+Keep these concepts separate.
+
+==================================================
+22. AI COACH CONNECTION
+==================================================
+
+If appropriate after Health data is available, allow the existing AI Coach context layer to receive SAFE summarized signals.
+
+Example:
+
+Recent sleep trend:
+Below usual
+
+Recent activity:
+High
+
+Do not blindly send raw HealthKit records into the model.
+
+Use summarized, privacy-conscious context.
+
+==================================================
+23. PRODUCT ANALYTICS
+==================================================
+
+If Stage 3 analytics instrumentation exists, track:
+
+apple_health_connect_viewed
+
+apple_health_permission_started
+
+apple_health_connected
+
+apple_health_permission_denied
+
+apple_health_sync_completed
+
+apple_health_sync_failed
+
+apple_health_disconnected
+
+Do not include raw health values in event properties.
+
+==================================================
+24. TEST CASES
+==================================================
+
+Test:
+
+USER A
+
+Apple Health connected with data.
+
+USER B
+
+Apple Health denied.
+
+USER C
+
+Apple Health unavailable/no data.
+
+Verify all three can still use Vital Sync.
+
+Also test:
+
+Duplicate Health samples
+
+Manual + imported workout
+
+Partial Health permissions
+
+Disconnect/reconnect
+
+User isolation
+
+Recovery updates
+
+Alignment updates
+
+App restart
+
+Mobile background/foreground transition
+
+==================================================
+25. DO NOT BUILD YET
+==================================================
+
+Do NOT automatically start:
+
+Garmin
+
+WHOOP
+
+Oura
+
+Fitbit
+
+Strava
+
+Voice logging
+
+Photo logging
+
+Computer vision
+
+Advanced adaptive programming
+
+Fatigue-aware streaks
+
+Deep training redesign
+
+unless the re-audit proves one of those has higher foundational priority.
+
+One wearable done correctly is better than six broken integrations.
+
+==================================================
+26. MARKETING MISMATCH
+==================================================
+
+The August 24 report also flagged a possible marketing/product mismatch.
+
+Do NOT blindly rewrite the website based on old evidence.
+
+First verify the CURRENT marketing site.
+
+If the site cannot be verified:
+
+report:
+
+UNVERIFIED
+
+Do not claim it is still wrong.
+
+If verified mismatches exist, list them separately.
+
+Do not mix website cleanup into the Apple Health implementation unless explicitly approved.
+
+==================================================
+27. FITBIT / GEMINI COMPETITIVE CONTEXT
+==================================================
+
+The latest Competition Intelligence identified Fitbit Premium's Gemini-powered health coach as a major indirect threat.
+
+Do NOT attempt to clone Fitbit.
+
+Do NOT try to compete with Google on hardware distribution.
+
+Vital Sync's differentiation should remain:
+
+TRAINING
++
+NUTRITION
++
+RECOVERY
++
+ALIGNMENT
++
+CONSISTENCY / GAMIFICATION
+
+Apple Health should strengthen Vital Sync's data supply.
+
+It should not turn Vital Sync into a Fitbit clone.
+
+==================================================
+28. FATIGUE-AWARE STREAKS
+==================================================
+
+Do NOT build fatigue-aware streaks during this stage.
+
+However, preserve architecture so future Recovery/Health signals can later support:
+
+TRAIN
+
+RECOVER
+
+ADAPTIVE DAY
+
+without destroying streak progress.
+
+This is a later stage.
+
+==================================================
+29. TRAINING DEPTH
+==================================================
+
+If Apple Health is complete later, a major future priority remains:
+
+real workout depth:
+
+Exercises
+
+Sets
+
+Reps
+
+Weight
+
+RPE
+
+Volume
+
+PRs
+
+Progressive overload
+
+Do NOT build this automatically after Apple Health.
+
+Wait for approval.
+
+==================================================
+30. RE-AUDIT OUTPUT FIRST
+==================================================
+
+Before implementing the selected next stage, show me:
+
+CURRENT VITAL SYNC STATE
+
+Multi-user:
+COMPLETE / PARTIAL / MISSING
+
+Squads:
+COMPLETE / PARTIAL / MISSING
+
+Analytics:
+COMPLETE / PARTIAL / MISSING
+
+Alignment:
+COMPLETE / PARTIAL / MISSING
+
+Recovery:
+COMPLETE / PARTIAL / MISSING
+
+AI Coach:
+COMPLETE / PARTIAL / MISSING
+
+Training Depth:
+COMPLETE / PARTIAL / MISSING
+
+Wearables:
+COMPLETE / PARTIAL / MISSING
+
+Nutrition:
+COMPLETE / PARTIAL / MISSING
+
+Then state:
+
+RECOMMENDED NEXT STAGE:
+
+[stage]
+
+WHY:
+
+[evidence]
+
+==================================================
+31. EXECUTION RULE
+==================================================
+
+If the re-audit identifies a FOUNDATION problem such as:
+
+broken user isolation
+
+fake Squad production activity
+
+broken authentication
+
+broken analytics data integrity
+
+STOP.
+
+Do NOT move into Apple Health.
+
+Fix or ask for approval regarding the foundational blocker first.
+
+==================================================
+32. FINAL ACCEPTANCE
+==================================================
+
+When the approved next stage is implemented:
+
+Run:
+
+- Functional tests
+- User isolation tests
+- Mobile regression tests
+- API regression tests
+- Existing Alignment tests
+- Recovery tests
+- Analytics tests if applicable
+- Authentication tests
+
+Do not mark the stage complete with known critical failures.
+
+==================================================
+33. FINAL REPORT
+==================================================
+
+When finished:
+
+STOP.
+
+Report:
+
+1. Current-state re-audit
+2. Which August 24 findings were still accurate
+3. Which findings were stale
+4. Which previous stages are confirmed complete
+5. Next stage selected
+6. Why it was selected
+7. Files modified
+8. Database changes
+9. API changes
+10. Mobile changes
+11. Security/privacy changes
+12. Analytics events added
+13. Tests performed
+14. Test results
+15. Regression results
+16. Bugs found
+17. Bugs fixed
+18. Remaining unresolved intelligence recommendations
+19. Recommended future stage
+
+Do NOT automatically begin the future stage.
+
+Wait for my approval.
