@@ -660,7 +660,13 @@ export default function MissionScreen() {
   const queryClient = useQueryClient();
   const countdown = useCountdown();
 
-  const { data: mission, isLoading: missionLoading } = useGetTodayMission();
+  const {
+    data: mission,
+    isLoading: missionLoading,
+    isError: missionError,
+    isFetching: missionFetching,
+    refetch: refetchMission,
+  } = useGetTodayMission();
   const { data: stats } = useGetStats();
   const { data: profile } = useGetProfile();
   const completeMission = useCompleteMission();
@@ -1259,6 +1265,42 @@ export default function MissionScreen() {
           </View>
         )}
 
+        {missionError && !mission && (
+          <View
+            style={styles.missionErrorCard}
+            accessibilityRole="alert"
+          >
+            <View style={styles.missionErrorIcon}>
+              <Feather name="alert-triangle" size={20} color="#fb923c" />
+            </View>
+            <Text style={styles.missionErrorTitle}>DIRECTIVE UNAVAILABLE</Text>
+            <Text style={styles.missionErrorBody}>
+              Your mission did not load. Retry now so today&apos;s XP and streak stay within reach.
+            </Text>
+            <Pressable
+              testID="retry-mission-btn"
+              accessibilityRole="button"
+              accessibilityLabel="Retry today's mission"
+              style={({ pressed }) => [
+                styles.missionRetryBtn,
+                pressed && { opacity: 0.82 },
+                missionFetching && { opacity: 0.6 },
+              ]}
+              onPress={() => void refetchMission()}
+              disabled={missionFetching}
+            >
+              {missionFetching ? (
+                <ActivityIndicator color="#000000" size="small" />
+              ) : (
+                <>
+                  <Feather name="refresh-cw" size={14} color="#000000" />
+                  <Text style={styles.missionRetryText}>RETRY MISSION</Text>
+                </>
+              )}
+            </Pressable>
+          </View>
+        )}
+
         {/* ── HERO MISSION CARD ── */}
         {mission && !completed && (
           <View style={[styles.heroCard, { borderColor: missionCat.border }]}>
@@ -1609,6 +1651,60 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontSize: 10,
       color: colors.mutedForeground,
       letterSpacing: 3,
+    },
+    missionErrorCard: {
+      marginHorizontal: 20,
+      marginBottom: 20,
+      padding: 22,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: "rgba(251,146,60,0.35)",
+      backgroundColor: colors.card,
+      alignItems: "center",
+    },
+    missionErrorIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: "rgba(251,146,60,0.35)",
+      backgroundColor: "rgba(251,146,60,0.10)",
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 14,
+    },
+    missionErrorTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 15,
+      color: colors.foreground,
+      letterSpacing: 1.4,
+      textAlign: "center",
+    },
+    missionErrorBody: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.mutedForeground,
+      textAlign: "center",
+      marginTop: 7,
+      marginBottom: 16,
+    },
+    missionRetryBtn: {
+      minHeight: 44,
+      minWidth: 180,
+      paddingHorizontal: 20,
+      borderRadius: colors.radius,
+      backgroundColor: colors.primary,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+    },
+    missionRetryText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      color: "#000000",
+      letterSpacing: 1.8,
     },
 
     // ── Greeting ──

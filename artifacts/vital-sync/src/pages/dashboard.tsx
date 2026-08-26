@@ -9,7 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, TrendingUp, Heart, Droplets, Users, Utensils, Lock, Trophy, Skull } from "lucide-react";
+import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, TrendingUp, Heart, Droplets, Users, Utensils, Lock, Trophy, Skull, RefreshCw } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useActionReward } from "@/hooks/use-action-reward";
@@ -165,7 +165,13 @@ function StreakAtRiskBanner({
 export function DashboardPage() {
   const { user } = useUser();
   const { data: stats, isLoading: statsLoading } = useGetStats();
-  const { data: mission, isLoading: missionLoading } = useGetTodayMission();
+  const {
+    data: mission,
+    isLoading: missionLoading,
+    isError: missionError,
+    isFetching: missionFetching,
+    refetch: refetchMission,
+  } = useGetTodayMission();
   const { data: missions } = useGetMissions();
   const { data: dailyReward } = useGetDailyReward();
   const { data: alignment } = useGetAlignment();
@@ -765,6 +771,36 @@ export function DashboardPage() {
       {/* MISSION CARD — leads the screen */}
       {missionLoading ? (
         <Skeleton className="h-48 rounded-3xl" />
+      ) : missionError && !mission ? (
+        <div
+          role="alert"
+          className="bg-card border border-orange-500/30 p-6 md:p-8 rounded-3xl text-center space-y-4"
+        >
+          <div className="w-11 h-11 mx-auto rounded-full bg-orange-500/10 border border-orange-500/30 flex items-center justify-center">
+            <AlertTriangle className="w-5 h-5 text-orange-400" />
+          </div>
+          <div>
+            <h3 className="text-lg font-black uppercase tracking-wide text-white">Directive unavailable</h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              Your mission did not load. Retry now so today&apos;s XP and streak stay within reach.
+            </p>
+          </div>
+          <Button
+            type="button"
+            onClick={() => void refetchMission()}
+            disabled={missionFetching}
+            className="h-11 px-6 bg-primary text-black hover:bg-primary/90 font-black uppercase tracking-wider"
+          >
+            {missionFetching ? (
+              "Retrying..."
+            ) : (
+              <>
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Retry Mission
+              </>
+            )}
+          </Button>
+        </div>
       ) : mission ? (
         <div className={cn(
           "bg-card border p-6 md:p-8 rounded-3xl relative overflow-hidden transition-all duration-500",
