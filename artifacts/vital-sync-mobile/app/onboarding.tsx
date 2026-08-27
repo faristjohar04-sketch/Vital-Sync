@@ -366,6 +366,25 @@ export default function OnboardingScreen() {
     router.replace("/(tabs)");
   };
 
+  const finishQuickStart = async () => {
+    tap();
+    const quickStartData: Partial<OnboardingData> = {
+      coreFocus: "Consistency",
+      selectedCoreFocus: "Consistency",
+      recommendedCoreFocus: "Consistency",
+      recommendationAccepted: false,
+      profileName: "Consistency Builder",
+    };
+    quickStartData.startingPlan = computePlan(quickStartData);
+    quickStartData.weekProtocol = computeProtocol(quickStartData);
+    await AsyncStorage.setItem(ONBOARDING_KEY, JSON.stringify(quickStartData));
+    void trackAnalyticsEvent("onboarding_completed", {
+      goal: "skipped",
+      trainingStyle: "skipped",
+    }, { platform: "mobile", screen: "onboarding" });
+    router.replace("/(tabs)");
+  };
+
   const canContinue = (() => {
     switch (step) {
       case 1: return !!data.primaryGoal;
@@ -402,7 +421,16 @@ export default function OnboardingScreen() {
             <Pressable onPress={() => next()} style={styles.beginBtn}>
               <Text style={styles.beginBtnText}>BEGIN ASSESSMENT</Text>
             </Pressable>
-            <Text style={styles.timeTxt}>Takes about 60 seconds.</Text>
+            <Pressable
+              testID="skip-assessment-btn"
+              accessibilityRole="button"
+              accessibilityLabel="Skip assessment and start today's mission"
+              onPress={finishQuickStart}
+              style={styles.skipBtn}
+            >
+              <Text style={styles.skipBtnText}>SKIP ASSESSMENT</Text>
+            </Pressable>
+            <Text style={styles.timeTxt}>Takes about 60 seconds · Personalize later</Text>
           </View>
         );
 
@@ -856,6 +884,17 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   timeTxt: { fontSize: 11, color: MUTED, letterSpacing: 0.5 },
+  skipBtn: {
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    marginBottom: 8,
+  },
+  skipBtnText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: MUTED,
+    letterSpacing: 1.8,
+  },
 
   // ── Step frame ───────────────────────────────────────────────────────────────
   stepLabel: {
