@@ -1013,6 +1013,126 @@ export default function MissionScreen() {
   const firstName = getFirstName(profile?.name);
   const greeting = getGreeting();
 
+  const missionAction = (
+    <>
+      {missionError && !mission && (
+        <View
+          style={styles.missionErrorCard}
+          accessibilityRole="alert"
+        >
+          <View style={styles.missionErrorIcon}>
+            <Feather name="alert-triangle" size={20} color="#fb923c" />
+          </View>
+          <Text style={styles.missionErrorTitle}>DIRECTIVE UNAVAILABLE</Text>
+          <Text style={styles.missionErrorBody}>
+            Your mission did not load. Retry now so today&apos;s XP and streak stay within reach.
+          </Text>
+          <Pressable
+            testID="retry-mission-btn"
+            accessibilityRole="button"
+            accessibilityLabel="Retry today's mission"
+            style={({ pressed }) => [
+              styles.missionRetryBtn,
+              pressed && { opacity: 0.82 },
+              missionFetching && { opacity: 0.6 },
+            ]}
+            onPress={() => void refetchMission()}
+            disabled={missionFetching}
+          >
+            {missionFetching ? (
+              <ActivityIndicator color="#000000" size="small" />
+            ) : (
+              <>
+                <Feather name="refresh-cw" size={14} color="#000000" />
+                <Text style={styles.missionRetryText}>RETRY MISSION</Text>
+              </>
+            )}
+          </Pressable>
+        </View>
+      )}
+
+      {/* ── HERO MISSION CARD ── */}
+      {mission && !completed && (
+        <View style={[styles.heroCard, { borderColor: missionCat.border }]}>
+          {/* Glow accent top-right */}
+          <View style={[styles.heroGlowAccent, { backgroundColor: missionCat.color }]} />
+
+          <View style={styles.heroCardTopRow}>
+            <Text style={styles.heroCardEyebrow}>TODAY&apos;S DIRECTIVE</Text>
+            <View style={[styles.catBadge, { borderColor: missionCat.border }]}>
+              <Text style={[styles.catBadgeText, { color: missionCat.color }]}>{mission.category}</Text>
+            </View>
+          </View>
+
+          <Text style={styles.heroMissionTitle}>{mission.title}</Text>
+
+          <Text style={styles.heroMissionDesc}>
+            {mission.briefing ?? mission.description}
+          </Text>
+
+          <View style={styles.heroXpRow}>
+            <View style={[styles.heroXpChip, { backgroundColor: missionCat.bg, borderColor: missionCat.border }]}>
+              <Feather name="zap" size={11} color={missionCat.color} />
+              <Text style={[styles.heroXpText, { color: missionCat.color }]}>+{mission.xpReward} XP</Text>
+            </View>
+          </View>
+
+          {/* ── STREAK STAKES ── */}
+          <View style={styles.stakesRow}>
+            {(stats?.streak ?? 0) > 0 ? (
+              <>
+                <Feather
+                  name={isStreakAtRisk ? "alert-triangle" : "trending-up"}
+                  size={11}
+                  color={isStreakAtRisk ? "#f97316" : "#f59e0b"}
+                />
+                <Text style={[styles.stakesText, isStreakAtRisk && styles.stakesTextUrgent]}>
+                  {stats?.streak}-day streak on the line
+                </Text>
+                <Text style={
+                  isStreakAtRisk
+                    ? styles.stakesCountdown
+                    : countdown.hours < 12
+                    ? styles.stakesCountdownAmber
+                    : styles.stakesCountdownSoft
+                }>
+                  · {pad(countdown.hours)}h {pad(countdown.minutes)}m left
+                </Text>
+              </>
+            ) : (
+              <>
+                <Feather name="star" size={11} color={colors.primary} />
+                <Text style={[styles.stakesText, styles.stakesTextNew]}>
+                  Complete to start your first streak
+                </Text>
+              </>
+            )}
+          </View>
+
+          <Pressable
+            testID="accept-mission-btn"
+            style={({ pressed }) => [
+              styles.beginBtn,
+              pressed && styles.beginBtnPressed,
+              isPending && styles.beginBtnDisabled,
+            ]}
+            onPress={handleComplete}
+            disabled={isPending}
+          >
+            {isPending ? (
+              <ActivityIndicator color="#000000" size="small" />
+            ) : (
+              <>
+                <Feather name="check" size={16} color="#000000" />
+                <Text style={styles.beginBtnText}>BEGIN MISSION</Text>
+              </>
+            )}
+          </Pressable>
+        </View>
+      )}
+    </>
+  );
+
   if (missionLoading) {
     return (
       <View style={[styles.loadingContainer, { paddingTop: topPad + 20 }]}>
@@ -1162,6 +1282,9 @@ export default function MissionScreen() {
           <Text style={styles.greetingTagline}>KEEP THE PROMISE.</Text>
         </View>
 
+        {/* Keep today&apos;s mission above supporting stats and rewards on mobile. */}
+        {missionAction}
+
         {/* ── XP LEVEL BAR ── */}
         {stats && (
           <View style={styles.levelBarWrap}>
@@ -1261,123 +1384,6 @@ export default function MissionScreen() {
               {reminderEnabling
                 ? <ActivityIndicator color="#000000" size="small" />
                 : <Text style={styles.reminderBtnText}>ENABLE REMINDERS</Text>}
-            </Pressable>
-          </View>
-        )}
-
-        {missionError && !mission && (
-          <View
-            style={styles.missionErrorCard}
-            accessibilityRole="alert"
-          >
-            <View style={styles.missionErrorIcon}>
-              <Feather name="alert-triangle" size={20} color="#fb923c" />
-            </View>
-            <Text style={styles.missionErrorTitle}>DIRECTIVE UNAVAILABLE</Text>
-            <Text style={styles.missionErrorBody}>
-              Your mission did not load. Retry now so today&apos;s XP and streak stay within reach.
-            </Text>
-            <Pressable
-              testID="retry-mission-btn"
-              accessibilityRole="button"
-              accessibilityLabel="Retry today's mission"
-              style={({ pressed }) => [
-                styles.missionRetryBtn,
-                pressed && { opacity: 0.82 },
-                missionFetching && { opacity: 0.6 },
-              ]}
-              onPress={() => void refetchMission()}
-              disabled={missionFetching}
-            >
-              {missionFetching ? (
-                <ActivityIndicator color="#000000" size="small" />
-              ) : (
-                <>
-                  <Feather name="refresh-cw" size={14} color="#000000" />
-                  <Text style={styles.missionRetryText}>RETRY MISSION</Text>
-                </>
-              )}
-            </Pressable>
-          </View>
-        )}
-
-        {/* ── HERO MISSION CARD ── */}
-        {mission && !completed && (
-          <View style={[styles.heroCard, { borderColor: missionCat.border }]}>
-            {/* Glow accent top-right */}
-            <View style={[styles.heroGlowAccent, { backgroundColor: missionCat.color }]} />
-
-            <View style={styles.heroCardTopRow}>
-              <Text style={styles.heroCardEyebrow}>TODAY'S DIRECTIVE</Text>
-              <View style={[styles.catBadge, { borderColor: missionCat.border }]}>
-                <Text style={[styles.catBadgeText, { color: missionCat.color }]}>{mission.category}</Text>
-              </View>
-            </View>
-
-            <Text style={styles.heroMissionTitle}>{mission.title}</Text>
-
-            <Text style={styles.heroMissionDesc}>
-              {mission.briefing ?? mission.description}
-            </Text>
-
-            <View style={styles.heroXpRow}>
-              <View style={[styles.heroXpChip, { backgroundColor: missionCat.bg, borderColor: missionCat.border }]}>
-                <Feather name="zap" size={11} color={missionCat.color} />
-                <Text style={[styles.heroXpText, { color: missionCat.color }]}>+{mission.xpReward} XP</Text>
-              </View>
-            </View>
-
-            {/* ── STREAK STAKES ── */}
-            <View style={styles.stakesRow}>
-              {(stats?.streak ?? 0) > 0 ? (
-                <>
-                  <Feather
-                    name={isStreakAtRisk ? "alert-triangle" : "trending-up"}
-                    size={11}
-                    color={isStreakAtRisk ? "#f97316" : "#f59e0b"}
-                  />
-                  <Text style={[styles.stakesText, isStreakAtRisk && styles.stakesTextUrgent]}>
-                    {stats?.streak}-day streak on the line
-                  </Text>
-                  {/* Always show the deadline — tiered urgency by time remaining */}
-                  <Text style={
-                    isStreakAtRisk
-                      ? styles.stakesCountdown          // orange  < 6 h
-                      : countdown.hours < 12
-                      ? styles.stakesCountdownAmber     // amber   6–12 h
-                      : styles.stakesCountdownSoft      // muted   > 12 h
-                  }>
-                    · {pad(countdown.hours)}h {pad(countdown.minutes)}m left
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <Feather name="star" size={11} color={colors.primary} />
-                  <Text style={[styles.stakesText, styles.stakesTextNew]}>
-                    Complete to start your first streak
-                  </Text>
-                </>
-              )}
-            </View>
-
-            <Pressable
-              testID="accept-mission-btn"
-              style={({ pressed }) => [
-                styles.beginBtn,
-                pressed && styles.beginBtnPressed,
-                isPending && styles.beginBtnDisabled,
-              ]}
-              onPress={handleComplete}
-              disabled={isPending}
-            >
-              {isPending ? (
-                <ActivityIndicator color="#000000" size="small" />
-              ) : (
-                <>
-                  <Feather name="check" size={16} color="#000000" />
-                  <Text style={styles.beginBtnText}>BEGIN MISSION</Text>
-                </>
-              )}
             </Pressable>
           </View>
         )}
