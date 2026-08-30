@@ -1124,7 +1124,7 @@ export default function MissionScreen() {
             ) : (
               <>
                 <Feather name="check" size={16} color="#000000" />
-                <Text style={styles.beginBtnText}>BEGIN MISSION</Text>
+                <Text style={styles.beginBtnText}>COMPLETE MISSION</Text>
               </>
             )}
           </Pressable>
