@@ -22,6 +22,7 @@ import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { BellRing } from "lucide-react";
 import { applyMissionCompletionToCache } from "@/lib/mission-completion-cache";
 import { useUser } from "@clerk/react";
+import { useUtcDateKey } from "@/hooks/use-utc-date-key";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -186,6 +187,7 @@ export function DashboardPage() {
   const { captureAndShow } = useActionReward();
 
   const missionCountdown = useTimeUntilMidnight();
+  const bossTodayKey = useUtcDateKey();
 
   // todayKey — tracks the current LOCAL calendar date ("YYYY-MM-DD") and refreshes at every
   // local midnight. The streak forecast reads this value so day labels and the "NOW" dot always
@@ -559,8 +561,7 @@ export function DashboardPage() {
 
       {/* ACTIVE BOSS BATTLE — surfaces check-in on the dashboard so users never forget */}
       {(() => {
-        const today = new Date().toISOString().split("T")[0];
-        const activeBoss = bossBattles?.find(b => b.enrolled && b.status !== "completed" && b.lastCheckIn !== today);
+        const activeBoss = bossBattles?.find(b => b.enrolled && b.status !== "completed" && b.lastCheckIn !== bossTodayKey);
         if (!activeBoss) return null;
         const pct = Math.round((activeBoss.completedDays / activeBoss.durationDays) * 100);
         return (
