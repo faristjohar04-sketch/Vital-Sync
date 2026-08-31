@@ -20,8 +20,14 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { scheduleStreakNotification, scheduleMorningBriefing, getNotificationPermissionStatus } from "@/hooks/useStreakNotifications";
-import Constants from "expo-constants";
+import {
+  scheduleStreakNotification,
+  scheduleMorningBriefing,
+  getNotificationPermissionStatus,
+  getMissionAlertsEnabled,
+  registerExpoPushToken,
+  unregisterExpoPushToken,
+} from "@/hooks/useStreakNotifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 if (Platform.OS !== "web") {
@@ -57,6 +63,44 @@ function AnalyticsBridge({ children }: { children: React.ReactNode }) {
     };
   }, [getToken]);
 
+  useEffect(() => {
+    let active = true;
+
+    Promise.all([getNotificationPermissionStatus(), getMissionAlertsEnabled()]).then(
+      async ([status, alertsEnabled]) => {
+        if (!active) return;
+
+        const authToken = await getToken();
+        if (!active || !authToken) return;
+
+        if (!alertsEnabled) {
+          try {
+            await unregisterExpoPushToken(authToken);
+          } catch {
+            // Keep the stored/current token available for a later retry.
+          }
+          return;
+        }
+
+        if (status === "granted") {
+          await Promise.all([
+            scheduleStreakNotification(),
+            scheduleMorningBriefing(),
+          ]);
+          try {
+            await registerExpoPushToken(authToken);
+          } catch {
+            // Non-fatal — token registration failure should not block startup.
+          }
+        }
+      },
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [getToken]);
+
   return <>{children}</>;
 }
 
@@ -77,32 +121,6 @@ export default function RootLayout() {
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded, fontError]);
-
-  useEffect(() => {
-    getNotificationPermissionStatus().then(async (status) => {
-      if (status === "granted") {
-        scheduleStreakNotification();
-        scheduleMorningBriefing();
-        if (Platform.OS !== "web" && domain) {
-          try {
-            const projectId =
-              (Constants.expoConfig?.extra?.eas?.projectId as string | undefined) ??
-              (Constants.easConfig?.projectId as string | undefined);
-            const tokenData = await Notifications.getExpoPushTokenAsync(
-              projectId ? { projectId } : {}
-            );
-            await fetch(`https://${domain}/api/push/expo-token`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ token: tokenData.data }),
-            });
-          } catch {
-            // Non-fatal — token registration failure should not block startup
-          }
-        }
-      }
-    });
-  }, []);
 
   const handleSplashComplete = useCallback(() => {
     setShowAnimatedSplash(false);

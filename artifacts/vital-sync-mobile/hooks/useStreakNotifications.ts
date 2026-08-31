@@ -1,9 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 const NOTIF_ID_KEY = "streak_daily_notif_id";
 const MISSION_ALERTS_ENABLED_KEY = "mission_alerts_enabled";
+export const EXPO_PUSH_TOKEN_KEY = "expo_push_token";
+
+let expoPushSyncQueue: Promise<void> = Promise.resolve();
 
 export type StreakNotifContext = {
   streak?: number;
@@ -38,6 +42,94 @@ export async function getNotificationPermissionStatus(): Promise<NotificationPer
   };
   if (result.granted) return "granted";
   return result.canAskAgain ? "undetermined" : "denied";
+}
+
+/**
+ * Removes the device's server-registered Expo token when the user opts out.
+ * Keep the local token until the server confirms deletion so a transient
+ * network failure can be retried rather than losing the identifier.
+ */
+function runExpoPushSync(operation: () => Promise<void>): Promise<void> {
+  const result = expoPushSyncQueue.then(operation, operation);
+  expoPushSyncQueue = result.catch(() => {});
+  return result;
+}
+
+async function getCurrentExpoPushToken(): Promise<string> {
+  const projectId =
+    (Constants.expoConfig?.extra?.eas?.projectId as string | undefined) ??
+    (Constants.easConfig?.projectId as string | undefined);
+  const tokenData = await Notifications.getExpoPushTokenAsync(
+    projectId ? { projectId } : {},
+  );
+  return tokenData.data;
+}
+
+function getExpoPushEndpoint(): string {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN;
+  if (!domain) {
+    throw new Error("EXPO_PUBLIC_DOMAIN is required to sync the Expo push token.");
+  }
+  return `https://${domain}/api/push/expo-token`;
+}
+
+async function deleteExpoPushToken(token: string, authToken: string): Promise<void> {
+  const response = await fetch(getExpoPushEndpoint(), {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${authToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ token }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Expo push token removal failed with status ${response.status}.`);
+  }
+
+  await AsyncStorage.removeItem(EXPO_PUSH_TOKEN_KEY);
+}
+
+export async function registerExpoPushToken(authToken: string): Promise<void> {
+  if (Platform.OS === "web") return;
+
+  return runExpoPushSync(async () => {
+    if (!(await getMissionAlertsEnabled())) return;
+
+    const token = await getCurrentExpoPushToken();
+    if (!(await getMissionAlertsEnabled())) return;
+
+    const response = await fetch(getExpoPushEndpoint(), {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ token }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Expo push token registration failed with status ${response.status}.`);
+    }
+
+    if (!(await getMissionAlertsEnabled())) {
+      await deleteExpoPushToken(token, authToken);
+      return;
+    }
+
+    await AsyncStorage.setItem(EXPO_PUSH_TOKEN_KEY, token);
+  });
+}
+
+export async function unregisterExpoPushToken(authToken: string): Promise<void> {
+  if (Platform.OS === "web") return;
+
+  return runExpoPushSync(async () => {
+    const token =
+      (await AsyncStorage.getItem(EXPO_PUSH_TOKEN_KEY)) ??
+      (await getCurrentExpoPushToken());
+    await deleteExpoPushToken(token, authToken);
+  });
 }
 
 /**

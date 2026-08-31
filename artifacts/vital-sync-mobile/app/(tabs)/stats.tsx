@@ -1,5 +1,6 @@
 import { useGetStats } from "@workspace/api-client-react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useAuth } from "@clerk/expo";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import React, { useCallback, useRef, useState } from "react";
 import {
@@ -21,6 +22,8 @@ import {
   enableMissionAlerts,
   getMissionAlertsEnabled,
   getNotificationPermissionStatus,
+  registerExpoPushToken,
+  unregisterExpoPushToken,
   type NotificationPermissionStatus,
 } from "@/hooks/useStreakNotifications";
 
@@ -44,6 +47,7 @@ function getLevelName(level: number): string {
 }
 
 export default function StatsScreen() {
+  const { getToken } = useAuth();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { data: stats, isLoading } = useGetStats();
@@ -79,6 +83,14 @@ export default function StatsScreen() {
         previousPermissionStatus.current = permissionStatus;
         if (permissionWasGrantedInSettings) {
           await enableMissionAlerts();
+          const authToken = await getToken();
+          if (authToken) {
+            try {
+              await registerExpoPushToken(authToken);
+            } catch (error) {
+              console.warn("Could not register Expo push token:", error);
+            }
+          }
         }
 
         if (!isFocused) return;
@@ -89,7 +101,7 @@ export default function StatsScreen() {
       return () => {
         isFocused = false;
       };
-    }, [getCurrentNotificationState]),
+    }, [getCurrentNotificationState, getToken]),
   );
 
   const handleNotifToggle = async () => {
@@ -101,9 +113,28 @@ export default function StatsScreen() {
     try {
       if (notifStatus === "granted" && missionAlertsEnabled) {
         await disableMissionAlerts();
+        try {
+          const authToken = await getToken();
+          if (!authToken) {
+            throw new Error("Authentication is required to unregister the Expo push token.");
+          }
+          await unregisterExpoPushToken(authToken);
+        } catch (error) {
+          // Local alerts are already disabled; keep the token for a later retry
+          // if the server cannot be reached during opt-out.
+          console.warn("Could not unregister Expo push token:", error);
+        }
         await AsyncStorage.setItem(REMINDER_DISMISSED_KEY, "1");
       } else {
         await enableMissionAlerts();
+        const authToken = await getToken();
+        if (authToken) {
+          try {
+            await registerExpoPushToken(authToken);
+          } catch (error) {
+            console.warn("Could not register Expo push token:", error);
+          }
+        }
         await AsyncStorage.removeItem(REMINDER_DISMISSED_KEY);
       }
       const { permissionStatus, enabled } = await getCurrentNotificationState();
