@@ -173,89 +173,142 @@ router.get("/missions/today", async (req, res) => {
 router.post("/missions/:missionId/complete", async (req, res) => {
   const { userId } = req as AuthedRequest;
   const missionId = parseInt(req.params.missionId);
+  const ensuredProfile = await getOrCreateProfile(userId);
 
-  const [mission] = await db
-    .select()
-    .from(missionsTable)
-    .where(and(eq(missionsTable.id, missionId), eq(missionsTable.userId, userId)))
-    .limit(1);
-  if (!mission) { res.status(404).json({ error: "Mission not found" }); return; }
+  const completion = await db.transaction(async (tx) => {
+    const [mission] = await tx
+      .select()
+      .from(missionsTable)
+      .where(and(eq(missionsTable.id, missionId), eq(missionsTable.userId, userId)))
+      .limit(1);
+    if (!mission) return { status: "not_found" as const };
 
-  const profile = await getOrCreateProfile(userId);
-  const oldIdentityInfo = getIdentityInfo(getLevelInfo(profile.xp).level);
+    // Serialize profile rewards for this user. The conditional mission update
+    // below is the one-time claim; only its winner may update XP and streak.
+    const [profile] = await tx
+      .select()
+      .from(profileTable)
+      .where(eq(profileTable.id, ensuredProfile.id))
+      .limit(1)
+      .for("update");
+    if (!profile) throw new Error("Profile disappeared during mission completion");
 
-  if (mission.completed) {
-    const levelInfo = getLevelInfo(profile.xp);
-    const identityInfo = getIdentityInfo(levelInfo.level);
-    res.json({ mission, xpEarned: 0, newXp: profile.xp, newLevel: levelInfo.level, newStreak: profile.streak, leveledUp: false, newDisciplineScore: calcDisciplineScore(profile), promoted: false, newIdentity: null, streakRecovered: false });
+    if (mission.completed) {
+      return { status: "already_completed" as const, mission, profile };
+    }
+
+    const [updatedMission] = await tx
+      .update(missionsTable)
+      .set({ completed: true })
+      .where(and(
+        eq(missionsTable.id, missionId),
+        eq(missionsTable.userId, userId),
+        eq(missionsTable.completed, false),
+      ))
+      .returning();
+
+    if (!updatedMission) {
+      const [currentMission] = await tx
+        .select()
+        .from(missionsTable)
+        .where(and(eq(missionsTable.id, missionId), eq(missionsTable.userId, userId)))
+        .limit(1);
+      return {
+        status: "already_completed" as const,
+        mission: currentMission ?? mission,
+        profile,
+      };
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+    const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+    const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().split("T")[0];
+    const lastDate = profile.lastMissionDate;
+    const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString().split("T")[0];
+    const shieldOnCooldown = Boolean(
+      profile.streakFreezeUsedAt && profile.streakFreezeUsedAt > sevenDaysAgo,
+    );
+
+    // A single missed day is the highest-risk dropout moment. Recover it once per
+    // seven days by consuming the same Streak Shield allowance used for manual
+    // protection. Longer lapses still restart at day one.
+    const streakRecovered = Boolean(
+      profile.streak > 0
+      && lastDate === twoDaysAgo
+      && !shieldOnCooldown,
+    );
+    const newStreak = lastDate === yesterday
+      ? profile.streak + 1
+      : lastDate === today
+        ? profile.streak
+        : streakRecovered
+          ? profile.streak + 1
+          : 1;
+
+    const [updatedProfile] = await tx
+      .update(profileTable)
+      .set({
+        xp: profile.xp + mission.xpReward,
+        completedMissions: profile.completedMissions + 1,
+        streak: newStreak,
+        bestStreak: Math.max(profile.bestStreak, newStreak),
+        longestStreak: Math.max(profile.longestStreak, newStreak),
+        lastMissionDate: today,
+        ...(streakRecovered ? { streakFreezeUsedAt: yesterday } : {}),
+      })
+      .where(eq(profileTable.id, profile.id))
+      .returning();
+
+    return {
+      status: "completed" as const,
+      mission,
+      updatedMission,
+      previousProfile: profile,
+      updatedProfile,
+      newStreak,
+      streakRecovered,
+    };
+  });
+
+  if (completion.status === "not_found") {
+    res.status(404).json({ error: "Mission not found" });
     return;
   }
 
-  const [updatedMission] = await db
-    .update(missionsTable)
-    .set({ completed: true })
-    .where(eq(missionsTable.id, missionId))
-    .returning();
+  if (completion.status === "already_completed") {
+    const levelInfo = getLevelInfo(completion.profile.xp);
+    res.json({
+      mission: completion.mission,
+      xpEarned: 0,
+      newXp: completion.profile.xp,
+      newLevel: levelInfo.level,
+      newStreak: completion.profile.streak,
+      leveledUp: false,
+      newDisciplineScore: calcDisciplineScore(completion.profile),
+      promoted: false,
+      newIdentity: null,
+      streakRecovered: false,
+    });
+    return;
+  }
 
-  const today = new Date().toISOString().split("T")[0];
-  const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
-  const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().split("T")[0];
-  const lastDate = profile.lastMissionDate;
-  const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString().split("T")[0];
-  const shieldOnCooldown = Boolean(
-    profile.streakFreezeUsedAt && profile.streakFreezeUsedAt > sevenDaysAgo,
-  );
-
-  // A single missed day is the highest-risk dropout moment. Recover it once per
-  // seven days by consuming the same Streak Shield allowance used for manual
-  // protection. Longer lapses still restart at day one.
-  const streakRecovered = Boolean(
-    profile.streak > 0
-    && lastDate === twoDaysAgo
-    && !shieldOnCooldown,
-  );
-  const newStreak = lastDate === yesterday
-    ? profile.streak + 1
-    : lastDate === today
-      ? profile.streak
-      : streakRecovered
-        ? profile.streak + 1
-        : 1;
-  const newLongestStreak = Math.max(profile.longestStreak, newStreak);
-  const newBestStreak = Math.max(profile.bestStreak, newStreak);
-  const newCompletedMissions = profile.completedMissions + 1;
-  const newXp = profile.xp + mission.xpReward;
-
-  const [updatedProfile] = await db
-    .update(profileTable)
-    .set({
-      xp: newXp,
-      completedMissions: newCompletedMissions,
-      streak: newStreak,
-      bestStreak: newBestStreak,
-      longestStreak: newLongestStreak,
-      lastMissionDate: today,
-      ...(streakRecovered ? { streakFreezeUsedAt: yesterday } : {}),
-    })
-    .where(eq(profileTable.id, profile.id))
-    .returning();
-
-  const newLevelInfo = getLevelInfo(updatedProfile.xp);
+  const oldIdentityInfo = getIdentityInfo(getLevelInfo(completion.previousProfile.xp).level);
+  const newLevelInfo = getLevelInfo(completion.updatedProfile.xp);
   const newIdentityInfo = getIdentityInfo(newLevelInfo.level);
-  const newDisciplineScore = calcDisciplineScore({ ...updatedProfile, disciplineScore: 0 });
+  const newDisciplineScore = calcDisciplineScore(completion.updatedProfile);
   const promoted = newIdentityInfo.identityName !== oldIdentityInfo.identityName;
 
   res.json({
-    mission: updatedMission,
-    xpEarned: mission.xpReward,
-    newXp: updatedProfile.xp,
+    mission: completion.updatedMission,
+    xpEarned: completion.mission.xpReward,
+    newXp: completion.updatedProfile.xp,
     newLevel: newLevelInfo.level,
-    newStreak,
-    leveledUp: newLevelInfo.level > getLevelInfo(profile.xp).level,
+    newStreak: completion.newStreak,
+    leveledUp: newLevelInfo.level > getLevelInfo(completion.previousProfile.xp).level,
     newDisciplineScore,
     promoted,
     newIdentity: promoted ? newIdentityInfo.identityName : null,
-    streakRecovered,
+    streakRecovered: completion.streakRecovered,
   });
 });
 
