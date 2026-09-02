@@ -25,6 +25,10 @@ import {
 import { runNudgeEnable } from "@/lib/nudgeEnable";
 import { createMissionCompleteNudgeScheduler } from "@/lib/missionCompleteNudge";
 import {
+  createMissionCelebrationScheduler,
+  type MissionCelebrationScheduler,
+} from "@/lib/missionCelebration";
+import {
   getNotificationNudgeContent,
   NOTIF_NUDGE_DENIED_SHOWN_KEY,
   NOTIF_NUDGE_SHOWN_KEY,
@@ -691,12 +695,21 @@ export default function MissionScreen() {
   const levelUpScaleAnim = useRef(new Animated.Value(0.9)).current;
   const celebFadeAnim = useRef(new Animated.Value(0)).current;
   const celebScaleAnim = useRef(new Animated.Value(0.85)).current;
+  const celebrationSchedulerRef = useRef<MissionCelebrationScheduler | null>(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.95)).current;
   const glowAnim = useRef(new Animated.Value(0)).current;
   const progressAnim = useRef(new Animated.Value(0)).current;
   const levelProgressAnim = useRef(new Animated.Value(0)).current;
   const restoredRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      celebrationSchedulerRef.current?.cancel();
+      celebFadeAnim.stopAnimation();
+      celebScaleAnim.stopAnimation();
+    };
+  }, [celebFadeAnim, celebScaleAnim]);
 
   const [reminderStatus, setReminderStatus] = useState<NotificationPermissionStatus | null>(null);
   const [reminderDismissed, setReminderDismissed] = useState(true);
@@ -952,17 +965,27 @@ export default function MissionScreen() {
         setShowCelebration(true);
         celebFadeAnim.setValue(0);
         celebScaleAnim.setValue(0.85);
+        celebrationSchedulerRef.current?.cancel();
+        const celebrationScheduler = createMissionCelebrationScheduler(
+          () => {
+            Animated.timing(celebFadeAnim, {
+              toValue: 0,
+              duration: 350,
+              useNativeDriver: true,
+            }).start();
+          },
+          () => {
+            setShowCelebration(false);
+            nudgeScheduler.markCompletionAnimationFinished();
+            celebrationSchedulerRef.current = null;
+          },
+        );
+        celebrationSchedulerRef.current = celebrationScheduler;
         Animated.parallel([
           Animated.timing(celebFadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }),
           Animated.spring(celebScaleAnim, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }),
-        ]).start(() => {
-          setTimeout(() => {
-            Animated.timing(celebFadeAnim, { toValue: 0, duration: 350, useNativeDriver: true }).start(() => {
-              setShowCelebration(false);
-              nudgeScheduler.markCompletionAnimationFinished();
-            });
-          }, 1900);
-        });
+        ]).start();
+        celebrationScheduler.start();
         cancelStreakNotification();
         cancelMorningBriefing();
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
