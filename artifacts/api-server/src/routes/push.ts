@@ -143,35 +143,46 @@ router.post("/push/subscribe", async (req, res) => {
     return;
   }
 
+  const [created] = await db
+    .insert(pushSubscriptionsTable)
+    .values({
+      userId,
+      endpoint,
+      p256dh: keys.p256dh,
+      auth: keys.auth,
+    })
+    .onConflictDoNothing({ target: pushSubscriptionsTable.endpoint })
+    .returning();
+
+  if (created) {
+    res.json({ subscribed: true });
+    return;
+  }
+
   const [existing] = await db
     .select()
     .from(pushSubscriptionsTable)
     .where(eq(pushSubscriptionsTable.endpoint, endpoint))
     .limit(1);
 
-  if (existing) {
-    // Update userId in case device re-subscribes under a different account
-    if (existing.userId !== userId) {
-      await db
-        .update(pushSubscriptionsTable)
-        .set({ userId })
-        .where(eq(pushSubscriptionsTable.id, existing.id));
-    }
-    res.json({ subscribed: true });
+  if (!existing || existing.userId !== userId) {
+    res.status(409).json({ error: "Push subscription belongs to another account." });
     return;
   }
 
-  await db.insert(pushSubscriptionsTable).values({
-    userId,
-    endpoint,
-    p256dh: keys.p256dh,
-    auth: keys.auth,
-  });
+  await db
+    .update(pushSubscriptionsTable)
+    .set({ p256dh: keys.p256dh, auth: keys.auth })
+    .where(and(
+      eq(pushSubscriptionsTable.id, existing.id),
+      eq(pushSubscriptionsTable.userId, userId),
+    ));
 
   res.json({ subscribed: true });
 });
 
 router.post("/push/unsubscribe", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const { endpoint } = req.body ?? {};
   if (!endpoint) {
     res.status(400).json({ error: "Missing endpoint." });
@@ -179,7 +190,10 @@ router.post("/push/unsubscribe", async (req, res) => {
   }
   await db
     .delete(pushSubscriptionsTable)
-    .where(eq(pushSubscriptionsTable.endpoint, endpoint));
+    .where(and(
+      eq(pushSubscriptionsTable.endpoint, endpoint),
+      eq(pushSubscriptionsTable.userId, userId),
+    ));
   res.json({ subscribed: false });
 });
 
