@@ -1,251 +1,251 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// ── Mocks must be hoisted above imports ──────────────────────────────────────
-// All paths are relative to THIS test file (src/lib/__tests__/), not to
-// reminderScheduler.ts (src/lib/). So "../routes/push" from the source
-// becomes "../../routes/push" from here.
-
-const mockSendPushToAll = vi.fn().mockResolvedValue(undefined);
-const mockSendExpoPushToAll = vi.fn().mockResolvedValue(undefined);
-let mockPushEnabled = true;
+const {
+  mockSendPushToUser,
+  mockSendExpoPushToUser,
+  mockDbSelect,
+  mockDbUpdate,
+} = vi.hoisted(() => ({
+  mockSendPushToUser: vi.fn().mockResolvedValue(undefined),
+  mockSendExpoPushToUser: vi.fn().mockResolvedValue(undefined),
+  mockDbSelect: vi.fn(),
+  mockDbUpdate: vi.fn(),
+}));
 
 vi.mock("../../routes/push", () => ({
-  get pushEnabled() {
-    return mockPushEnabled;
-  },
-  sendPushToAll: (...args: unknown[]) => mockSendPushToAll(...args),
-  sendExpoPushToAll: (...args: unknown[]) => mockSendExpoPushToAll(...args),
+  pushEnabled: true,
+  sendPushToUser: (...args: unknown[]) => mockSendPushToUser(...args),
+  sendExpoPushToUser: (...args: unknown[]) => mockSendExpoPushToUser(...args),
 }));
-
-const mockGetOrCreateProfile = vi.fn();
-vi.mock("../../routes/profile", () => ({
-  getOrCreateProfile: (...args: unknown[]) => mockGetOrCreateProfile(...args),
-}));
-
-// Chainable query builder that resolves to configurable rows.
-function makeSelectChain(rows: unknown[]) {
-  const chain: Record<string, unknown> = {};
-  chain["from"] = () => chain;
-  chain["where"] = () => chain;
-  chain["limit"] = () => Promise.resolve(rows);
-  return chain;
-}
-
-const mockDbSelect = vi.fn();
-const mockDbUpdate = vi.fn();
 
 vi.mock("@workspace/db", () => ({
   db: {
     select: (...args: unknown[]) => mockDbSelect(...args),
     update: (...args: unknown[]) => mockDbUpdate(...args),
   },
-  missionsTable: {},
-  profileTable: {},
+  missionsTable: {
+    userId: "missions.userId",
+    date: "missions.date",
+  },
+  profileTable: {
+    id: "profile.id",
+    clerkId: "profile.clerkId",
+    firstBreakWarnSentStreak: "profile.firstBreakWarnSentStreak",
+  },
 }));
 
 vi.mock("drizzle-orm", () => ({
-  eq: vi.fn(),
+  and: vi.fn((...conditions: unknown[]) => ({ and: conditions })),
+  eq: vi.fn((column: unknown, value: unknown) => ({ eq: [column, value] })),
+  isNotNull: vi.fn((column: unknown) => ({ isNotNull: column })),
+  isNull: vi.fn((column: unknown) => ({ isNull: column })),
+  lt: vi.fn((column: unknown, value: unknown) => ({ lt: [column, value] })),
+  or: vi.fn((...conditions: unknown[]) => ({ or: conditions })),
 }));
 
 vi.mock("../logger", () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
-// ── Import the module under test AFTER mocks are registered ──────────────────
-
 import {
   checkAndSendFirstBreakWarning,
   _resetFirstBreakStateForTest,
+  _runReminderSchedulerTickForTest,
 } from "../reminderScheduler";
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
 const TODAY = "2026-08-12";
+const USER_ID = "user-multi-day-streak";
 
 function makeProfile(overrides: Record<string, unknown> = {}) {
-  return { id: 1, streak: 7, firstBreakWarnSentStreak: null, ...overrides };
+  return {
+    id: 1,
+    clerkId: USER_ID,
+    streak: 7,
+    firstBreakWarnSentStreak: null,
+    ...overrides,
+  };
 }
 
-function setupUpdateChain() {
-  const whereStub = vi.fn().mockResolvedValue(undefined);
-  const setStub = vi.fn().mockReturnValue({ where: whereStub });
-  mockDbUpdate.mockReturnValue({ set: setStub });
-  return { setStub, whereStub };
+function makeProfilesSelectChain(
+  rowsOrPromise:
+    | Array<ReturnType<typeof makeProfile>>
+    | Promise<Array<ReturnType<typeof makeProfile>>>,
+) {
+  return {
+    from: vi.fn().mockReturnValue({
+      where: vi.fn().mockReturnValue(rowsOrPromise),
+    }),
+  };
 }
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
+function makeMissionSelectChain(rows: Array<{ date: string; completed: boolean }>) {
+  const chain: Record<string, unknown> = {};
+  chain.from = () => chain;
+  chain.where = () => chain;
+  chain.limit = () => Promise.resolve(rows);
+  return chain;
+}
+
+function queueSchedulerData(
+  profiles: Array<ReturnType<typeof makeProfile>>,
+  missionRows: Array<Array<{ date: string; completed: boolean }>>,
+) {
+  mockDbSelect.mockReturnValueOnce(makeProfilesSelectChain(profiles));
+  for (const rows of missionRows) {
+    mockDbSelect.mockReturnValueOnce(makeMissionSelectChain(rows));
+  }
+}
+
+function setupClaimChain(results: Array<Array<{ id: number }>> = [[{ id: 1 }]]) {
+  const returning = vi.fn();
+  for (const result of results) returning.mockResolvedValueOnce(result);
+  const where = vi.fn().mockReturnValue({ returning });
+  const set = vi.fn().mockReturnValue({ where });
+  mockDbUpdate.mockReturnValue({ set });
+  return { set, where, returning };
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
   _resetFirstBreakStateForTest();
-  mockPushEnabled = true;
-  setupUpdateChain();
+  setupClaimChain();
 });
 
 describe("checkAndSendFirstBreakWarning", () => {
-  describe("double-send prevention", () => {
-    it("sends to both web and Expo on the first tick with streak=7 and an incomplete mission", async () => {
-      mockGetOrCreateProfile.mockResolvedValue(makeProfile());
-      mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: false }]));
+  it("enters the first-break warning path on the scheduler's 8pm tick", async () => {
+    queueSchedulerData(
+      [makeProfile()],
+      [[{ date: TODAY, completed: false }]],
+    );
 
-      await checkAndSendFirstBreakWarning(TODAY);
+    await _runReminderSchedulerTickForTest(new Date(2026, 7, 12, 20, 0, 0));
 
-      // Web push (VAPID)
-      expect(mockSendPushToAll).toHaveBeenCalledOnce();
-      expect(mockSendPushToAll).toHaveBeenCalledWith(
-        expect.objectContaining({
-          title: expect.stringContaining("7"),
-          body: expect.stringContaining("7"),
-          tag: "first-break-warning",
-        }),
-      );
+    expect(mockSendExpoPushToUser).toHaveBeenCalledOnce();
+    expect(mockSendExpoPushToUser).toHaveBeenCalledWith(
+      USER_ID,
+      expect.objectContaining({ title: "7-day streak at risk" }),
+    );
+  });
 
-      // Expo push (mobile)
-      expect(mockSendExpoPushToAll).toHaveBeenCalledOnce();
-      expect(mockSendExpoPushToAll).toHaveBeenCalledWith(
-        expect.objectContaining({
-          title: expect.stringContaining("7"),
-          body: expect.stringContaining("7"),
-        }),
-      );
+  it("sends the exact 8pm warning only to the eligible user's web and Expo destinations", async () => {
+    queueSchedulerData(
+      [makeProfile()],
+      [[{ date: TODAY, completed: false }]],
+    );
+
+    await checkAndSendFirstBreakWarning(TODAY);
+
+    expect(mockSendPushToUser).toHaveBeenCalledOnce();
+    expect(mockSendPushToUser).toHaveBeenCalledWith(USER_ID, {
+      title: "7-day streak at risk",
+      body: "You've never broken your 7-day streak — don't let tonight be the first.",
+      tag: "first-break-warning",
     });
-
-    it("does NOT send a second push on a second tick for the same day and streak", async () => {
-      mockGetOrCreateProfile.mockResolvedValue(makeProfile());
-      mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: false }]));
-
-      // First tick — push sent
-      await checkAndSendFirstBreakWarning(TODAY);
-      // Second tick — same day, should be suppressed by in-memory guard
-      await checkAndSendFirstBreakWarning(TODAY);
-
-      expect(mockSendPushToAll).toHaveBeenCalledOnce();
-      expect(mockSendExpoPushToAll).toHaveBeenCalledOnce();
-    });
-
-    it("sends exactly one push when two invocations race (slow DB overlapping next tick)", async () => {
-      // Hold the profile promise so both calls enter concurrently before either resolves
-      let resolveProfile!: (v: unknown) => void;
-      const profilePromise = new Promise((resolve) => {
-        resolveProfile = resolve;
-      });
-      mockGetOrCreateProfile.mockReturnValue(profilePromise);
-      mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: false }]));
-
-      // Launch both without awaiting — they interleave in the same microtask queue
-      const p1 = checkAndSendFirstBreakWarning(TODAY);
-      const p2 = checkAndSendFirstBreakWarning(TODAY);
-
-      // Unblock the profile fetch; only the first invocation should proceed
-      resolveProfile(makeProfile());
-
-      await Promise.all([p1, p2]);
-
-      // Exactly one push per channel, not two
-      expect(mockSendPushToAll).toHaveBeenCalledOnce();
-      expect(mockSendExpoPushToAll).toHaveBeenCalledOnce();
-    });
-
-    it("does NOT send when firstBreakWarnSentStreak already matches the current streak (server restart case)", async () => {
-      // DB recorded the send already; in-memory flag was cleared on restart
-      mockGetOrCreateProfile.mockResolvedValue(
-        makeProfile({ firstBreakWarnSentStreak: 7 }),
-      );
-      mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: false }]));
-
-      await checkAndSendFirstBreakWarning(TODAY);
-
-      expect(mockSendPushToAll).not.toHaveBeenCalled();
-      expect(mockSendExpoPushToAll).not.toHaveBeenCalled();
+    expect(mockSendExpoPushToUser).toHaveBeenCalledOnce();
+    expect(mockSendExpoPushToUser).toHaveBeenCalledWith(USER_ID, {
+      title: "7-day streak at risk",
+      body: "You've never broken your 7-day streak — don't let tonight be the first.",
     });
   });
 
-  describe("mission-completion suppression", () => {
-    it("does NOT send when today's mission is already completed", async () => {
-      mockGetOrCreateProfile.mockResolvedValue(makeProfile());
-      mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: true }]));
-
-      await checkAndSendFirstBreakWarning(TODAY);
-
-      expect(mockSendPushToAll).not.toHaveBeenCalled();
-      expect(mockSendExpoPushToAll).not.toHaveBeenCalled();
+  it("does not notify another user whose streak is below the threshold", async () => {
+    const eligibleUser = makeProfile();
+    const ineligibleUser = makeProfile({
+      id: 2,
+      clerkId: "user-short-streak",
+      streak: 3,
     });
+    queueSchedulerData(
+      [eligibleUser, ineligibleUser],
+      [[{ date: TODAY, completed: false }]],
+    );
 
-    it("suppresses the second tick regardless of mission state", async () => {
-      // First tick: incomplete mission → push sent
-      mockGetOrCreateProfile.mockResolvedValue(makeProfile());
-      mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: false }]));
-      await checkAndSendFirstBreakWarning(TODAY);
+    await checkAndSendFirstBreakWarning(TODAY);
 
-      // Second tick: now mission is completed, but day already guarded
-      vi.clearAllMocks();
-      setupUpdateChain();
-      mockGetOrCreateProfile.mockResolvedValue(makeProfile());
-      mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: true }]));
-      await checkAndSendFirstBreakWarning(TODAY);
-
-      expect(mockSendPushToAll).not.toHaveBeenCalled();
-      expect(mockSendExpoPushToAll).not.toHaveBeenCalled();
-    });
+    expect(mockSendExpoPushToUser).toHaveBeenCalledOnce();
+    expect(mockSendExpoPushToUser).toHaveBeenCalledWith(
+      USER_ID,
+      expect.any(Object),
+    );
+    expect(mockSendExpoPushToUser).not.toHaveBeenCalledWith(
+      "user-short-streak",
+      expect.any(Object),
+    );
   });
 
-  describe("streak threshold guard", () => {
-    it("does NOT send for streaks of 3 or fewer days", async () => {
-      mockGetOrCreateProfile.mockResolvedValue(makeProfile({ streak: 3 }));
-      mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: false }]));
+  it("does not send when today's user-owned mission is already completed", async () => {
+    queueSchedulerData(
+      [makeProfile()],
+      [[{ date: TODAY, completed: true }]],
+    );
 
-      await checkAndSendFirstBreakWarning(TODAY);
+    await checkAndSendFirstBreakWarning(TODAY);
 
-      expect(mockSendPushToAll).not.toHaveBeenCalled();
-      expect(mockSendExpoPushToAll).not.toHaveBeenCalled();
-    });
-
-    it("DOES send to both channels for a streak of exactly 4 days", async () => {
-      mockGetOrCreateProfile.mockResolvedValue(makeProfile({ streak: 4 }));
-      mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: false }]));
-
-      await checkAndSendFirstBreakWarning(TODAY);
-
-      expect(mockSendPushToAll).toHaveBeenCalledOnce();
-      expect(mockSendExpoPushToAll).toHaveBeenCalledOnce();
-    });
+    expect(mockSendPushToUser).not.toHaveBeenCalled();
+    expect(mockSendExpoPushToUser).not.toHaveBeenCalled();
+    expect(mockDbUpdate).not.toHaveBeenCalled();
   });
 
-  describe("VAPID disabled — Expo push still fires", () => {
-    it("still sends Expo push and proceeds normally when VAPID keys are absent", async () => {
-      // sendPushToAll no-ops internally when pushEnabled=false, but both
-      // senders are always dispatched by the scheduler. This ensures mobile
-      // subscribers still receive the alert even when the web push channel
-      // is not configured.
-      mockPushEnabled = false;
-      mockGetOrCreateProfile.mockResolvedValue(makeProfile());
-      mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: false }]));
+  it("does not send when the profile has already been warned at this streak", async () => {
+    queueSchedulerData(
+      [makeProfile({ firstBreakWarnSentStreak: 7 })],
+      [],
+    );
 
-      await checkAndSendFirstBreakWarning(TODAY);
+    await checkAndSendFirstBreakWarning(TODAY);
 
-      expect(mockGetOrCreateProfile).toHaveBeenCalled();
-      expect(mockSendExpoPushToAll).toHaveBeenCalledOnce();
-      expect(mockSendExpoPushToAll).toHaveBeenCalledWith(
-        expect.objectContaining({
-          title: expect.stringContaining("7"),
-          body: expect.stringContaining("7"),
-        }),
+    expect(mockSendExpoPushToUser).not.toHaveBeenCalled();
+    expect(mockDbUpdate).not.toHaveBeenCalled();
+  });
+
+  it("does not send when another API instance already claimed the warning", async () => {
+    queueSchedulerData(
+      [makeProfile()],
+      [[{ date: TODAY, completed: false }]],
+    );
+    setupClaimChain([[]]);
+
+    await checkAndSendFirstBreakWarning(TODAY);
+
+    expect(mockSendPushToUser).not.toHaveBeenCalled();
+    expect(mockSendExpoPushToUser).not.toHaveBeenCalled();
+  });
+
+  it("drops an overlapping scheduler tick while the first tick is in flight", async () => {
+    let resolveProfiles!: (
+      profiles: Array<ReturnType<typeof makeProfile>>,
+    ) => void;
+    const profilesPromise = new Promise<Array<ReturnType<typeof makeProfile>>>(
+      (resolve) => {
+        resolveProfiles = resolve;
+      },
+    );
+    mockDbSelect
+      .mockReturnValueOnce(makeProfilesSelectChain(profilesPromise))
+      .mockReturnValueOnce(
+        makeMissionSelectChain([{ date: TODAY, completed: false }]),
       );
-      // sendPushToAll is dispatched but will no-op when it checks pushEnabled
-      expect(mockSendPushToAll).toHaveBeenCalledOnce();
-    });
+
+    const first = checkAndSendFirstBreakWarning(TODAY);
+    const second = checkAndSendFirstBreakWarning(TODAY);
+    resolveProfiles([makeProfile()]);
+    await Promise.all([first, second]);
+
+    expect(mockSendExpoPushToUser).toHaveBeenCalledOnce();
   });
 
-  describe("DB state persistence", () => {
-    it("writes firstBreakWarnSentStreak to the profile before sending the push", async () => {
-      mockGetOrCreateProfile.mockResolvedValue(makeProfile());
-      mockDbSelect.mockReturnValue(makeSelectChain([{ date: TODAY, completed: false }]));
-      const { setStub } = setupUpdateChain();
+  it("claims the user's current streak before dispatching the warning", async () => {
+    queueSchedulerData(
+      [makeProfile()],
+      [[{ date: TODAY, completed: false }]],
+    );
+    const { set } = setupClaimChain();
 
-      await checkAndSendFirstBreakWarning(TODAY);
+    await checkAndSendFirstBreakWarning(TODAY);
 
-      expect(mockDbUpdate).toHaveBeenCalledOnce();
-      expect(setStub).toHaveBeenCalledWith({ firstBreakWarnSentStreak: 7 });
-    });
+    expect(set).toHaveBeenCalledWith({ firstBreakWarnSentStreak: 7 });
+    expect(set.mock.invocationCallOrder[0]).toBeLessThan(
+      mockSendExpoPushToUser.mock.invocationCallOrder[0],
+    );
   });
 });

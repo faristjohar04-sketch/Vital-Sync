@@ -1,7 +1,7 @@
 import { Router } from "express";
 import webpush from "web-push";
 import { db, pushSubscriptionsTable, expoPushTokensTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const router = Router();
@@ -24,6 +24,26 @@ if (pushEnabled) {
 export async function sendPushToAll(payload: { title: string; body: string; tag?: string }) {
   if (!pushEnabled) return;
   const subs = await db.select().from(pushSubscriptionsTable);
+  await sendPushToSubscriptions(subs, payload);
+}
+
+/** Sends a web push only to subscriptions owned by one user. */
+export async function sendPushToUser(
+  userId: string,
+  payload: { title: string; body: string; tag?: string },
+) {
+  if (!pushEnabled) return;
+  const subs = await db
+    .select()
+    .from(pushSubscriptionsTable)
+    .where(eq(pushSubscriptionsTable.userId, userId));
+  await sendPushToSubscriptions(subs, payload);
+}
+
+async function sendPushToSubscriptions(
+  subs: Array<{ id: number; endpoint: string; p256dh: string; auth: string }>,
+  payload: { title: string; body: string; tag?: string },
+) {
   await Promise.all(
     subs.map(async (sub) => {
       try {
@@ -43,6 +63,22 @@ export async function sendPushToAll(payload: { title: string; body: string; tag?
 /** Send a push notification to all registered Expo (mobile) push tokens. */
 export async function sendExpoPushToAll(payload: { title: string; body: string }) {
   const rows = await db.select().from(expoPushTokensTable);
+  await sendExpoPushToRows(rows, payload);
+}
+
+/** Sends a mobile push only to Expo tokens owned by one user. */
+export async function sendExpoPushToUser(userId: string, payload: { title: string; body: string }) {
+  const rows = await db
+    .select()
+    .from(expoPushTokensTable)
+    .where(eq(expoPushTokensTable.userId, userId));
+  await sendExpoPushToRows(rows, payload);
+}
+
+async function sendExpoPushToRows(
+  rows: Array<{ token: string; userId?: string | null }>,
+  payload: { title: string; body: string },
+) {
   if (rows.length === 0) return;
 
   const messages = rows.map((row) => ({
@@ -149,6 +185,7 @@ router.post("/push/unsubscribe", async (req, res) => {
 
 /** Register an Expo push token from the mobile app. */
 router.post("/push/expo-token", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const { token } = req.body ?? {};
   if (!token || typeof token !== "string") {
     res.status(400).json({ error: "Missing or invalid token." });
@@ -162,22 +199,31 @@ router.post("/push/expo-token", async (req, res) => {
     .limit(1);
 
   if (existing) {
+    if (existing.userId !== userId) {
+      await db
+        .update(expoPushTokensTable)
+        .set({ userId })
+        .where(eq(expoPushTokensTable.id, existing.id));
+    }
     res.json({ registered: true });
     return;
   }
 
-  await db.insert(expoPushTokensTable).values({ token });
+  await db.insert(expoPushTokensTable).values({ token, userId });
   res.json({ registered: true });
 });
 
 /** Unregister an Expo push token (e.g. on sign-out or notification disable). */
 router.delete("/push/expo-token", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const { token } = req.body ?? {};
   if (!token) {
     res.status(400).json({ error: "Missing token." });
     return;
   }
-  await db.delete(expoPushTokensTable).where(eq(expoPushTokensTable.token, token));
+  await db
+    .delete(expoPushTokensTable)
+    .where(and(eq(expoPushTokensTable.token, token), eq(expoPushTokensTable.userId, userId)));
   res.json({ registered: false });
 });
 
