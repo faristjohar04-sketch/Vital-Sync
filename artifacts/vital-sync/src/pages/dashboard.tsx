@@ -271,6 +271,11 @@ export function DashboardPage() {
   const [streakRecovered, setStreakRecovered] = useState(false);
   const [completedStreak, setCompletedStreak] = useState<number | null>(null);
   const [justCompleted, setJustCompleted] = useState(false);
+  const [missionCelebration, setMissionCelebration] = useState<{
+    xp: number;
+    streak: number;
+    streakRecovered: boolean;
+  } | null>(null);
 
   // The completion mutation has already succeeded when this flag is set. Keep
   // the primary action truthful while cache observers and background refetches
@@ -278,6 +283,14 @@ export function DashboardPage() {
   useEffect(() => {
     setJustCompleted(false);
   }, [todayKey]);
+
+  // Keep the headline completion moment brief, then hand control back to the
+  // dashboard and any secondary level/streak milestones.
+  useEffect(() => {
+    if (!missionCelebration) return;
+    const timeout = setTimeout(() => setMissionCelebration(null), 2200);
+    return () => clearTimeout(timeout);
+  }, [missionCelebration]);
 
   const missionCompleted = justCompleted || mission?.completed === true;
   const todayCompleted = missionCompleted || stats?.todayCompleted === true;
@@ -341,21 +354,28 @@ export function DashboardPage() {
     if (!mission || missionCompleted) return;
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
+        const earnedXp = result.xpEarned ?? 0;
+        const newStreak = Math.max(1, result.newStreak ?? 0);
         setJustCompleted(true);
         setStreakRecovered(result.streakRecovered ?? false);
         setCompletedStreak(result.newStreak);
+        setMissionCelebration({
+          xp: earnedXp,
+          streak: newStreak,
+          streakRecovered: result.streakRecovered ?? false,
+        });
         // Capture alignment "before" values first, then fire the reward sheet
         captureAndShow({
           action: "Mission Accomplished",
           actionType: "mission",
-          xp: result.xpEarned ?? 0,
+          xp: earnedXp,
           evidenceLabel: "Daily Directive Secured — Streak Maintained",
           alignmentType: "general",
         });
         applyMissionCompletionToCache(queryClient, result, user?.id);
 
         // XP card burst animation
-        setLastXpEarned(result.xpEarned ?? 0);
+        setLastXpEarned(earnedXp);
         setIsAnimatingXP(true);
         setTimeout(() => setIsAnimatingXP(false), 2500);
 
@@ -365,28 +385,33 @@ export function DashboardPage() {
         queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetMissionsQueryKey() });
 
-        // Promotion overlay fires on top of the reward sheet (identity change — rare)
+        // Secondary overlays wait for the headline completion moment to finish
+        // so they don't compete for attention with the mission celebration.
         if (result.promoted && result.newIdentity) {
           setTimeout(() => {
             setPromotionData({ identity: result.newIdentity! });
             setTimeout(() => setPromotionData(null), 4000);
-          }, 300);
+          }, 2400);
         } else if (result.leveledUp) {
           // Level-up banner — compact, appears at top while ActionRewardSheet is at bottom
           const levelName = LEVEL_NAMES[result.newLevel] ?? `Level ${result.newLevel}`;
           setTimeout(() => {
             setLevelUpData({ level: result.newLevel, levelName });
             setTimeout(() => setLevelUpData(null), 2800);
-          }, 400);
+          }, 2400);
         }
 
         // Streak milestone celebration — fires for days 3, 7, 14, 30, 60, 100
-        const newStreak = result.newStreak;
-        const milestone = STREAK_MILESTONES[newStreak];
+        const milestoneStreak = result.newStreak;
+        const milestone = STREAK_MILESTONES[milestoneStreak];
         if (milestone) {
-          const delay = (result.promoted || result.leveledUp) ? 1400 : 700;
+          const delay = result.promoted
+            ? 6600
+            : result.leveledUp
+              ? 5400
+              : 2400;
           setTimeout(() => {
-            setStreakMilestoneData({ days: newStreak, ...milestone });
+            setStreakMilestoneData({ days: milestoneStreak, ...milestone });
             setTimeout(() => setStreakMilestoneData(null), 3800);
           }, delay);
         }
@@ -414,6 +439,36 @@ export function DashboardPage() {
 
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-4 animate-in fade-in duration-500 pb-24">
+
+      {/* MISSION COMPLETION CELEBRATION — the headline moment, matching mobile */}
+      {missionCelebration && (
+        <div
+          role="status"
+          aria-live="polite"
+          aria-label={`Mission complete. Plus ${missionCelebration.xp} XP. Day ${missionCelebration.streak} chain ${missionCelebration.streakRecovered ? "recovered" : "secured"}.`}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/[0.78] px-4 pointer-events-none animate-[mission-celebration-overlay_2.2s_ease-out_forwards]"
+        >
+          <div className="w-full max-w-xs rounded-3xl border-[1.5px] border-primary/60 bg-[#080808] px-8 py-8 text-center shadow-[0_0_44px_rgba(0,230,71,0.45)] animate-[mission-celebration-card_2.2s_ease-out_forwards]">
+            <div className="mb-4 text-[9px] font-black uppercase tracking-[0.4em] text-primary/70">
+              Vital Sync Command
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <Zap className="h-[22px] w-[22px] text-primary" />
+              <span className="text-[clamp(2.75rem,12vw,3.25rem)] font-black leading-none tracking-tight text-white">
+                +{missionCelebration.xp} <span className="text-primary">XP</span>
+              </span>
+            </div>
+            <div className="mx-auto my-5 h-px w-16 bg-primary shadow-[0_0_10px_rgba(0,230,71,0.8)]" />
+            <div className="text-2xl font-black uppercase tracking-tight text-white">
+              Mission Complete
+            </div>
+            <div className="mt-2 text-[11px] font-black uppercase tracking-[0.18em] text-primary">
+              Day {missionCelebration.streak} Chain{" "}
+              {missionCelebration.streakRecovered ? "Recovered" : "Secured"}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* PROMOTION OVERLAY — full screen, identity change (rare) */}
       {promotionData && (

@@ -309,6 +309,21 @@
   100% { opacity: 0; transform: translateY(-36px) scale(0.9); }
 }
 
+/* Mission completion headline moment — fades after the same 2.2s window as mobile. */
+@keyframes mission-celebration-overlay {
+  0%   { opacity: 0; }
+  14%  { opacity: 1; }
+  82%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes mission-celebration-card {
+  0%   { opacity: 0; transform: scale(0.85); }
+  18%  { opacity: 1; transform: scale(1); }
+  82%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.98); }
+}
+
 /* Tomorrow's Directive midnight-unlock flash then solid border */
 @keyframes directive-unlock-flash {
   0%   { box-shadow: 0 0 0px rgba(74,222,128,0);   border-color: rgba(74,222,128,0.15); }
