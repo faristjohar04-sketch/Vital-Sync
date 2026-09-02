@@ -4,6 +4,7 @@
  * Verifies that:
  *  - The banner is hidden when the today-keyed AsyncStorage flag is present
  *  - The banner is shown when the flag is absent
+ *  - The banner stays hidden while the initial AsyncStorage read is pending
  *  - The focus callback re-evaluates the key each time it fires
  *
  * ## Approach
@@ -143,6 +144,32 @@ describe('MissionNudgeBanner — focus re-check hides banner on completion', () 
   it('hides the banner before any focus check has run (null state)', () => {
     // completed === null means the focus check has not resolved yet
     expect(isBannerHidden(null)).toBe(true);
+  });
+
+  it('does not flash during the initial storage read before showing the banner once', async () => {
+    let resolveStorage!: (value: string | null) => void;
+    const pendingStorageRead = new Promise<string | null>((resolve) => {
+      resolveStorage = resolve;
+    });
+    (AsyncStorage.getItem as jest.Mock).mockReturnValue(pendingStorageRead);
+
+    let completed: boolean | null = null;
+    const renderStates: Array<boolean | null> = [completed];
+    const focusCheck = simulateFocusCheck().then((resolved) => {
+      completed = resolved;
+      renderStates.push(completed);
+    });
+
+    // A fast navigation can cause multiple renders before storage resolves;
+    // every one must stay hidden so no banner flash is observable.
+    renderStates.push(completed);
+    expect(renderStates.map(isBannerHidden)).toEqual([true, true]);
+
+    resolveStorage(null);
+    await focusCheck;
+
+    // The only visibility transition is hidden → visible after resolution.
+    expect(renderStates.map(isBannerHidden)).toEqual([true, true, false]);
   });
 
 });
