@@ -1533,6 +1533,67 @@ export default function MissionScreen() {
           </Animated.View>
         )}
 
+        {/* ── RETURN TOMORROW CUE ── */}
+        {completed && (
+          <Animated.View style={{ opacity: fadeAnim }}>
+            <View style={styles.tomorrowSection}>
+              <Text style={styles.tomorrowEyebrow}>INTEL RECEIVED</Text>
+              <Text style={styles.tomorrowTitle}>TOMORROW'S DIRECTIVE</Text>
+            </View>
+
+            <Animated.View
+              style={[
+                styles.directiveCard,
+                {
+                  backgroundColor: dirCat.bg,
+                  borderColor: glowAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [dirCat.border, dirCat.color],
+                  }),
+                },
+              ]}
+            >
+              <View style={styles.directiveTopRow}>
+                <View style={[styles.catBadge, { borderColor: dirCat.border }]}>
+                  <Text style={[styles.catBadgeText, { color: dirCat.color }]}>{tomorrowDirective.category}</Text>
+                </View>
+                <View style={styles.heroXpRow}>
+                  <Feather name="lock" size={10} color={dirCat.color} />
+                  <Text style={[styles.heroXpText, { color: dirCat.color }]}>{tomorrowDirective.xp} XP</Text>
+                </View>
+              </View>
+
+              <Text style={[styles.directiveTitle, { color: dirCat.color }]}>{tomorrowDirective.title}</Text>
+
+              <View style={styles.classifiedRow}>
+                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
+                <Text style={[styles.classifiedText, { color: dirCat.color }]}>DETAILS UNLOCK AT MIDNIGHT</Text>
+                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
+              </View>
+            </Animated.View>
+
+            <View style={styles.returnTomorrowCard}>
+              <Feather
+                name="clock"
+                size={16}
+                color={countdownIsFinal ? colors.primary : colors.mutedForeground}
+              />
+              <View style={styles.returnTomorrowCopy}>
+                <Text style={styles.returnTomorrowEyebrow}>NEXT STEP</Text>
+                <Text style={styles.returnTomorrowTitle}>RETURN TOMORROW</Text>
+              </View>
+              <Text
+                style={[
+                  styles.returnTomorrowTimer,
+                  countdownIsFinal && { color: colors.primary },
+                ]}
+              >
+                {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
+              </Text>
+            </View>
+          </Animated.View>
+        )}
+
         {/* ── MISSION PROGRESS ── */}
         <View style={styles.progressSection}>
           <View style={styles.progressLabelRow}>
@@ -1614,59 +1675,6 @@ export default function MissionScreen() {
         {/* ── TOMORROW'S DIRECTIVE (after completion) ── */}
         {completed && (
           <Animated.View style={{ opacity: fadeAnim }}>
-            <View style={styles.tomorrowSection}>
-              <Text style={styles.tomorrowEyebrow}>INTEL RECEIVED</Text>
-              <Text style={styles.tomorrowTitle}>TOMORROW'S DIRECTIVE</Text>
-            </View>
-
-            <Animated.View
-              style={[
-                styles.directiveCard,
-                {
-                  backgroundColor: dirCat.bg,
-                  borderColor: glowAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [dirCat.border, dirCat.color],
-                  }),
-                },
-              ]}
-            >
-              <View style={styles.directiveTopRow}>
-                <View style={[styles.catBadge, { borderColor: dirCat.border }]}>
-                  <Text style={[styles.catBadgeText, { color: dirCat.color }]}>{tomorrowDirective.category}</Text>
-                </View>
-                <View style={styles.heroXpRow}>
-                  <Feather name="lock" size={10} color={dirCat.color} />
-                  <Text style={[styles.heroXpText, { color: dirCat.color }]}>{tomorrowDirective.xp} XP</Text>
-                </View>
-              </View>
-
-              <Text style={[styles.directiveTitle, { color: dirCat.color }]}>{tomorrowDirective.title}</Text>
-
-              <View style={styles.classifiedRow}>
-                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
-                <Text style={[styles.classifiedText, { color: dirCat.color }]}>DETAILS UNLOCK AT MIDNIGHT</Text>
-                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
-              </View>
-            </Animated.View>
-
-            {/* Countdown */}
-            <View style={styles.countdownRow}>
-              <Feather
-                name="clock"
-                size={11}
-                color={countdownIsFinal ? colors.primary : colors.mutedForeground}
-              />
-              <Text
-                style={[
-                  styles.countdownText,
-                  countdownIsFinal && { color: colors.primary },
-                ]}
-              >
-                UNLOCKS IN {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
-              </Text>
-            </View>
-
             {/* ── BONUS XP ACTIONS ── */}
             <View style={styles.bonusSection}>
               <View style={styles.bonusTitleRow}>
@@ -2449,6 +2457,40 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontSize: 9,
       color: colors.mutedForeground,
       letterSpacing: 2,
+    },
+    returnTomorrowCard: {
+      marginHorizontal: 20,
+      marginBottom: 18,
+      padding: 14,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.primary + "55",
+      backgroundColor: colors.primary + "0D",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    returnTomorrowCopy: {
+      flex: 1,
+      gap: 3,
+    },
+    returnTomorrowEyebrow: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 8,
+      color: colors.mutedForeground,
+      letterSpacing: 2,
+    },
+    returnTomorrowTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 14,
+      color: colors.foreground,
+      letterSpacing: 1.5,
+    },
+    returnTomorrowTimer: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 15,
+      color: colors.mutedForeground,
+      letterSpacing: 1,
     },
 
     // ── Window countdown (pre-completion) ──
