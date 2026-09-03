@@ -23,7 +23,10 @@ import {
   type NotificationPermissionStatus,
 } from "@/hooks/useStreakNotifications";
 import { runNudgeEnable } from "@/lib/nudgeEnable";
-import { createMissionCompleteNudgeScheduler } from "@/lib/missionCompleteNudge";
+import {
+  createMissionCompleteNudgeScheduler,
+  type MissionCompleteNudgeScheduler,
+} from "@/lib/missionCompleteNudge";
 import {
   createMissionCelebrationScheduler,
   type MissionCelebrationScheduler,
@@ -696,6 +699,10 @@ export default function MissionScreen() {
   const celebFadeAnim = useRef(new Animated.Value(0)).current;
   const celebScaleAnim = useRef(new Animated.Value(0.85)).current;
   const celebrationSchedulerRef = useRef<MissionCelebrationScheduler | null>(null);
+  const completionNudgeSchedulerRef = useRef<MissionCompleteNudgeScheduler | null>(null);
+  const levelUpStartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const levelUpDismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const appStateRef = useRef(AppState.currentState);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.95)).current;
   const glowAnim = useRef(new Animated.Value(0)).current;
@@ -706,10 +713,59 @@ export default function MissionScreen() {
   useEffect(() => {
     return () => {
       celebrationSchedulerRef.current?.cancel();
+      if (levelUpStartTimerRef.current !== null) {
+        clearTimeout(levelUpStartTimerRef.current);
+      }
+      if (levelUpDismissTimerRef.current !== null) {
+        clearTimeout(levelUpDismissTimerRef.current);
+      }
       celebFadeAnim.stopAnimation();
       celebScaleAnim.stopAnimation();
+      levelUpFadeAnim.stopAnimation();
+      levelUpScaleAnim.stopAnimation();
     };
-  }, [celebFadeAnim, celebScaleAnim]);
+  }, [celebFadeAnim, celebScaleAnim, levelUpFadeAnim, levelUpScaleAnim]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      appStateRef.current = nextState;
+      if (nextState === "active") return;
+
+      // Animations and timers can be interrupted while the app is backgrounded.
+      // Dismiss the overlays instead of allowing stale callbacks to replay them
+      // when the app becomes active again.
+      celebrationSchedulerRef.current?.cancel();
+      celebrationSchedulerRef.current = null;
+      completionNudgeSchedulerRef.current?.markCompletionAnimationFinished();
+      completionNudgeSchedulerRef.current = null;
+      celebFadeAnim.stopAnimation();
+      celebScaleAnim.stopAnimation();
+      celebFadeAnim.setValue(0);
+      celebScaleAnim.setValue(0.85);
+      setShowCelebration(false);
+
+      if (levelUpStartTimerRef.current !== null) {
+        clearTimeout(levelUpStartTimerRef.current);
+        levelUpStartTimerRef.current = null;
+      }
+      if (levelUpDismissTimerRef.current !== null) {
+        clearTimeout(levelUpDismissTimerRef.current);
+        levelUpDismissTimerRef.current = null;
+      }
+      levelUpFadeAnim.stopAnimation();
+      levelUpScaleAnim.stopAnimation();
+      levelUpFadeAnim.setValue(0);
+      levelUpScaleAnim.setValue(0.9);
+      setLevelUpData(null);
+    });
+
+    return () => subscription.remove();
+  }, [
+    celebFadeAnim,
+    celebScaleAnim,
+    levelUpFadeAnim,
+    levelUpScaleAnim,
+  ]);
 
   const [reminderStatus, setReminderStatus] = useState<NotificationPermissionStatus | null>(null);
   const [reminderDismissed, setReminderDismissed] = useState(true);
@@ -947,6 +1003,7 @@ export default function MissionScreen() {
       onSuccess: (result) => {
         const earned = result.xpEarned ?? 0;
         const nudgeScheduler = createMissionCompleteNudgeScheduler(setShowNotifNudge);
+        completionNudgeSchedulerRef.current = nudgeScheduler;
         setXpEarned(earned);
         setStreakRecovered(result.streakRecovered ?? false);
         void trackAnalyticsEvent("mission_completed", {
@@ -961,31 +1018,37 @@ export default function MissionScreen() {
         AsyncStorage.setItem(getTodayKey(), JSON.stringify({ missionId: mission.id, xp: earned }));
 
         // ── Completion celebration overlay ──
-        setCelebStreakCount(result.newStreak);
-        setShowCelebration(true);
-        celebFadeAnim.setValue(0);
-        celebScaleAnim.setValue(0.85);
-        celebrationSchedulerRef.current?.cancel();
-        const celebrationScheduler = createMissionCelebrationScheduler(
-          () => {
-            Animated.timing(celebFadeAnim, {
-              toValue: 0,
-              duration: 350,
-              useNativeDriver: true,
-            }).start();
-          },
-          () => {
-            setShowCelebration(false);
-            nudgeScheduler.markCompletionAnimationFinished();
-            celebrationSchedulerRef.current = null;
-          },
-        );
-        celebrationSchedulerRef.current = celebrationScheduler;
-        Animated.parallel([
-          Animated.timing(celebFadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }),
-          Animated.spring(celebScaleAnim, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }),
-        ]).start();
-        celebrationScheduler.start();
+        if (appStateRef.current === "active") {
+          setCelebStreakCount(result.newStreak);
+          setShowCelebration(true);
+          celebFadeAnim.setValue(0);
+          celebScaleAnim.setValue(0.85);
+          celebrationSchedulerRef.current?.cancel();
+          const celebrationScheduler = createMissionCelebrationScheduler(
+            () => {
+              Animated.timing(celebFadeAnim, {
+                toValue: 0,
+                duration: 350,
+                useNativeDriver: true,
+              }).start();
+            },
+            () => {
+              setShowCelebration(false);
+              nudgeScheduler.markCompletionAnimationFinished();
+              celebrationSchedulerRef.current = null;
+              completionNudgeSchedulerRef.current = null;
+            },
+          );
+          celebrationSchedulerRef.current = celebrationScheduler;
+          Animated.parallel([
+            Animated.timing(celebFadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }),
+            Animated.spring(celebScaleAnim, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }),
+          ]).start();
+          celebrationScheduler.start();
+        } else {
+          nudgeScheduler.markCompletionAnimationFinished();
+          completionNudgeSchedulerRef.current = null;
+        }
         cancelStreakNotification();
         cancelMorningBriefing();
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
@@ -1007,7 +1070,10 @@ export default function MissionScreen() {
 
         if (result.leveledUp) {
           const levelName = LEVEL_NAMES[result.newLevel] ?? `Level ${result.newLevel}`;
-          setTimeout(() => {
+          if (appStateRef.current !== "active") return;
+          levelUpStartTimerRef.current = setTimeout(() => {
+            levelUpStartTimerRef.current = null;
+            if (appStateRef.current !== "active") return;
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             setLevelUpData({ level: result.newLevel, levelName });
             levelUpFadeAnim.setValue(0);
@@ -1016,7 +1082,10 @@ export default function MissionScreen() {
               Animated.timing(levelUpFadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }),
               Animated.spring(levelUpScaleAnim, { toValue: 1, friction: 7, tension: 60, useNativeDriver: true }),
             ]).start(() => {
-              setTimeout(() => {
+              if (appStateRef.current !== "active") return;
+              levelUpDismissTimerRef.current = setTimeout(() => {
+                levelUpDismissTimerRef.current = null;
+                if (appStateRef.current !== "active") return;
                 Animated.timing(levelUpFadeAnim, { toValue: 0, duration: 400, useNativeDriver: true }).start(() => {
                   setLevelUpData(null);
                 });
