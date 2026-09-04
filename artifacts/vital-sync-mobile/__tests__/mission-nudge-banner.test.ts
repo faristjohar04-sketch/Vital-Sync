@@ -1,21 +1,18 @@
 /**
- * MissionNudgeBanner — focus-based completion check tests
+ * MissionNudgeBanner — completion check tests
  *
  * Verifies that:
  *  - The banner is hidden when the today-keyed AsyncStorage flag is present
  *  - The banner is shown when the flag is absent
  *  - The banner stays hidden while the initial AsyncStorage read is pending
  *  - The focus callback re-evaluates the key each time it fires
+ *  - The rendered banner re-checks the date-keyed flag after an AppState
+ *    background → active cycle
  *
  * ## Approach
- * MissionNudgeBanner mounts inside an Expo Router tab and depends on native
- * modules (Feather icons, useColors, useGetStats) that are not fully
- * available in the Jest / Node.js environment. Rendering the full component
- * would require patching a wide surface of the react-native mock.
- *
- * Instead, these tests exercise the *exact logic* extracted from the
- * component's `useFocusEffect` callback without going through React
- * rendering — the same conditional, the same AsyncStorage call.
+ * Most tests exercise the exact storage predicate used by the component.
+ * The midnight rollover test additionally renders MissionNudgeBanner and
+ * drives its AppState listener through a small event-backed test double.
  *
  * Logic under test (from `components/MissionNudgeBanner.tsx`):
  *
@@ -42,9 +39,62 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
+jest.mock('react-native', () => {
+  const actual = jest.requireActual('react-native');
+  const changeListeners = new Set();
+
+  const AppState = {
+    ...actual.AppState,
+    addEventListener: jest.fn((event, listener) => {
+      if (event === 'change') {
+        changeListeners.add(listener);
+      }
+
+      return {
+        remove: () => changeListeners.delete(listener),
+      };
+    }),
+    emit: jest.fn((event, nextState) => {
+      if (event === 'change') {
+        changeListeners.forEach((listener) => listener(nextState));
+      }
+    }),
+  };
+
+  const mockReactNative = Object.create(null);
+  Object.defineProperties(mockReactNative, Object.getOwnPropertyDescriptors(actual));
+  Object.defineProperty(mockReactNative, 'AppState', { value: AppState });
+  return mockReactNative;
+});
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  // This test intentionally exercises only AppState events.
+  useFocusEffect: jest.fn(),
+}));
+
+jest.mock('@expo/vector-icons', () => ({
+  Feather: () => null,
+}));
+
+jest.mock('@/hooks/useColors', () => ({
+  useColors: () => ({
+    primary: '#00e647',
+    mutedForeground: '#8c949d',
+  }),
+}));
+
+jest.mock('@workspace/api-client-react', () => ({
+  useGetStats: jest.fn(() => ({ data: { streak: 0 } })),
+}));
+
 // ─── Imports ─────────────────────────────────────────────────────────────────
 
+import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { act, render, screen, waitFor } from '@testing-library/react-native';
+import { AppState } from 'react-native';
+import { MissionNudgeBanner } from '../components/MissionNudgeBanner';
 
 // ─── Helpers (mirror the component's internal logic) ─────────────────────────
 
@@ -84,6 +134,12 @@ async function simulateFocusCheck(): Promise<boolean> {
 function isBannerHidden(completed: boolean | null): boolean {
   return completed === null || completed === true;
 }
+
+type AppStateWithEmitter = typeof AppState & {
+  emit: (event: string, nextState: string) => void;
+};
+
+const appState = AppState as AppStateWithEmitter;
 
 // ─── Lifecycle ────────────────────────────────────────────────────────────────
 
@@ -279,6 +335,48 @@ describe('MissionNudgeBanner — midnight rollover', () => {
     // Banner must be visible: today's mission is not yet done
     expect(completedAfterMidnight).toBe(false);
     expect(isBannerHidden(completedAfterMidnight)).toBe(false);
+  });
+
+  it('shows the rendered banner after a background → active AppState cycle across midnight', async () => {
+    const yesterday = new Date('2026-08-12T23:59:00.000Z');
+    const today = new Date('2026-08-13T00:01:00.000Z');
+    const yesterdayKey = keyForDate(yesterday);
+
+    jest.setSystemTime(yesterday);
+    (AsyncStorage.getItem as jest.Mock).mockImplementation(async (key: string) => (
+      key === yesterdayKey ? '1' : null
+    ));
+
+    await render(React.createElement(MissionNudgeBanner));
+
+    // Establish the hidden, yesterday-completed state through AppState alone.
+    await act(async () => {
+      appState.emit('change', 'active');
+      await Promise.resolve();
+    });
+    expect(screen.queryByText("TODAY'S MISSION PENDING")).toBeNull();
+    expect(AsyncStorage.getItem).toHaveBeenCalledTimes(1);
+
+    jest.setSystemTime(today);
+
+    await act(() => {
+      appState.emit('change', 'background');
+    });
+    expect(AsyncStorage.getItem).toHaveBeenCalledTimes(1);
+
+    // The phone wakes after midnight: only the active AppState transition
+    // should cause the component to read today's key and reveal the banner.
+    await act(async () => {
+      appState.emit('change', 'active');
+      await Promise.resolve();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("TODAY'S MISSION PENDING")).toBeTruthy();
+    });
+    expect(AsyncStorage.getItem).toHaveBeenLastCalledWith(
+      'completed_mission_2026-08-13',
+    );
   });
 
   it('reads the day-2 key after midnight, not the day-1 key', async () => {
