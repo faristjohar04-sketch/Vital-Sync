@@ -886,6 +886,22 @@ export function DashboardPage() {
                   <CheckCircle2 className="w-5 h-5 mr-2" /> Mission Accomplished
                 </div>
 
+                {dailyReward?.canClaim && (
+                  <Button
+                    onClick={handleClaimReward}
+                    disabled={claimReward.isPending}
+                    className="w-full sm:w-auto min-h-11 bg-amber-500 text-black hover:bg-amber-400 font-black uppercase tracking-wider shadow-[0_0_22px_rgba(245,158,11,0.2)]"
+                    aria-label={`Claim today's ${dailyReward.crateType ? `${dailyReward.crateType} crate and ` : ""}${dailyReward.xpBonus} XP reward`}
+                  >
+                    <Gift className="w-4 h-4 mr-2" />
+                    {claimReward.isPending
+                      ? "Claiming Reward…"
+                      : dailyReward.crateType
+                        ? `Claim ${dailyReward.crateType} + ${dailyReward.xpBonus} XP`
+                        : `Claim +${dailyReward.xpBonus} XP`}
+                  </Button>
+                )}
+
                 {/* ── RETURN TOMORROW HOOK ── */}
                 <div className="bg-black/50 border border-primary/20 rounded-xl p-4 space-y-3">
                   {/* Streak locked */}
