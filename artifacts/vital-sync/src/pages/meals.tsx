@@ -5,6 +5,7 @@ import {
   useGetWaterStatus, useLogWater, useGetAlignment,
   getGetMealsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey,
   getGetWaterStatusQueryKey, getGetAlignmentQueryKey, getGetGoalsQueryKey,
+  trackAnalyticsEvent,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -82,6 +83,7 @@ export function MealsPage() {
       onSuccess: (meal) => {
         setQuickLoggingName(null);
         captureAndShow({ action: "Meal Logged", actionType: "meal", xp: 10, evidenceLabel: "Nutrition Evidence Added to Vault", alignmentType: "nutrition" });
+        void trackAnalyticsEvent("nutrition_logged", { mealType: "quick_log" });
         invalidateAll();
         setPendingCheckinMealId(meal.id);
       },
@@ -105,6 +107,7 @@ export function MealsPage() {
         setIsFormOpen(false);
         setFormData({ name: "", calories: "", protein: "", carbs: "", fat: "", notes: "" });
         captureAndShow({ action: "Meal Logged", actionType: "meal", xp: 10, evidenceLabel: "Nutrition Evidence Added to Vault", alignmentType: "nutrition" });
+        void trackAnalyticsEvent("nutrition_logged", { mealType: "manual_log" });
         invalidateAll();
         setPendingCheckinMealId(meal.id);
       }
@@ -206,7 +209,7 @@ export function MealsPage() {
           <div>
             <div className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground font-bold mb-1">Future Alignment</div>
             <div className="text-3xl font-black text-primary tabular-nums leading-none">{alignment.futureAlignmentScore}%</div>
-            <div className="text-[11px] text-muted-foreground mt-1">Nutrition score: {alignment.nutritionScore}%</div>
+            <div className="text-[11px] text-muted-foreground mt-1">Nutrition score: {alignment.nutritionScore ?? 0}%</div>
           </div>
           <div className="w-16 h-16 shrink-0">
             <svg className="w-full h-full -rotate-90" viewBox="0 0 64 64">
@@ -214,7 +217,7 @@ export function MealsPage() {
               <circle
                 cx="32" cy="32" r="26" fill="none" stroke="hsl(135 100% 45%)" strokeWidth="6" strokeLinecap="round"
                 strokeDasharray={`${2 * Math.PI * 26}`}
-                strokeDashoffset={`${(2 * Math.PI * 26 * (1 - alignment.nutritionScore / 100)).toFixed(1)}`}
+                strokeDashoffset={`${(2 * Math.PI * 26 * (1 - (alignment.nutritionScore ?? 0) / 100)).toFixed(1)}`}
                 className="transition-all duration-700"
               />
             </svg>

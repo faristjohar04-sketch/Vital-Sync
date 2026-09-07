@@ -5,10 +5,10 @@ import {
   Inter_700Bold,
   useFonts,
 } from "@expo-google-fonts/inter";
-import { ClerkProvider, ClerkLoaded } from "@clerk/expo";
+import { ClerkProvider, ClerkLoaded, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { setBaseUrl } from "@workspace/api-client-react";
+import { setAnalyticsStorage, setAuthTokenGetter, setBaseUrl } from "@workspace/api-client-react";
 import * as Notifications from "expo-notifications";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -20,7 +20,15 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { scheduleStreakNotification, scheduleMorningBriefing, getNotificationPermissionStatus } from "@/hooks/useStreakNotifications";
+import {
+  scheduleStreakNotification,
+  scheduleMorningBriefing,
+  getNotificationPermissionStatus,
+  getMissionAlertsEnabled,
+  registerExpoPushToken,
+  unregisterExpoPushToken,
+} from "@/hooks/useStreakNotifications";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
@@ -43,6 +51,59 @@ SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
+function AnalyticsBridge({ children }: { children: React.ReactNode }) {
+  const { getToken } = useAuth();
+
+  useEffect(() => {
+    setAuthTokenGetter(() => getToken());
+    setAnalyticsStorage(AsyncStorage);
+    return () => {
+      setAuthTokenGetter(null);
+      setAnalyticsStorage(null);
+    };
+  }, [getToken]);
+
+  useEffect(() => {
+    let active = true;
+
+    Promise.all([getNotificationPermissionStatus(), getMissionAlertsEnabled()]).then(
+      async ([status, alertsEnabled]) => {
+        if (!active) return;
+
+        const authToken = await getToken();
+        if (!active || !authToken) return;
+
+        if (!alertsEnabled) {
+          try {
+            await unregisterExpoPushToken(authToken);
+          } catch {
+            // Keep the stored/current token available for a later retry.
+          }
+          return;
+        }
+
+        if (status === "granted") {
+          await Promise.all([
+            scheduleStreakNotification(),
+            scheduleMorningBriefing(),
+          ]);
+          try {
+            await registerExpoPushToken(authToken);
+          } catch {
+            // Non-fatal — token registration failure should not block startup.
+          }
+        }
+      },
+    );
+
+    return () => {
+      active = false;
+    };
+  }, [getToken]);
+
+  return <>{children}</>;
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
@@ -61,15 +122,6 @@ export default function RootLayout() {
     }
   }, [fontsLoaded, fontError]);
 
-  useEffect(() => {
-    getNotificationPermissionStatus().then((status) => {
-      if (status === "granted") {
-        scheduleStreakNotification();
-        scheduleMorningBriefing();
-      }
-    });
-  }, []);
-
   const handleSplashComplete = useCallback(() => {
     setShowAnimatedSplash(false);
   }, []);
@@ -85,26 +137,28 @@ export default function RootLayout() {
           proxyUrl={proxyUrl}
         >
           <ClerkLoaded>
-            <QueryClientProvider client={queryClient}>
-              <GestureHandlerRootView>
-                <KeyboardProvider>
-                  <Stack screenOptions={{ headerBackTitle: "Back" }}>
-                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                    <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-                    <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
-                    <Stack.Screen name="profile" options={{ headerShown: false }} />
-                    <Stack.Screen name="badges" options={{ headerShown: false }} />
-                    <Stack.Screen name="squad" options={{ headerShown: false }} />
-                    <Stack.Screen name="evidence" options={{ headerShown: false }} />
-                    <Stack.Screen name="recovery" options={{ headerShown: false }} />
-                    <Stack.Screen name="challenges" options={{ headerShown: false }} />
-                  </Stack>
-                  {showAnimatedSplash && (
-                    <AnimatedSplash onComplete={handleSplashComplete} />
-                  )}
-                </KeyboardProvider>
-              </GestureHandlerRootView>
-            </QueryClientProvider>
+            <AnalyticsBridge>
+              <QueryClientProvider client={queryClient}>
+                <GestureHandlerRootView>
+                  <KeyboardProvider>
+                    <Stack screenOptions={{ headerBackTitle: "Back" }}>
+                      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                      <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+                      <Stack.Screen name="profile" options={{ headerShown: false }} />
+                      <Stack.Screen name="badges" options={{ headerShown: false }} />
+                      <Stack.Screen name="squad" options={{ headerShown: false }} />
+                      <Stack.Screen name="evidence" options={{ headerShown: false }} />
+                      <Stack.Screen name="recovery" options={{ headerShown: false }} />
+                      <Stack.Screen name="challenges" options={{ headerShown: false }} />
+                    </Stack>
+                    {showAnimatedSplash && (
+                      <AnimatedSplash onComplete={handleSplashComplete} />
+                    )}
+                  </KeyboardProvider>
+                </GestureHandlerRootView>
+              </QueryClientProvider>
+            </AnalyticsBridge>
           </ClerkLoaded>
         </ClerkProvider>
       </ErrorBoundary>

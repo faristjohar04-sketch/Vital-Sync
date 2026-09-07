@@ -3,6 +3,7 @@ import { Bot, Crown, Zap, BarChart3, FileText, Lock, ChevronRight, Send, Loader2
 import { Button } from "@/components/ui/button";
 import { useProStatus } from "@/hooks/use-pro-status";
 import { cn } from "@/lib/utils";
+import { trackAnalyticsEvent } from "@workspace/api-client-react";
 
 type Message = { role: "user" | "coach"; content: string };
 
@@ -71,6 +72,7 @@ function CoachChat() {
       });
       const data = await res.json();
       setMessages(prev => [...prev, { role: "coach", content: data.reply }]);
+      void trackAnalyticsEvent("coach_message_sent", { isPro: true });
     } catch {
       setMessages(prev => [...prev, { role: "coach", content: "Signal lost. Check your connection and retry, operative." }]);
     } finally {

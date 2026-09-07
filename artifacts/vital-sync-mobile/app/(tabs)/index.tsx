@@ -9,6 +9,7 @@ import {
   useGetDailyReward,
   useClaimDailyReward,
   getGetDailyRewardQueryKey,
+  trackAnalyticsEvent,
 } from "@workspace/api-client-react";
 import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -21,13 +22,31 @@ import {
   getNotificationPermissionStatus,
   type NotificationPermissionStatus,
 } from "@/hooks/useStreakNotifications";
+import { runNudgeEnable } from "@/lib/nudgeEnable";
+import {
+  createMissionCompleteNudgeScheduler,
+  type MissionCompleteNudgeScheduler,
+} from "@/lib/missionCompleteNudge";
+import {
+  createMissionCelebrationScheduler,
+  type MissionCelebrationScheduler,
+} from "@/lib/missionCelebration";
+import {
+  getNotificationNudgeContent,
+  NOTIF_NUDGE_DENIED_SHOWN_KEY,
+  NOTIF_NUDGE_SHOWN_KEY,
+  dismissNotificationNudge,
+  openNotificationNudgeSettings,
+  requestMissionCompleteNudge,
+  type NotificationNudgeVariant,
+} from "@/lib/notificationNudge";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  AppState,
   ActivityIndicator,
   Animated,
-  Linking,
   Modal,
   Platform,
   Pressable,
@@ -47,10 +66,13 @@ function getTodayKey() {
   return `completed_mission_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+function getLocalDateKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 const REMINDER_BANNER_DISMISSED_KEY = "reminder_banner_dismissed";
 const LAST_STREAK_KEY = "vs_lastStreak";
-const NOTIF_NUDGE_SHOWN_KEY = "notif_nudge_shown";
-const NOTIF_NUDGE_DENIED_SHOWN_KEY = "notif_nudge_denied_shown";
 
 const LEVEL_NAMES: Record<number, string> = {
   1: "Rookie", 2: "Rookie II", 3: "Rookie III",
@@ -645,7 +667,13 @@ export default function MissionScreen() {
   const queryClient = useQueryClient();
   const countdown = useCountdown();
 
-  const { data: mission, isLoading: missionLoading } = useGetTodayMission();
+  const {
+    data: mission,
+    isLoading: missionLoading,
+    isError: missionError,
+    isFetching: missionFetching,
+    refetch: refetchMission,
+  } = useGetTodayMission();
   const { data: stats } = useGetStats();
   const { data: profile } = useGetProfile();
   const completeMission = useCompleteMission();
@@ -657,9 +685,24 @@ export default function MissionScreen() {
   const [xpEarned, setXpEarned] = useState(0);
   const [isPending, setIsPending] = useState(false);
   const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [celebStreakCount, setCelebStreakCount] = useState(0);
+  const [streakRecovered, setStreakRecovered] = useState(false);
+  const dateKeyRef = useRef(getLocalDateKey());
+
+  useEffect(() => {
+    void trackAnalyticsEvent("mission_viewed", {}, { platform: "mobile", screen: "mission" });
+  }, []);
 
   const levelUpFadeAnim = useRef(new Animated.Value(0)).current;
   const levelUpScaleAnim = useRef(new Animated.Value(0.9)).current;
+  const celebFadeAnim = useRef(new Animated.Value(0)).current;
+  const celebScaleAnim = useRef(new Animated.Value(0.85)).current;
+  const celebrationSchedulerRef = useRef<MissionCelebrationScheduler | null>(null);
+  const completionNudgeSchedulerRef = useRef<MissionCompleteNudgeScheduler | null>(null);
+  const levelUpStartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const levelUpDismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const appStateRef = useRef(AppState.currentState);
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.95)).current;
   const glowAnim = useRef(new Animated.Value(0)).current;
@@ -667,13 +710,108 @@ export default function MissionScreen() {
   const levelProgressAnim = useRef(new Animated.Value(0)).current;
   const restoredRef = useRef(false);
 
+  useEffect(() => {
+    return () => {
+      celebrationSchedulerRef.current?.cancel();
+      if (levelUpStartTimerRef.current !== null) {
+        clearTimeout(levelUpStartTimerRef.current);
+      }
+      if (levelUpDismissTimerRef.current !== null) {
+        clearTimeout(levelUpDismissTimerRef.current);
+      }
+      celebFadeAnim.stopAnimation();
+      celebScaleAnim.stopAnimation();
+      levelUpFadeAnim.stopAnimation();
+      levelUpScaleAnim.stopAnimation();
+    };
+  }, [celebFadeAnim, celebScaleAnim, levelUpFadeAnim, levelUpScaleAnim]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      appStateRef.current = nextState;
+      if (nextState === "active") return;
+
+      // Animations and timers can be interrupted while the app is backgrounded.
+      // Dismiss the overlays instead of allowing stale callbacks to replay them
+      // when the app becomes active again.
+      celebrationSchedulerRef.current?.cancel();
+      celebrationSchedulerRef.current = null;
+      completionNudgeSchedulerRef.current?.markCompletionAnimationFinished();
+      completionNudgeSchedulerRef.current = null;
+      celebFadeAnim.stopAnimation();
+      celebScaleAnim.stopAnimation();
+      celebFadeAnim.setValue(0);
+      celebScaleAnim.setValue(0.85);
+      setShowCelebration(false);
+
+      if (levelUpStartTimerRef.current !== null) {
+        clearTimeout(levelUpStartTimerRef.current);
+        levelUpStartTimerRef.current = null;
+      }
+      if (levelUpDismissTimerRef.current !== null) {
+        clearTimeout(levelUpDismissTimerRef.current);
+        levelUpDismissTimerRef.current = null;
+      }
+      levelUpFadeAnim.stopAnimation();
+      levelUpScaleAnim.stopAnimation();
+      levelUpFadeAnim.setValue(0);
+      levelUpScaleAnim.setValue(0.9);
+      setLevelUpData(null);
+    });
+
+    return () => subscription.remove();
+  }, [
+    celebFadeAnim,
+    celebScaleAnim,
+    levelUpFadeAnim,
+    levelUpScaleAnim,
+  ]);
+
   const [reminderStatus, setReminderStatus] = useState<NotificationPermissionStatus | null>(null);
   const [reminderDismissed, setReminderDismissed] = useState(true);
   const [reminderEnabling, setReminderEnabling] = useState(false);
   const [showNotifNudge, setShowNotifNudge] = useState(false);
-  const [nudgeVariant, setNudgeVariant] = useState<"undetermined" | "denied">("undetermined");
+  const [nudgeVariant, setNudgeVariant] = useState<NotificationNudgeVariant>("undetermined");
   const nudgeShownRef = useRef(false);
   const deniedNudgeShownRef = useRef(false);
+  const nudgeContent = getNotificationNudgeContent(nudgeVariant);
+
+  // Keep the daily mission actionable when the app stays open overnight or
+  // returns from the background after midnight.
+  useEffect(() => {
+    let midnightTimer: ReturnType<typeof setTimeout>;
+    const refreshDailyData = () => {
+      const nextDateKey = getLocalDateKey();
+      const crossedIntoNewDay = nextDateKey !== dateKeyRef.current;
+      if (crossedIntoNewDay) {
+        dateKeyRef.current = nextDateKey;
+        restoredRef.current = false;
+        setJustCompleted(false);
+        setXpEarned(0);
+        setStreakRecovered(false);
+        setIsPending(false);
+      }
+      void queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+      void queryClient.invalidateQueries({ queryKey: getGetDailyRewardQueryKey() });
+    };
+    const scheduleNextMidnight = () => {
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      midnightTimer = setTimeout(() => {
+        refreshDailyData();
+        scheduleNextMidnight();
+      }, Math.max(1000, midnight.getTime() - Date.now() + 10));
+    };
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") refreshDailyData();
+    });
+    scheduleNextMidnight();
+    return () => {
+      clearTimeout(midnightTimer);
+      subscription.remove();
+    };
+  }, [queryClient]);
 
   useEffect(() => {
     Promise.all([
@@ -713,34 +851,33 @@ export default function MissionScreen() {
   };
 
   const handleNudgeDismiss = () => {
+    // Mark the nudge as handled before hiding it so a second completion cannot
+    // schedule it while the AsyncStorage write is still in flight.
+    void dismissNotificationNudge(
+      { nudgeShownRef, deniedNudgeShownRef },
+      nudgeVariant,
+    );
     setShowNotifNudge(false);
   };
 
   const handleNudgeOpenSettings = () => {
-    setShowNotifNudge(false);
-    Linking.openSettings();
+    openNotificationNudgeSettings(setShowNotifNudge);
   };
 
   const handleNudgeEnable = () => {
-    setReminderEnabling(true);
-    const ctx = {
-      streak: stats?.streak ?? 0,
-      missionTitle: mission?.title,
-      missionCategory: mission?.category,
-    };
-    Promise.all([
-      scheduleStreakNotification(ctx),
-      scheduleMorningBriefing(ctx),
-    ])
-      .then(() => getNotificationPermissionStatus())
-      .then((status) => {
-        setReminderStatus(status);
-        setReminderEnabling(false);
-        setShowNotifNudge(false);
-        // Also mark the persistent banner as dismissed since user already acted
-        setReminderDismissed(true);
-        AsyncStorage.setItem(REMINDER_BANNER_DISMISSED_KEY, "1");
-      });
+    runNudgeEnable(
+      {
+        streak: stats?.streak ?? 0,
+        missionTitle: mission?.title,
+        missionCategory: mission?.category,
+      },
+      {
+        setReminderEnabling,
+        setReminderStatus,
+        setShowNotifNudge,
+        setReminderDismissed,
+      },
+    );
   };
 
   const showReminderBanner = reminderStatus === "undetermined" && !reminderDismissed;
@@ -865,10 +1002,53 @@ export default function MissionScreen() {
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
         const earned = result.xpEarned ?? 0;
+        const nudgeScheduler = createMissionCompleteNudgeScheduler(setShowNotifNudge);
+        completionNudgeSchedulerRef.current = nudgeScheduler;
         setXpEarned(earned);
+        setStreakRecovered(result.streakRecovered ?? false);
+        void trackAnalyticsEvent("mission_completed", {
+          xpEarned: earned,
+          streak: result.newStreak,
+        }, { platform: "mobile", screen: "mission" });
+        void trackAnalyticsEvent("activation_completed", {
+          milestone: "mission_completed",
+        }, { platform: "mobile", screen: "mission" });
         setJustCompleted(true);
         setIsPending(false);
         AsyncStorage.setItem(getTodayKey(), JSON.stringify({ missionId: mission.id, xp: earned }));
+
+        // ── Completion celebration overlay ──
+        if (appStateRef.current === "active") {
+          setCelebStreakCount(result.newStreak);
+          setShowCelebration(true);
+          celebFadeAnim.setValue(0);
+          celebScaleAnim.setValue(0.85);
+          celebrationSchedulerRef.current?.cancel();
+          const celebrationScheduler = createMissionCelebrationScheduler(
+            () => {
+              Animated.timing(celebFadeAnim, {
+                toValue: 0,
+                duration: 350,
+                useNativeDriver: true,
+              }).start();
+            },
+            () => {
+              setShowCelebration(false);
+              nudgeScheduler.markCompletionAnimationFinished();
+              celebrationSchedulerRef.current = null;
+              completionNudgeSchedulerRef.current = null;
+            },
+          );
+          celebrationSchedulerRef.current = celebrationScheduler;
+          Animated.parallel([
+            Animated.timing(celebFadeAnim, { toValue: 1, duration: 320, useNativeDriver: true }),
+            Animated.spring(celebScaleAnim, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }),
+          ]).start();
+          celebrationScheduler.start();
+        } else {
+          nudgeScheduler.markCompletionAnimationFinished();
+          completionNudgeSchedulerRef.current = null;
+        }
         cancelStreakNotification();
         cancelMorningBriefing();
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
@@ -879,22 +1059,21 @@ export default function MissionScreen() {
         // the undetermined nudge still gets the Settings deep-link nudge.
         getNotificationPermissionStatus().then((status) => {
           setReminderStatus(status);
-          if (status === "undetermined" && !nudgeShownRef.current) {
-            nudgeShownRef.current = true;
-            AsyncStorage.setItem(NOTIF_NUDGE_SHOWN_KEY, "1");
-            setNudgeVariant("undetermined");
-            setTimeout(() => setShowNotifNudge(true), 1200);
-          } else if (status === "denied" && !deniedNudgeShownRef.current) {
-            deniedNudgeShownRef.current = true;
-            AsyncStorage.setItem(NOTIF_NUDGE_DENIED_SHOWN_KEY, "1");
-            setNudgeVariant("denied");
-            setTimeout(() => setShowNotifNudge(true), 1200);
-          }
+          requestMissionCompleteNudge({
+            status,
+            nudgeShownRef,
+            deniedNudgeShownRef,
+            setNudgeVariant,
+            requestNudge: nudgeScheduler.requestNudge,
+          });
         });
 
         if (result.leveledUp) {
           const levelName = LEVEL_NAMES[result.newLevel] ?? `Level ${result.newLevel}`;
-          setTimeout(() => {
+          if (appStateRef.current !== "active") return;
+          levelUpStartTimerRef.current = setTimeout(() => {
+            levelUpStartTimerRef.current = null;
+            if (appStateRef.current !== "active") return;
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
             setLevelUpData({ level: result.newLevel, levelName });
             levelUpFadeAnim.setValue(0);
@@ -903,7 +1082,10 @@ export default function MissionScreen() {
               Animated.timing(levelUpFadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }),
               Animated.spring(levelUpScaleAnim, { toValue: 1, friction: 7, tension: 60, useNativeDriver: true }),
             ]).start(() => {
-              setTimeout(() => {
+              if (appStateRef.current !== "active") return;
+              levelUpDismissTimerRef.current = setTimeout(() => {
+                levelUpDismissTimerRef.current = null;
+                if (appStateRef.current !== "active") return;
                 Animated.timing(levelUpFadeAnim, { toValue: 0, duration: 400, useNativeDriver: true }).start(() => {
                   setLevelUpData(null);
                 });
@@ -922,6 +1104,126 @@ export default function MissionScreen() {
   const styles = makeStyles(colors);
   const firstName = getFirstName(profile?.name);
   const greeting = getGreeting();
+
+  const missionAction = (
+    <>
+      {missionError && !mission && (
+        <View
+          style={styles.missionErrorCard}
+          accessibilityRole="alert"
+        >
+          <View style={styles.missionErrorIcon}>
+            <Feather name="alert-triangle" size={20} color="#fb923c" />
+          </View>
+          <Text style={styles.missionErrorTitle}>DIRECTIVE UNAVAILABLE</Text>
+          <Text style={styles.missionErrorBody}>
+            Your mission did not load. Retry now so today&apos;s XP and streak stay within reach.
+          </Text>
+          <Pressable
+            testID="retry-mission-btn"
+            accessibilityRole="button"
+            accessibilityLabel="Retry today's mission"
+            style={({ pressed }) => [
+              styles.missionRetryBtn,
+              pressed && { opacity: 0.82 },
+              missionFetching && { opacity: 0.6 },
+            ]}
+            onPress={() => void refetchMission()}
+            disabled={missionFetching}
+          >
+            {missionFetching ? (
+              <ActivityIndicator color="#000000" size="small" />
+            ) : (
+              <>
+                <Feather name="refresh-cw" size={14} color="#000000" />
+                <Text style={styles.missionRetryText}>RETRY MISSION</Text>
+              </>
+            )}
+          </Pressable>
+        </View>
+      )}
+
+      {/* ── HERO MISSION CARD ── */}
+      {mission && !completed && (
+        <View style={[styles.heroCard, { borderColor: missionCat.border }]}>
+          {/* Glow accent top-right */}
+          <View style={[styles.heroGlowAccent, { backgroundColor: missionCat.color }]} />
+
+          <View style={styles.heroCardTopRow}>
+            <Text style={styles.heroCardEyebrow}>TODAY&apos;S DIRECTIVE</Text>
+            <View style={[styles.catBadge, { borderColor: missionCat.border }]}>
+              <Text style={[styles.catBadgeText, { color: missionCat.color }]}>{mission.category}</Text>
+            </View>
+          </View>
+
+          <Text style={styles.heroMissionTitle}>{mission.title}</Text>
+
+          <Text style={styles.heroMissionDesc}>
+            {mission.briefing ?? mission.description}
+          </Text>
+
+          <View style={styles.heroXpRow}>
+            <View style={[styles.heroXpChip, { backgroundColor: missionCat.bg, borderColor: missionCat.border }]}>
+              <Feather name="zap" size={11} color={missionCat.color} />
+              <Text style={[styles.heroXpText, { color: missionCat.color }]}>+{mission.xpReward} XP</Text>
+            </View>
+          </View>
+
+          {/* ── STREAK STAKES ── */}
+          <View style={styles.stakesRow}>
+            {(stats?.streak ?? 0) > 0 ? (
+              <>
+                <Feather
+                  name={isStreakAtRisk ? "alert-triangle" : "trending-up"}
+                  size={11}
+                  color={isStreakAtRisk ? "#f97316" : "#f59e0b"}
+                />
+                <Text style={[styles.stakesText, isStreakAtRisk && styles.stakesTextUrgent]}>
+                  {stats?.streak}-day streak on the line
+                </Text>
+                <Text style={
+                  isStreakAtRisk
+                    ? styles.stakesCountdown
+                    : countdown.hours < 12
+                    ? styles.stakesCountdownAmber
+                    : styles.stakesCountdownSoft
+                }>
+                  · {pad(countdown.hours)}h {pad(countdown.minutes)}m left
+                </Text>
+              </>
+            ) : (
+              <>
+                <Feather name="star" size={11} color={colors.primary} />
+                <Text style={[styles.stakesText, styles.stakesTextNew]}>
+                  Complete to start your first streak
+                </Text>
+              </>
+            )}
+          </View>
+
+          <Pressable
+            testID="accept-mission-btn"
+            style={({ pressed }) => [
+              styles.beginBtn,
+              pressed && styles.beginBtnPressed,
+              isPending && styles.beginBtnDisabled,
+            ]}
+            onPress={handleComplete}
+            disabled={isPending}
+          >
+            {isPending ? (
+              <ActivityIndicator color="#000000" size="small" />
+            ) : (
+              <>
+                <Feather name="check" size={16} color="#000000" />
+                <Text style={styles.beginBtnText}>COMPLETE MISSION</Text>
+              </>
+            )}
+          </Pressable>
+        </View>
+      )}
+    </>
+  );
 
   if (missionLoading) {
     return (
@@ -953,9 +1255,7 @@ export default function MissionScreen() {
             </View>
 
             <Text style={styles.nudgeTitle}>
-              {nudgeVariant === "denied"
-                ? "UPDATE NOTIFICATION SETTINGS"
-                : "RECEIVE TOMORROW'S DIRECTIVE"}
+              {nudgeContent.title}
             </Text>
             <Text style={styles.nudgeBody}>
               {nudgeVariant === "denied"
@@ -979,7 +1279,7 @@ export default function MissionScreen() {
                 style={({ pressed }) => [styles.nudgeEnableBtn, pressed && { opacity: 0.85 }]}
                 onPress={handleNudgeOpenSettings}
               >
-                <Text style={styles.nudgeEnableBtnText}>OPEN NOTIFICATION SETTINGS</Text>
+                <Text style={styles.nudgeEnableBtnText}>{nudgeContent.cta}</Text>
               </Pressable>
             ) : (
               <Pressable
@@ -1005,6 +1305,29 @@ export default function MissionScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      {/* ── Completion celebration overlay ── */}
+      {showCelebration && (
+        <Animated.View
+          style={[styles.celebOverlay, { opacity: celebFadeAnim }]}
+          pointerEvents="none"
+        >
+          <Animated.View style={[styles.celebCard, { transform: [{ scale: celebScaleAnim }] }]}>
+            <Text style={styles.celebEyebrow}>VITAL SYNC COMMAND</Text>
+            <View style={styles.celebXpRow}>
+              <Feather name="zap" size={22} color="#00e647" />
+              <Text style={styles.celebXpNum}>+{xpEarned} XP</Text>
+            </View>
+            <View style={styles.celebDivider} />
+            <Text style={styles.celebTitle}>MISSION COMPLETE</Text>
+            {celebStreakCount > 0 && (
+              <Text style={styles.celebStreak}>
+                DAY {celebStreakCount} CHAIN {streakRecovered ? "RECOVERED" : "SECURED"}
+              </Text>
+            )}
+          </Animated.View>
+        </Animated.View>
+      )}
 
       {/* Level-up overlay */}
       {levelUpData && (
@@ -1050,6 +1373,9 @@ export default function MissionScreen() {
           </View>
           <Text style={styles.greetingTagline}>KEEP THE PROMISE.</Text>
         </View>
+
+        {/* Keep today&apos;s mission above supporting stats and rewards on mobile. */}
+        {missionAction}
 
         {/* ── XP LEVEL BAR ── */}
         {stats && (
@@ -1154,87 +1480,6 @@ export default function MissionScreen() {
           </View>
         )}
 
-        {/* ── HERO MISSION CARD ── */}
-        {mission && !completed && (
-          <View style={[styles.heroCard, { borderColor: missionCat.border }]}>
-            {/* Glow accent top-right */}
-            <View style={[styles.heroGlowAccent, { backgroundColor: missionCat.color }]} />
-
-            <View style={styles.heroCardTopRow}>
-              <Text style={styles.heroCardEyebrow}>TODAY'S DIRECTIVE</Text>
-              <View style={[styles.catBadge, { borderColor: missionCat.border }]}>
-                <Text style={[styles.catBadgeText, { color: missionCat.color }]}>{mission.category}</Text>
-              </View>
-            </View>
-
-            <Text style={styles.heroMissionTitle}>{mission.title}</Text>
-
-            <Text style={styles.heroMissionDesc}>
-              {mission.briefing ?? mission.description}
-            </Text>
-
-            <View style={styles.heroXpRow}>
-              <View style={[styles.heroXpChip, { backgroundColor: missionCat.bg, borderColor: missionCat.border }]}>
-                <Feather name="zap" size={11} color={missionCat.color} />
-                <Text style={[styles.heroXpText, { color: missionCat.color }]}>+{mission.xpReward} XP</Text>
-              </View>
-            </View>
-
-            {/* ── STREAK STAKES ── */}
-            <View style={styles.stakesRow}>
-              {(stats?.streak ?? 0) > 0 ? (
-                <>
-                  <Feather
-                    name={isStreakAtRisk ? "alert-triangle" : "trending-up"}
-                    size={11}
-                    color={isStreakAtRisk ? "#f97316" : "#f59e0b"}
-                  />
-                  <Text style={[styles.stakesText, isStreakAtRisk && styles.stakesTextUrgent]}>
-                    {stats?.streak}-day streak on the line
-                  </Text>
-                  {/* Always show the deadline — tiered urgency by time remaining */}
-                  <Text style={
-                    isStreakAtRisk
-                      ? styles.stakesCountdown          // orange  < 6 h
-                      : countdown.hours < 12
-                      ? styles.stakesCountdownAmber     // amber   6–12 h
-                      : styles.stakesCountdownSoft      // muted   > 12 h
-                  }>
-                    · {pad(countdown.hours)}h {pad(countdown.minutes)}m left
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <Feather name="star" size={11} color={colors.primary} />
-                  <Text style={[styles.stakesText, styles.stakesTextNew]}>
-                    Complete to start your first streak
-                  </Text>
-                </>
-              )}
-            </View>
-
-            <Pressable
-              testID="accept-mission-btn"
-              style={({ pressed }) => [
-                styles.beginBtn,
-                pressed && styles.beginBtnPressed,
-                isPending && styles.beginBtnDisabled,
-              ]}
-              onPress={handleComplete}
-              disabled={isPending}
-            >
-              {isPending ? (
-                <ActivityIndicator color="#000000" size="small" />
-              ) : (
-                <>
-                  <Feather name="check" size={16} color="#000000" />
-                  <Text style={styles.beginBtnText}>BEGIN MISSION</Text>
-                </>
-              )}
-            </Pressable>
-          </View>
-        )}
-
         {/* ── MISSION COMPLETE CARD ── */}
         {completed && mission && (
           <Animated.View
@@ -1285,6 +1530,67 @@ export default function MissionScreen() {
               {/* ── STREAK FORECAST ── */}
               <StreakForecastRow streak={stats?.streak ?? 0} />
             </Animated.View>
+          </Animated.View>
+        )}
+
+        {/* ── RETURN TOMORROW CUE ── */}
+        {completed && (
+          <Animated.View style={{ opacity: fadeAnim }}>
+            <View style={styles.tomorrowSection}>
+              <Text style={styles.tomorrowEyebrow}>INTEL RECEIVED</Text>
+              <Text style={styles.tomorrowTitle}>TOMORROW'S DIRECTIVE</Text>
+            </View>
+
+            <Animated.View
+              style={[
+                styles.directiveCard,
+                {
+                  backgroundColor: dirCat.bg,
+                  borderColor: glowAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [dirCat.border, dirCat.color],
+                  }),
+                },
+              ]}
+            >
+              <View style={styles.directiveTopRow}>
+                <View style={[styles.catBadge, { borderColor: dirCat.border }]}>
+                  <Text style={[styles.catBadgeText, { color: dirCat.color }]}>{tomorrowDirective.category}</Text>
+                </View>
+                <View style={styles.heroXpRow}>
+                  <Feather name="lock" size={10} color={dirCat.color} />
+                  <Text style={[styles.heroXpText, { color: dirCat.color }]}>{tomorrowDirective.xp} XP</Text>
+                </View>
+              </View>
+
+              <Text style={[styles.directiveTitle, { color: dirCat.color }]}>{tomorrowDirective.title}</Text>
+
+              <View style={styles.classifiedRow}>
+                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
+                <Text style={[styles.classifiedText, { color: dirCat.color }]}>DETAILS UNLOCK AT MIDNIGHT</Text>
+                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
+              </View>
+            </Animated.View>
+
+            <View style={styles.returnTomorrowCard}>
+              <Feather
+                name="clock"
+                size={16}
+                color={countdownIsFinal ? colors.primary : colors.mutedForeground}
+              />
+              <View style={styles.returnTomorrowCopy}>
+                <Text style={styles.returnTomorrowEyebrow}>NEXT STEP</Text>
+                <Text style={styles.returnTomorrowTitle}>RETURN TOMORROW</Text>
+              </View>
+              <Text
+                style={[
+                  styles.returnTomorrowTimer,
+                  countdownIsFinal && { color: colors.primary },
+                ]}
+              >
+                {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
+              </Text>
+            </View>
           </Animated.View>
         )}
 
@@ -1369,59 +1675,6 @@ export default function MissionScreen() {
         {/* ── TOMORROW'S DIRECTIVE (after completion) ── */}
         {completed && (
           <Animated.View style={{ opacity: fadeAnim }}>
-            <View style={styles.tomorrowSection}>
-              <Text style={styles.tomorrowEyebrow}>INTEL RECEIVED</Text>
-              <Text style={styles.tomorrowTitle}>TOMORROW'S DIRECTIVE</Text>
-            </View>
-
-            <Animated.View
-              style={[
-                styles.directiveCard,
-                {
-                  backgroundColor: dirCat.bg,
-                  borderColor: glowAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [dirCat.border, dirCat.color],
-                  }),
-                },
-              ]}
-            >
-              <View style={styles.directiveTopRow}>
-                <View style={[styles.catBadge, { borderColor: dirCat.border }]}>
-                  <Text style={[styles.catBadgeText, { color: dirCat.color }]}>{tomorrowDirective.category}</Text>
-                </View>
-                <View style={styles.heroXpRow}>
-                  <Feather name="lock" size={10} color={dirCat.color} />
-                  <Text style={[styles.heroXpText, { color: dirCat.color }]}>{tomorrowDirective.xp} XP</Text>
-                </View>
-              </View>
-
-              <Text style={[styles.directiveTitle, { color: dirCat.color }]}>{tomorrowDirective.title}</Text>
-
-              <View style={styles.classifiedRow}>
-                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
-                <Text style={[styles.classifiedText, { color: dirCat.color }]}>DETAILS UNLOCK AT MIDNIGHT</Text>
-                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
-              </View>
-            </Animated.View>
-
-            {/* Countdown */}
-            <View style={styles.countdownRow}>
-              <Feather
-                name="clock"
-                size={11}
-                color={countdownIsFinal ? colors.primary : colors.mutedForeground}
-              />
-              <Text
-                style={[
-                  styles.countdownText,
-                  countdownIsFinal && { color: colors.primary },
-                ]}
-              >
-                UNLOCKS IN {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
-              </Text>
-            </View>
-
             {/* ── BONUS XP ACTIONS ── */}
             <View style={styles.bonusSection}>
               <View style={styles.bonusTitleRow}>
@@ -1504,6 +1757,60 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       fontSize: 10,
       color: colors.mutedForeground,
       letterSpacing: 3,
+    },
+    missionErrorCard: {
+      marginHorizontal: 20,
+      marginBottom: 20,
+      padding: 22,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: "rgba(251,146,60,0.35)",
+      backgroundColor: colors.card,
+      alignItems: "center",
+    },
+    missionErrorIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: "rgba(251,146,60,0.35)",
+      backgroundColor: "rgba(251,146,60,0.10)",
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 14,
+    },
+    missionErrorTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 15,
+      color: colors.foreground,
+      letterSpacing: 1.4,
+      textAlign: "center",
+    },
+    missionErrorBody: {
+      fontFamily: "Inter_400Regular",
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.mutedForeground,
+      textAlign: "center",
+      marginTop: 7,
+      marginBottom: 16,
+    },
+    missionRetryBtn: {
+      minHeight: 44,
+      minWidth: 180,
+      paddingHorizontal: 20,
+      borderRadius: colors.radius,
+      backgroundColor: colors.primary,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+    },
+    missionRetryText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      color: "#000000",
+      letterSpacing: 1.8,
     },
 
     // ── Greeting ──
@@ -2151,6 +2458,40 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.mutedForeground,
       letterSpacing: 2,
     },
+    returnTomorrowCard: {
+      marginHorizontal: 20,
+      marginBottom: 18,
+      padding: 14,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.primary + "55",
+      backgroundColor: colors.primary + "0D",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    returnTomorrowCopy: {
+      flex: 1,
+      gap: 3,
+    },
+    returnTomorrowEyebrow: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 8,
+      color: colors.mutedForeground,
+      letterSpacing: 2,
+    },
+    returnTomorrowTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 14,
+      color: colors.foreground,
+      letterSpacing: 1.5,
+    },
+    returnTomorrowTimer: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 15,
+      color: colors.mutedForeground,
+      letterSpacing: 1,
+    },
 
     // ── Window countdown (pre-completion) ──
     windowRow: {
@@ -2258,6 +2599,72 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     bonusArrow: {
       alignSelf: "flex-end",
       marginTop: 4,
+    },
+
+    // ── Completion celebration overlay ──
+    celebOverlay: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      zIndex: 40,
+      backgroundColor: "rgba(0,0,0,0.78)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    celebCard: {
+      backgroundColor: "#080808",
+      borderWidth: 1.5,
+      borderColor: "rgba(0,230,71,0.55)",
+      borderRadius: 24,
+      paddingHorizontal: 32,
+      paddingVertical: 30,
+      alignItems: "center",
+      width: "82%",
+      maxWidth: 320,
+      shadowColor: "#00e647",
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.45,
+      shadowRadius: 44,
+      elevation: 12,
+    },
+    celebEyebrow: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: "rgba(0,230,71,0.65)",
+      letterSpacing: 4,
+      marginBottom: 16,
+    },
+    celebXpRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    celebXpNum: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 52,
+      color: "#00e647",
+      letterSpacing: -1,
+    },
+    celebDivider: {
+      width: 48,
+      height: 2,
+      backgroundColor: "rgba(0,230,71,0.35)",
+      marginVertical: 16,
+    },
+    celebTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 18,
+      color: "#ffffff",
+      letterSpacing: 3,
+      marginBottom: 8,
+    },
+    celebStreak: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: "rgba(0,230,71,0.65)",
+      letterSpacing: 3,
     },
 
     // ── Level-up overlay ──

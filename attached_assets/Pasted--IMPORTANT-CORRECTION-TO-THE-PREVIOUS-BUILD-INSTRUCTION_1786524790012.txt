@@ -1,0 +1,1245 @@
+## IMPORTANT CORRECTION TO THE PREVIOUS BUILD INSTRUCTION
+
+Stop the previous Stage 1 plan.
+
+A newer source-code audit found that several assumptions in the previous instruction were incorrect.
+
+Do NOT rebuild systems that already exist.
+
+The following are already genuinely functional:
+
+* Alignment engine
+* Training / Nutrition / Recovery weighted Alignment architecture
+* Alignment confidence rating
+* Missing-pillar weight redistribution
+* Recovery Score V2
+* Energy / soreness / stress recovery inputs
+* READY / NORMAL / RECOVER / LOW_READINESS recovery states
+* Calorie target field
+* Real GPT-4o-mini AI Coach chat
+* Workout logging at a basic level
+
+The previous recommendation to rebuild Alignment and Recovery was based on incomplete testing and is now superseded.
+
+The NEW highest-priority problem is:
+
+# STAGE 1 — REAL PER-USER DATA SCOPING
+
+This stage has ONE objective:
+
+**Make every piece of Vital Sync user data belong to and be accessible only by the authenticated user who owns it.**
+
+Do not begin deeper workout tracking.
+
+Do not build Apple Health.
+
+Do not build fatigue-aware gamification.
+
+Do not rebuild Alignment.
+
+Do not rebuild Recovery.
+
+Do not redesign the dashboard.
+
+Do not modify marketing.
+
+Do not build real Squads yet.
+
+Complete and verify multi-user data isolation first.
+
+---
+
+# 1. AUDIT BEFORE MODIFYING CODE
+
+Inspect the entire backend and identify every user-owned table and API route.
+
+Specifically audit:
+
+* profile
+* workouts
+* meals
+* water logs
+* recovery
+* missions
+* streaks
+* XP
+* levels
+* badges
+* challenges
+* challenge progress
+* boss battles
+* boss battle progress
+* squads
+* squad membership
+* notifications
+* AI Coach context
+* Alignment
+* subscriptions / Stripe customer mapping
+* evidence
+* settings
+* onboarding
+* any other tables containing user-specific data
+
+Search for patterns such as:
+
+SELECT first row
+
+LIMIT 1
+
+findFirst()
+
+getOrCreateProfile()
+
+unscoped SELECT
+
+unscoped UPDATE
+
+unscoped DELETE
+
+unscoped INSERT relationships
+
+Before changing anything, produce an internal map:
+
+ROUTE
+→ DATA ACCESSED
+→ CURRENT USER SCOPING
+→ REQUIRED FIX
+
+Do not assume authentication middleware means the data is protected.
+
+Authentication and data ownership are separate problems.
+
+---
+
+# 2. AUTHENTICATED USER ID
+
+Vital Sync already uses Clerk.
+
+Use the authenticated Clerk user identity as the authoritative user key.
+
+On every protected backend request:
+
+Retrieve the authenticated user ID using the project's existing Clerk server-side authentication approach.
+
+Use the equivalent of:
+
+req.auth()
+
+or the correct current Clerk API already configured in this repository.
+
+Do not trust:
+
+* userId supplied by the client
+* query string user IDs
+* body user IDs
+* local storage IDs
+
+The server-authenticated identity must determine ownership.
+
+Never allow the client to impersonate another user by changing an ID.
+
+---
+
+# 3. DATABASE OWNERSHIP MODEL
+
+Every user-owned resource must be tied to a stable user identifier.
+
+Prefer a consistent architecture such as:
+
+userId
+
+or the repository's established equivalent.
+
+Do not create multiple competing user identity columns.
+
+Audit existing schemas before deciding.
+
+If `profile` becomes the parent record, ensure every child record can be traced back to the authenticated user through a reliable foreign-key relationship.
+
+Example concept:
+
+Clerk User
+↓
+Profile
+↓
+Workouts
+Meals
+Recovery
+Water
+Missions
+Progress
+etc.
+
+Choose one consistent ownership architecture.
+
+Document it.
+
+---
+
+# 4. PROFILE FIX
+
+The current behavior must NOT:
+
+"return the first profile in the database."
+
+Replace global-profile behavior with:
+
+Authenticated Clerk User ID
+↓
+Find that user's profile
+
+If it does not exist:
+
+Create a profile belonging only to that authenticated user.
+
+After this change:
+
+User A must never receive User B's profile.
+
+User B must never update User A's profile.
+
+---
+
+# 5. WORKOUT DATA SCOPING
+
+Every workout operation must be scoped.
+
+CREATE:
+
+Workout belongs to current authenticated user.
+
+READ:
+
+Return only current user's workouts.
+
+UPDATE:
+
+Update only when:
+
+workout.userId == authenticatedUserId
+
+DELETE:
+
+Delete only when:
+
+workout.userId == authenticatedUserId
+
+Never fetch all workouts globally and filter on the client.
+
+Filtering must happen server-side.
+
+---
+
+# 6. NUTRITION DATA SCOPING
+
+Apply the same ownership rules to:
+
+Meals
+
+Macros
+
+Water logs
+
+Protein progress
+
+Calorie progress
+
+Nutrition history
+
+Nutrition targets
+
+No nutrition endpoint may return another user's records.
+
+---
+
+# 7. RECOVERY DATA SCOPING
+
+Recovery data is health-related and especially sensitive.
+
+Scope all recovery records to the authenticated user.
+
+Includes:
+
+Sleep
+
+Morning Feel
+
+Energy
+
+Soreness
+
+Stress
+
+Mobility
+
+Recovery Score
+
+Recovery State
+
+Historical Recovery
+
+Do not allow cross-account access.
+
+---
+
+# 8. ALIGNMENT
+
+DO NOT REBUILD THE ALIGNMENT ALGORITHM.
+
+Preserve the existing logic.
+
+The current system already uses approximately:
+
+Training = 30%
+
+Nutrition = 35%
+
+Recovery = 35%
+
+and redistributes weighting when pillars are unavailable.
+
+The task is to ensure Alignment calculates using:
+
+ONLY THE CURRENT USER'S DATA.
+
+Audit every query feeding:
+
+trainingScore
+
+nutritionScore
+
+recoveryScore
+
+alignmentScore
+
+confidence
+
+supporting metrics
+
+If User A requests Alignment:
+
+Every underlying record must belong to User A.
+
+Never calculate Alignment from global data.
+
+---
+
+# 9. AI COACH
+
+DO NOT REBUILD THE AI COACH.
+
+The existing `/coach/message` implementation already uses a real OpenAI model.
+
+The correction needed is DATA ISOLATION.
+
+When constructing AI Coach context:
+
+Only load the authenticated user's:
+
+Profile
+
+Goals
+
+Training history
+
+Nutrition
+
+Recovery
+
+Alignment
+
+Streak
+
+Mission state
+
+Other relevant stats
+
+Never provide User A's coach with User B's data.
+
+This must be tested explicitly.
+
+---
+
+# 10. XP / LEVELS / STREAKS
+
+Ensure progression is user-specific.
+
+Each user must have independent:
+
+XP
+
+Level
+
+Identity Rank
+
+Discipline Score
+
+Streak
+
+Streak Freeze
+
+Mission completion
+
+Badge progress
+
+User A earning XP must not affect User B.
+
+User A breaking a streak must not affect User B.
+
+---
+
+# 11. MISSIONS
+
+Scope mission state to individual users.
+
+If default mission templates are globally shared:
+
+That is fine.
+
+But completion state must belong to the individual user.
+
+Separate:
+
+MISSION TEMPLATE
+
+from:
+
+USER MISSION PROGRESS
+
+where necessary.
+
+Do not duplicate global static content unnecessarily.
+
+---
+
+# 12. BADGES
+
+Static badge definitions may remain global.
+
+But:
+
+Badge ownership
+
+Badge progress
+
+Unlock timestamps
+
+must be user-specific.
+
+Do not create a separate copy of every badge definition per user.
+
+Use:
+
+Global Definition
++
+User Progress / Ownership
+
+where appropriate.
+
+---
+
+# 13. CHALLENGES
+
+Challenge definitions can be global.
+
+User enrollment and progress must be scoped.
+
+Architecture:
+
+Challenge
+↓
+User Challenge Enrollment
+↓
+User Progress
+
+Do not allow progress from one user to appear in another user's account.
+
+---
+
+# 14. BOSS BATTLES
+
+Boss Battle definitions may be shared.
+
+But:
+
+Enrollment
+
+Check-ins
+
+XP earned
+
+Completion
+
+Badge rewards
+
+must belong to the authenticated user.
+
+---
+
+# 15. STRIPE / PRO
+
+Audit subscription ownership carefully.
+
+Every Stripe customer/subscription relationship must map to the correct authenticated Vital Sync account.
+
+Verify:
+
+User A subscription
+≠
+User B subscription
+
+Never determine Pro status from a global profile.
+
+Do not rebuild Stripe if it already works.
+
+Fix ownership/scoping only where necessary.
+
+---
+
+# 16. PUSH NOTIFICATIONS
+
+Ensure stored push subscriptions are tied to the correct user.
+
+User A must never receive User B's:
+
+Recovery alert
+
+Mission reminder
+
+Streak alert
+
+Account notification
+
+Do not send user-specific push notifications from unscoped subscription records.
+
+---
+
+# 17. SQUADS — DO NOT FIX YET
+
+The audit identified a separate issue:
+
+Squad leaderboard member activity currently uses simulated seeded/ghost data.
+
+Do NOT solve this during Stage 1 unless a schema change is absolutely required for user ownership.
+
+For now:
+
+Preserve the existing Squad feature.
+
+But document clearly:
+
+`getGhostCompletions()` or equivalent simulated activity still exists.
+
+Do NOT strengthen marketing claims around Squads.
+
+Do NOT present simulated activity as verified real-user activity in any new code added during this stage.
+
+Real multiplayer Squads will be handled in a separate stage.
+
+---
+
+# 18. MIGRATION STRATEGY
+
+This is high risk because existing data may currently be global/unowned.
+
+DO NOT blindly assign every historical record to whichever user happens to log in first.
+
+Before migration:
+
+Inspect existing data.
+
+Determine:
+
+* Number of existing profiles
+* Whether records already contain any ownership information
+* Whether current data belongs primarily to the development/test account
+* Which rows can be safely attributed
+* Which rows cannot be attributed
+
+Classify historical rows:
+
+OWNERSHIP KNOWN
+
+OWNERSHIP UNKNOWN
+
+Do not fabricate ownership.
+
+For ambiguous historical records:
+
+Preserve them safely.
+
+Do not expose them to ordinary users.
+
+If necessary, move them into a migration-safe/unassigned state until ownership can be determined.
+
+---
+
+# 19. DATABASE MIGRATIONS
+
+Use proper migrations.
+
+Do not:
+
+Drop production tables.
+
+Recreate tables from scratch.
+
+Wipe historical user data.
+
+Manually mutate production data without migration history.
+
+For each affected table document:
+
+* Column added
+* Foreign key added
+* Index added
+* Nullability
+* Backfill strategy
+* Ownership mapping
+* Rollback consideration
+
+---
+
+# 20. INDEXING
+
+Add appropriate database indexes for user-scoped queries.
+
+Example:
+
+userId
+
+and useful composites such as:
+
+userId + date
+
+userId + createdAt
+
+userId + status
+
+where queries actually need them.
+
+Do not add indexes blindly.
+
+Base them on real query patterns.
+
+---
+
+# 21. SERVER-SIDE AUTHORIZATION
+
+For every resource operation use the principle:
+
+AUTHENTICATION:
+Who are you?
+
+AUTHORIZATION:
+Are you allowed to access this resource?
+
+A logged-in user must not automatically be allowed to access a resource simply because they know its ID.
+
+Example:
+
+GET /workouts/:id
+
+Must verify:
+
+requestedWorkout.userId == authenticatedUserId
+
+Otherwise return:
+
+404 or appropriate authorization response.
+
+Never return another user's object.
+
+---
+
+# 22. IDOR SECURITY TESTING
+
+Explicitly test for Insecure Direct Object Reference vulnerabilities.
+
+Create:
+
+USER A
+
+USER B
+
+Have both accounts create data.
+
+Then attempt:
+
+User A requests User B workout ID.
+
+Expected:
+
+DENIED.
+
+User A requests User B recovery ID.
+
+Expected:
+
+DENIED.
+
+User A updates User B meal.
+
+Expected:
+
+DENIED.
+
+User A deletes User B workout.
+
+Expected:
+
+DENIED.
+
+User A requests User B profile.
+
+Expected:
+
+DENIED.
+
+User A requests User B Alignment.
+
+Expected:
+
+IMPOSSIBLE / DENIED.
+
+User A accesses User B challenge progress.
+
+Expected:
+
+DENIED.
+
+Run equivalent tests for every user-owned resource.
+
+---
+
+# 23. MULTI-USER TEST
+
+Create at minimum:
+
+TEST USER A
+
+TEST USER B
+
+Give them intentionally different data.
+
+USER A:
+
+Workout:
+Boxing
+
+Nutrition:
+High protein
+
+Recovery:
+Good
+
+XP:
+500
+
+USER B:
+
+Workout:
+Running
+
+Nutrition:
+Different meals
+
+Recovery:
+Low sleep
+
+XP:
+100
+
+Then verify the entire application.
+
+USER A must see only:
+
+Boxing
+
+Their meals
+
+Their recovery
+
+500 XP
+
+Their Alignment
+
+Their coach context
+
+USER B must see only:
+
+Running
+
+Their meals
+
+Their recovery
+
+100 XP
+
+Their Alignment
+
+Their coach context
+
+Zero crossover is acceptable.
+
+---
+
+# 24. API RESPONSE TESTING
+
+Test:
+
+Profile
+
+Workouts
+
+Meals
+
+Water
+
+Recovery
+
+Alignment
+
+AI Coach
+
+Missions
+
+Badges
+
+Challenges
+
+Boss Battles
+
+Stats
+
+Subscriptions
+
+Any other user-specific API endpoint
+
+For each endpoint confirm:
+
+Authenticated.
+
+Server scoped.
+
+No cross-user leakage.
+
+---
+
+# 25. MOBILE APP
+
+Vital Sync has a real Expo / React Native mobile application.
+
+Verify that mobile requests continue functioning after backend scoping.
+
+Do NOT create a separate mobile database model.
+
+Web and mobile should use the same authenticated ownership rules.
+
+Test:
+
+Home
+
+Train
+
+Nutrition
+
+Coach
+
+Stats
+
+Recovery
+
+Squads
+
+Challenges
+
+Badges
+
+Onboarding
+
+Auth
+
+No mobile regression is acceptable.
+
+---
+
+# 26. WEB APP
+
+Run equivalent regression testing on web.
+
+Verify:
+
+Login
+
+Dashboard
+
+Training
+
+Nutrition
+
+Recovery
+
+Coach
+
+Stats
+
+Account
+
+Billing
+
+Gamification
+
+No existing functionality should break due to user scoping.
+
+---
+
+# 27. DO NOT CHANGE ALIGNMENT FORMULAS
+
+Important:
+
+The corrected audit established that Alignment is already genuinely engineered.
+
+Do NOT replace the existing formula because of the previous instruction.
+
+If previous work already modified the original Alignment logic:
+
+Compare the implementation against the current known-good architecture.
+
+Preserve:
+
+30% Training
+
+35% Nutrition
+
+35% Recovery
+
+Confidence rating
+
+Graceful redistribution when data is missing
+
+unless the repository's current implementation contains a proven bug.
+
+Do not modify working scoring logic merely because an earlier prompt requested it.
+
+---
+
+# 28. DO NOT CHANGE RECOVERY V2
+
+Likewise:
+
+Do not recreate:
+
+energy
+
+soreness
+
+stress
+
+if they already exist.
+
+Do not create duplicate columns.
+
+Do not create:
+
+energyV2
+
+sorenessNew
+
+stress2
+
+or similar garbage.
+
+Reuse the existing schema.
+
+Verify it.
+
+---
+
+# 29. CALORIE TARGET
+
+A nullable calorie target now exists.
+
+Do not recreate it.
+
+Verify existing functionality.
+
+Do not create another:
+
+dailyCaloriesGoal
+
+calorieGoalV2
+
+targetCaloriesNew
+
+unless a real migration need is proven.
+
+---
+
+# 30. CLEAN UP ONLY VERIFIED DUPLICATES
+
+Because the previous instruction may have caused work based on incorrect assumptions:
+
+Audit any changes made since that instruction.
+
+If it created duplicate:
+
+Alignment implementations
+
+Recovery fields
+
+Feature flags
+
+Database columns
+
+API response fields
+
+Do not automatically delete them.
+
+First determine:
+
+Which implementation is authoritative?
+
+Which one is actually being used?
+
+Which one contains existing data?
+
+Then consolidate safely.
+
+Never delete data merely to make the code cleaner.
+
+---
+
+# 31. FEATURE FLAG
+
+Use a temporary feature flag or deployment guard for the new user-scoping architecture if practical.
+
+Suggested:
+
+multi_user_scoping_v1
+
+But security must ultimately apply universally.
+
+Do not leave a production mode where authenticated users can choose between secure and insecure data access.
+
+The feature flag is for controlled migration/testing only.
+
+---
+
+# 32. LOGGING
+
+Add security-safe diagnostic logging during testing.
+
+Useful fields:
+
+request ID
+
+authenticated user ID
+
+route
+
+operation
+
+resource type
+
+success/failure
+
+Do NOT log:
+
+Passwords
+
+Auth tokens
+
+Private AI conversations
+
+Raw sensitive recovery data
+
+Full Stripe secrets
+
+Health data unnecessarily
+
+---
+
+# 33. ERROR HANDLING
+
+Unauthenticated request:
+
+401
+
+Authenticated user requesting someone else's resource:
+
+Return the project's appropriate secure response.
+
+Prefer not to leak whether another user's resource exists.
+
+Database ownership mismatch:
+
+Fail closed.
+
+Never fall back to:
+
+"first profile"
+
+"first workout"
+
+"global default user's data"
+
+If user data does not exist:
+
+Create appropriate empty/user-specific state.
+
+Do not use another user's row as fallback.
+
+---
+
+# 34. SUCCESS CRITERIA
+
+Stage 1 is complete only when:
+
+* Every user-owned table has a defined ownership model.
+* Every user-owned read is scoped server-side.
+* Every create assigns the authenticated user.
+* Every update verifies ownership.
+* Every delete verifies ownership.
+* Profile is per-user.
+* Workouts are per-user.
+* Nutrition is per-user.
+* Recovery is per-user.
+* Alignment uses only that user's data.
+* XP/streaks/progression are per-user.
+* AI Coach context is per-user.
+* Challenge/Boss Battle progress is per-user.
+* Stripe entitlement lookup is per-user.
+* Push subscriptions are per-user where applicable.
+* Web still works.
+* Mobile still works.
+* User A cannot access User B data.
+* User B cannot access User A data.
+* Historical data is preserved.
+* No fake ownership migration was performed.
+* Existing Alignment logic remains intact.
+* Existing Recovery V2 remains intact.
+
+---
+
+# 35. DO NOT START OTHER PRODUCT WORK
+
+After Stage 1 do NOT begin:
+
+Real Squads
+
+Sets/reps/weight
+
+Progressive overload
+
+Training load
+
+Apple Health
+
+Adaptive workouts
+
+Fatigue-aware streaks
+
+Voice logging
+
+Photo logging
+
+Dashboard redesign
+
+Marketing updates
+
+Gamification redesign
+
+AI Coach redesign
+
+Those are later stages.
+
+The product must first be structurally capable of safely supporting multiple real users.
+
+---
+
+# 36. CORRECTED FUTURE BUILD ORDER
+
+After Stage 1 is approved, the likely order becomes:
+
+STAGE 1
+
+Per-user data scoping and security
+
+↓
+
+STAGE 2
+
+Resolve Squads simulated activity:
+either real multiplayer or explicit non-live treatment
+
+↓
+
+STAGE 3
+
+Real training depth:
+sets / reps / weight / RPE / progression
+
+↓
+
+STAGE 4
+
+Feed better real-world data into existing Alignment:
+Apple Health first
+
+↓
+
+STAGE 5
+
+Adaptive intelligence:
+Recovery → workout recommendations
+
+↓
+
+STAGE 6
+
+Fatigue-aware streaks / adaptive gamification
+
+↓
+
+STAGE 7
+
+Marketing/product accuracy
+
+Do not implement these stages now.
+
+---
+
+# 37. FINAL REPORT
+
+After completing Stage 1, STOP and report:
+
+1. All user-owned tables discovered
+2. All affected API routes
+3. Previous ownership behavior
+4. New ownership architecture
+5. Database migrations
+6. Historical data handling
+7. Profile scoping changes
+8. Workout scoping changes
+9. Nutrition scoping changes
+10. Recovery scoping changes
+11. Alignment data-source verification
+12. AI Coach context scoping
+13. XP / streak / progression scoping
+14. Challenge / Boss Battle scoping
+15. Stripe ownership verification
+16. Push notification ownership verification
+17. Web regression results
+18. Mobile regression results
+19. User A vs User B isolation test results
+20. IDOR/security test results
+21. Any previous Stage 1 changes reverted or consolidated
+22. Confirmation that Alignment was NOT unnecessarily rebuilt
+23. Confirmation that Recovery V2 was NOT duplicated
+24. Remaining security concerns
+25. Any blockers
+
+Then STOP.
+
+Do not proceed to Stage 2 until I explicitly approve it.

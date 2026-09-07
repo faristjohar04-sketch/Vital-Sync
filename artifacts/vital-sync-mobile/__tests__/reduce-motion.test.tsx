@@ -28,6 +28,7 @@ interface RnaMocks {
   withRepeat:       jest.Mock;
   withDelay:        jest.Mock;
   runOnJS:          jest.Mock;
+  cancelAnimation:  jest.Mock;
   useAnimatedProps: jest.Mock;
   useAnimatedStyle: jest.Mock;
 }
@@ -147,6 +148,97 @@ describe('AnimatedSplash — reduced motion ON', () => {
     await render(<AnimatedSplash onComplete={jest.fn()} />);
     const delay540 = mocks.withDelay.mock.calls.find(([delay]) => delay === 540);
     expect(delay540).toBeUndefined();
+  });
+});
+
+describe('AnimatedSplash — rapid Reduce Motion toggles', () => {
+  it('completes once after off → on → off → on → off during the splash', async () => {
+    type ControlledAnimation = {
+      kind: 'timing' | 'delay';
+      callback?: (finished: boolean) => void;
+      animation?: ControlledAnimation;
+    };
+    type ControlledSharedValue = {
+      value: number | ControlledAnimation;
+    };
+    const timingCallbacks: Array<
+      ((finished: boolean) => void) | undefined
+    > = [];
+
+    // Keep animations pending so each toggle can exercise cancellation rather
+    // than letting the synchronous default mock finish the splash immediately.
+    mocks.withTiming.mockImplementation(
+      (
+        toValue: number,
+        _config: unknown,
+        callback?: (finished: boolean) => void,
+      ): ControlledAnimation => {
+        timingCallbacks.push(callback);
+        return { kind: 'timing', callback, animation: undefined };
+      },
+    );
+    mocks.withDelay.mockImplementation(
+      (_delay: number, animation: ControlledAnimation): ControlledAnimation => ({
+        kind: 'delay',
+        animation,
+      }),
+    );
+    mocks.useSharedValue.mockImplementation(
+      (initial: number): ControlledSharedValue => ({ value: initial }),
+    );
+
+    // Reanimated invokes canceled animation callbacks with finished=false.
+    // Modeling that here catches stale callbacks that could otherwise continue
+    // an interrupted chain while the reduced-motion chain is starting.
+    mocks.cancelAnimation.mockImplementation((sharedValue: ControlledSharedValue) => {
+      let animation = sharedValue.value;
+      if (typeof animation === 'object' && animation.kind === 'delay') {
+        animation = animation.animation!;
+      }
+      if (typeof animation === 'object' && animation.callback) {
+        animation.callback(false);
+      }
+    });
+
+    const onComplete = jest.fn();
+    const splash = await render(
+      <AnimatedSplash onComplete={onComplete} minDisplayMs={0} />,
+    );
+
+    mocks.useReducedMotion.mockReturnValue(true);
+    await splash.rerender(
+      <AnimatedSplash onComplete={onComplete} minDisplayMs={0} />,
+    );
+    mocks.useReducedMotion.mockReturnValue(false);
+    await splash.rerender(
+      <AnimatedSplash onComplete={onComplete} minDisplayMs={0} />,
+    );
+    mocks.useReducedMotion.mockReturnValue(true);
+    await splash.rerender(
+      <AnimatedSplash onComplete={onComplete} minDisplayMs={0} />,
+    );
+    mocks.useReducedMotion.mockReturnValue(false);
+    await splash.rerender(
+      <AnimatedSplash onComplete={onComplete} minDisplayMs={0} />,
+    );
+
+    // Only the two Reduce Motion ON transitions cancel the five shared values.
+    // The OFF transitions are no-ops after the first animation has started.
+    expect(mocks.cancelAnimation).toHaveBeenCalledTimes(10);
+    expect(onComplete).not.toHaveBeenCalled();
+
+    // Release the latest reduced-motion sequence. The canceled sequence was
+    // already sent finished=false above and must not be able to complete.
+    const releaseLatest = () => {
+      const callback = timingCallbacks[timingCallbacks.length - 1];
+      expect(callback).toEqual(expect.any(Function));
+      callback!(true);
+    };
+    releaseLatest();
+    releaseLatest();
+    releaseLatest();
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
   });
 });
 

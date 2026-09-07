@@ -77,11 +77,13 @@ export interface MissionResult {
   xpEarned: number;
   newXp: number;
   newLevel: number;
+  newStreak: number;
   leveledUp: boolean;
   newDisciplineScore: number;
   promoted: boolean;
   /** @nullable */
   newIdentity: string | null;
+  streakRecovered: boolean;
 }
 
 export interface Meal {
@@ -336,6 +338,39 @@ export interface EvidenceLifetime {
   challengeDaysCompleted: number;
 }
 
+export interface Onboarding {
+  id: number;
+  userId: string;
+  primaryGoal?: string | null;
+  experienceLevel?: string | null;
+  trainingFrequency?: string | null;
+  trainingStyle?: string | null;
+  equipment?: string | null;
+  nutritionGoal?: string | null;
+  activityLevel?: string | null;
+  recoveryPriority?: string | null;
+  preferredWorkoutTime?: string | null;
+  injuryNotes?: string | null;
+  completed: boolean;
+  completedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OnboardingUpdate {
+  primaryGoal?: string | null;
+  experienceLevel?: string | null;
+  trainingFrequency?: string | null;
+  trainingStyle?: string | null;
+  equipment?: string | null;
+  nutritionGoal?: string | null;
+  activityLevel?: string | null;
+  recoveryPriority?: string | null;
+  preferredWorkoutTime?: string | null;
+  injuryNotes?: string | null;
+  completed?: boolean;
+}
+
 export interface EvidenceResponse {
   today: EvidenceItem[];
   todayXP: number;
@@ -346,7 +381,257 @@ export interface EvidenceResponse {
   recoveryScore: number;
 }
 
+export type AnalyticsEventInputEventName = typeof AnalyticsEventInputEventName[keyof typeof AnalyticsEventInputEventName];
+
+
+export const AnalyticsEventInputEventName = {
+  landing_viewed: 'landing_viewed',
+  signup_started: 'signup_started',
+  signup_completed: 'signup_completed',
+  onboarding_started: 'onboarding_started',
+  onboarding_completed: 'onboarding_completed',
+  activation_completed: 'activation_completed',
+  session_started: 'session_started',
+  page_viewed: 'page_viewed',
+  mission_viewed: 'mission_viewed',
+  mission_started: 'mission_started',
+  mission_completed: 'mission_completed',
+  training_logged: 'training_logged',
+  nutrition_logged: 'nutrition_logged',
+  recovery_checkin_completed: 'recovery_checkin_completed',
+  alignment_viewed: 'alignment_viewed',
+  coach_viewed: 'coach_viewed',
+  coach_message_sent: 'coach_message_sent',
+  squad_viewed: 'squad_viewed',
+  squad_joined: 'squad_joined',
+  paywall_viewed: 'paywall_viewed',
+  checkout_started: 'checkout_started',
+  checkout_completed: 'checkout_completed',
+  subscription_active: 'subscription_active',
+  subscription_cancelled: 'subscription_cancelled',
+} as const;
+
+export type AnalyticsEventInputPlatform = typeof AnalyticsEventInputPlatform[keyof typeof AnalyticsEventInputPlatform];
+
+
+export const AnalyticsEventInputPlatform = {
+  web: 'web',
+  mobile: 'mobile',
+} as const;
+
+export type AnalyticsEventInputPropertiesGoal = typeof AnalyticsEventInputPropertiesGoal[keyof typeof AnalyticsEventInputPropertiesGoal];
+
+
+export const AnalyticsEventInputPropertiesGoal = {
+  selected: 'selected',
+  not_set: 'not_set',
+  skipped: 'skipped',
+} as const;
+
+export type AnalyticsEventInputPropertiesTrainingStyle = typeof AnalyticsEventInputPropertiesTrainingStyle[keyof typeof AnalyticsEventInputPropertiesTrainingStyle];
+
+
+export const AnalyticsEventInputPropertiesTrainingStyle = {
+  selected: 'selected',
+  not_set: 'not_set',
+  skipped: 'skipped',
+} as const;
+
+/**
+ * Safe event metadata only. Supported keys are constrained further by eventName; arbitrary content, health measurements, notes, and message text are never accepted.
+
+ */
+export type AnalyticsEventInputProperties = {
+  /** @pattern ^/[-A-Za-z0-9_]{0,79}$ */
+  path?: string;
+  /** @pattern ^[a-z][a-z0-9_]{0,39}$ */
+  source?: string;
+  goal?: AnalyticsEventInputPropertiesGoal;
+  trainingStyle?: AnalyticsEventInputPropertiesTrainingStyle;
+  /**
+     * @minimum 0
+     * @maximum 30
+     */
+  step?: number;
+  /** @pattern ^[a-z][a-z0-9_]{0,39}$ */
+  milestone?: string;
+  isReturning?: boolean;
+  /** @pattern ^[a-z][a-z0-9_]{0,39}$ */
+  category?: string;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  xpEarned?: number;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  streak?: number;
+  /** @pattern ^[a-z][a-z0-9_]{0,39}$ */
+  type?: string;
+  /** @pattern ^[a-z][a-z0-9_]{0,39}$ */
+  durationBucket?: string;
+  /** @pattern ^[a-z][a-z0-9_]{0,39}$ */
+  mealType?: string;
+  /**
+     * @minimum 0
+     * @maximum 30
+     */
+  completedFields?: number;
+  isPro?: boolean;
+  hasSquad?: boolean;
+  /** @pattern ^[a-z][a-z0-9_]{0,39}$ */
+  surface?: string;
+  /** @pattern ^[a-z][a-z0-9_]{0,39}$ */
+  planInterval?: string;
+  /** @pattern ^[a-z][a-z0-9_]{0,39}$ */
+  reasonCategory?: string;
+};
+
+export interface AnalyticsEventInput {
+  eventId: string;
+  eventName: AnalyticsEventInputEventName;
+  /**
+     * @minimum 1
+     * @maximum 10
+     */
+  eventVersion: number;
+  anonymousId: string;
+  sessionId: string;
+  platform: AnalyticsEventInputPlatform;
+  /**
+     * A route path or approved product screen identifier; free text is not accepted.
+     * @maxLength 80
+     * @pattern ^(/[-A-Za-z0-9_]{0,79}|[a-z][a-z0-9_-]{0,39})$
+     */
+  screen?: string;
+  occurredAt: string;
+  /** Safe event metadata only. Supported keys are constrained further by eventName; arbitrary content, health measurements, notes, and message text are never accepted.
+   */
+  properties: AnalyticsEventInputProperties;
+}
+
+export interface AnalyticsEventBatchInput {
+  /**
+     * @minItems 1
+     * @maxItems 20
+     */
+  events: AnalyticsEventInput[];
+}
+
+export type AnalyticsCollectionInput = AnalyticsEventInput | AnalyticsEventBatchInput;
+
+export interface AnalyticsEventAccepted {
+  accepted: boolean;
+  duplicate: boolean;
+  acceptedCount: number;
+  duplicateCount: number;
+}
+
+export interface AnalyticsEventCount {
+  eventName: string;
+  count: number;
+  uniqueUsers: number;
+}
+
+export interface AnalyticsDayCount {
+  date: string;
+  count: number;
+  uniqueUsers: number;
+}
+
+export type AnalyticsSummaryScope = typeof AnalyticsSummaryScope[keyof typeof AnalyticsSummaryScope];
+
+
+export const AnalyticsSummaryScope = {
+  user: 'user',
+  product: 'product',
+} as const;
+
+export interface AnalyticsSummary {
+  from: string;
+  to: string;
+  scope: AnalyticsSummaryScope;
+  totalEvents: number;
+  uniqueUsers: number;
+  uniqueAnonymous: number;
+  byEvent: AnalyticsEventCount[];
+  byDay: AnalyticsDayCount[];
+}
+
+export type AnalyticsExportRowProperties = { [key: string]: unknown };
+
+export interface AnalyticsExportRow {
+  eventId: string;
+  userId: string | null;
+  anonymousId: string | null;
+  sessionId: string;
+  eventName: string;
+  eventVersion: number;
+  platform: string;
+  screen: string | null;
+  occurredAt: string;
+  receivedAt: string;
+  properties: AnalyticsExportRowProperties;
+}
+
+export interface AnalyticsExportResponse {
+  rows: AnalyticsExportRow[];
+  count: number;
+  truncated: boolean;
+}
+
 export type ActivateStreakFreeze400 = {
   error: string;
 };
+
+export type GetAnalyticsSummaryParams = {
+from?: string;
+to?: string;
+eventName?: string;
+platform?: GetAnalyticsSummaryPlatform;
+scope?: GetAnalyticsSummaryScope;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+};
+
+export type GetAnalyticsSummaryPlatform = typeof GetAnalyticsSummaryPlatform[keyof typeof GetAnalyticsSummaryPlatform];
+
+
+export const GetAnalyticsSummaryPlatform = {
+  web: 'web',
+  mobile: 'mobile',
+} as const;
+
+export type GetAnalyticsSummaryScope = typeof GetAnalyticsSummaryScope[keyof typeof GetAnalyticsSummaryScope];
+
+
+export const GetAnalyticsSummaryScope = {
+  user: 'user',
+  product: 'product',
+} as const;
+
+export type ExportAnalyticsEventsParams = {
+from?: string;
+to?: string;
+eventName?: string;
+platform?: ExportAnalyticsEventsPlatform;
+/**
+ * @minimum 1
+ * @maximum 10000
+ */
+limit?: number;
+};
+
+export type ExportAnalyticsEventsPlatform = typeof ExportAnalyticsEventsPlatform[keyof typeof ExportAnalyticsEventsPlatform];
+
+
+export const ExportAnalyticsEventsPlatform = {
+  web: 'web',
+  mobile: 'mobile',
+} as const;
 

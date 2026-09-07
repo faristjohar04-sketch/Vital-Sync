@@ -16,7 +16,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
-import { DEFAULT_TITLE_WORDS } from '../videoConstants';
+import { DEFAULT_TITLE_WORDS, DEFAULT_TAGLINE } from '../videoConstants';
 
 // ── Mock VideoTemplate ───────────────────────────────────────────────────────
 // Capture every set of props passed to VideoTemplate; return null so there is
@@ -114,6 +114,25 @@ describe('VideoPage — default titleWords prop', () => {
     // so any future change to DEFAULT_TITLE_WORDS is caught automatically.
     expect(first.titleWords![0]).toBe(DEFAULT_TITLE_WORDS[0]);
     expect(first.titleWords![1]).toBe(DEFAULT_TITLE_WORDS[1]);
+
+    // Tagline must also fall back to the canonical constant when localStorage
+    // is empty — prevents a future edit from hardcoding the string in VideoPage.
+    expect(first.tagline).toBe(DEFAULT_TAGLINE);
+  });
+
+  it('passes DEFAULT_TAGLINE to VideoTemplate when localStorage is empty', async () => {
+    // Dedicated tagline assertion so that a regression produces a clear,
+    // targeted failure message rather than a generic prop mismatch.
+    const { default: VideoPage } = await import('../VideoPage');
+
+    render(<VideoPage />);
+
+    expect(capturedCalls.length).toBeGreaterThan(0);
+
+    // The tagline prop must equal DEFAULT_TAGLINE — imported from videoConstants,
+    // not a hardcoded string — so renaming the constant or changing its value
+    // fails this test immediately.
+    expect(capturedCalls[0].tagline).toBe(DEFAULT_TAGLINE);
   });
 
   it('titleWords[0] matches DEFAULT_TITLE_WORDS[0] exactly — no silent casing drift', () => {

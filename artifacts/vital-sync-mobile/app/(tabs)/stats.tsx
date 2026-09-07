@@ -1,7 +1,8 @@
 import { useGetStats } from "@workspace/api-client-react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useAuth } from "@clerk/expo";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -13,13 +14,16 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 
 import { useColors } from "@/hooks/useColors";
 import {
-  scheduleStreakNotification,
-  disableStreakNotifications,
+  disableMissionAlerts,
+  enableMissionAlerts,
+  getMissionAlertsEnabled,
   getNotificationPermissionStatus,
+  registerExpoPushToken,
+  unregisterExpoPushToken,
   type NotificationPermissionStatus,
 } from "@/hooks/useStreakNotifications";
 
@@ -43,6 +47,7 @@ function getLevelName(level: number): string {
 }
 
 export default function StatsScreen() {
+  const { getToken } = useAuth();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { data: stats, isLoading } = useGetStats();
@@ -53,11 +58,51 @@ export default function StatsScreen() {
   const styles = makeStyles(colors);
 
   const [notifStatus, setNotifStatus] = useState<NotificationPermissionStatus>("unsupported");
+  const [missionAlertsEnabled, setMissionAlertsEnabled] = useState(false);
   const [notifLoading, setNotifLoading] = useState(false);
+  const previousPermissionStatus = useRef<NotificationPermissionStatus | null>(null);
 
-  useEffect(() => {
-    getNotificationPermissionStatus().then(setNotifStatus);
+  const getCurrentNotificationState = useCallback(async () => {
+    const [permissionStatus, enabled] = await Promise.all([
+      getNotificationPermissionStatus(),
+      getMissionAlertsEnabled(),
+    ]);
+    return { permissionStatus, enabled };
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      let isFocused = true;
+      getCurrentNotificationState().then(async ({ permissionStatus, enabled }) => {
+        const permissionWasGrantedInSettings =
+          permissionStatus === "granted" &&
+          enabled &&
+          previousPermissionStatus.current !== null &&
+          previousPermissionStatus.current !== "granted";
+
+        previousPermissionStatus.current = permissionStatus;
+        if (permissionWasGrantedInSettings) {
+          await enableMissionAlerts();
+          const authToken = await getToken();
+          if (authToken) {
+            try {
+              await registerExpoPushToken(authToken);
+            } catch (error) {
+              console.warn("Could not register Expo push token:", error);
+            }
+          }
+        }
+
+        if (!isFocused) return;
+        setNotifStatus(permissionStatus);
+        setMissionAlertsEnabled(enabled);
+      });
+
+      return () => {
+        isFocused = false;
+      };
+    }, [getCurrentNotificationState, getToken]),
+  );
 
   const handleNotifToggle = async () => {
     if (notifStatus === "denied") {
@@ -66,16 +111,35 @@ export default function StatsScreen() {
     }
     setNotifLoading(true);
     try {
-      if (notifStatus === "granted") {
-        await disableStreakNotifications();
+      if (notifStatus === "granted" && missionAlertsEnabled) {
+        await disableMissionAlerts();
+        try {
+          const authToken = await getToken();
+          if (!authToken) {
+            throw new Error("Authentication is required to unregister the Expo push token.");
+          }
+          await unregisterExpoPushToken(authToken);
+        } catch (error) {
+          // Local alerts are already disabled; keep the token for a later retry
+          // if the server cannot be reached during opt-out.
+          console.warn("Could not unregister Expo push token:", error);
+        }
         await AsyncStorage.setItem(REMINDER_DISMISSED_KEY, "1");
-        setNotifStatus("undetermined");
       } else {
-        await scheduleStreakNotification();
+        await enableMissionAlerts();
+        const authToken = await getToken();
+        if (authToken) {
+          try {
+            await registerExpoPushToken(authToken);
+          } catch (error) {
+            console.warn("Could not register Expo push token:", error);
+          }
+        }
         await AsyncStorage.removeItem(REMINDER_DISMISSED_KEY);
-        const updated = await getNotificationPermissionStatus();
-        setNotifStatus(updated);
       }
+      const { permissionStatus, enabled } = await getCurrentNotificationState();
+      setNotifStatus(permissionStatus);
+      setMissionAlertsEnabled(enabled);
     } finally {
       setNotifLoading(false);
     }
@@ -93,6 +157,7 @@ export default function StatsScreen() {
   const levelName = stats ? getLevelName(stats.level) : "Rookie";
   const xpProgress = stats?.xpProgress ?? 0;
   const xpToNext = stats?.xpToNextLevel ?? 100;
+  const missionAlertsOn = notifStatus === "granted" && missionAlertsEnabled;
 
   return (
     <ScrollView
@@ -206,14 +271,18 @@ export default function StatsScreen() {
                 <Feather
                   name="bell"
                   size={16}
-                  color={notifStatus === "granted" ? colors.primary : colors.mutedForeground}
+                  color={missionAlertsOn ? colors.primary : colors.mutedForeground}
                 />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.notifTitle}>DIRECTIVE REMINDERS</Text>
+                  <Text style={styles.notifTitle}>MISSION ALERTS</Text>
                   <Text style={styles.notifSubtitle}>
                     {notifStatus === "denied"
                       ? "Blocked by OS — tap to open Settings"
-                      : "Nightly alert at 9 PM if today's mission is still incomplete"}
+                      : missionAlertsOn
+                        ? "Morning briefing at 7 AM and nightly alert at 9 PM"
+                        : notifStatus === "granted"
+                          ? "Allowed by OS — tap to resume mission alerts"
+                          : "Tap to enable morning and nightly mission alerts"}
                   </Text>
                 </View>
               </View>
@@ -223,18 +292,18 @@ export default function StatsScreen() {
                 <View
                   style={[
                     styles.notifBadge,
-                    notifStatus === "granted" && styles.notifBadgeActive,
+                    missionAlertsOn && styles.notifBadgeActive,
                     notifStatus === "denied" && styles.notifBadgeDenied,
                   ]}
                 >
                   <Text
                     style={[
                       styles.notifBadgeText,
-                      notifStatus === "granted" && styles.notifBadgeTextActive,
+                      missionAlertsOn && styles.notifBadgeTextActive,
                       notifStatus === "denied" && styles.notifBadgeTextDenied,
                     ]}
                   >
-                    {notifStatus === "granted" ? "ON" : notifStatus === "denied" ? "BLOCKED" : "OFF"}
+                    {missionAlertsOn ? "ON" : notifStatus === "denied" ? "BLOCKED" : "OFF"}
                   </Text>
                 </View>
               )}

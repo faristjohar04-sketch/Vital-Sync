@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { missionsTable, profileTable } from "@workspace/db";
-import { eq, desc } from "drizzle-orm";
-import { getOrCreateProfile, getLevelInfo, getIdentityInfo, getRank, calcDisciplineScore } from "./profile";
+import { missionsTable, profileTable, onboardingTable } from "@workspace/db";
+import { eq, desc, and } from "drizzle-orm";
+import { getOrCreateProfile, getLevelInfo, getIdentityInfo, calcDisciplineScore } from "./profile";
+import { getOrCreateOnboarding } from "./onboarding";
+import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const router = Router();
 
@@ -44,91 +46,269 @@ const MISSION_TEMPLATES = [
   { title: "Read for 20 Minutes",     category: "discipline", xpReward: 50,  description: "Read a physical book or long-form article for at least 20 minutes.", briefing: "Operative, intelligence is continuous. 20 minutes of deep reading today. No scrolling counts. Pages or long-form only." },
 ];
 
-async function ensureTodayMission() {
+// ── Personalization helpers ───────────────────────────────────────────────────
+
+type OnboardingRow = Awaited<ReturnType<typeof getOrCreateOnboarding>>;
+
+/**
+ * Returns per-category weights based on the user's onboarding profile.
+ * Unboarded users get uniform weights (all 1) so selection is pure random.
+ */
+function getCategoryWeights(onb: OnboardingRow): Record<string, number> {
+  const w: Record<string, number> = {
+    movement: 1, strength: 1, nutrition: 1,
+    fitness: 1, recovery: 1, discipline: 1,
+  };
+
+  // Primary goal drives the largest weight shift
+  switch (onb.primaryGoal) {
+    case "lose_weight":
+      w.movement += 2; w.nutrition += 2; w.fitness += 2; break;
+    case "build_muscle":
+      w.strength += 3; w.nutrition += 2; w.fitness += 1; break;
+    case "improve_endurance":
+      w.fitness += 3; w.movement += 2; break;
+    case "improve_flexibility":
+      w.recovery += 3; w.movement += 2; break;
+    case "athletic_performance":
+      w.fitness += 2; w.strength += 2; w.nutrition += 2; break;
+    // general_fitness: no adjustment
+  }
+
+  // Training style refines within the goal direction
+  switch (onb.trainingStyle) {
+    case "weights":      w.strength  += 2; break;
+    case "bodyweight":   w.strength  += 1; w.movement += 1; break;
+    case "cardio":       w.fitness   += 2; w.movement += 1; break;
+    case "yoga_mobility": w.recovery += 2; break;
+    // mixed: no adjustment
+  }
+
+  // No equipment → pull-up missions are less appropriate; reduce strength slightly
+  if (onb.equipment === "none") {
+    w.strength = Math.max(0.5, w.strength - 1);
+  }
+
+  // Nutrition goal
+  if (onb.nutritionGoal === "lose_fat" || onb.nutritionGoal === "build_muscle") {
+    w.nutrition += 1;
+  }
+
+  // Recovery priority
+  if (onb.recoveryPriority === "sleep" || onb.recoveryPriority === "stress") {
+    w.recovery += 1;
+  }
+
+  return w;
+}
+
+/** Weighted random draw from the available mission pool. */
+function pickWeighted(
+  pool: typeof MISSION_TEMPLATES,
+  weights: Record<string, number>,
+): (typeof MISSION_TEMPLATES)[number] {
+  const total = pool.reduce((s, t) => s + (weights[t.category] ?? 1), 0);
+  let r = Math.random() * total;
+  for (const t of pool) {
+    r -= weights[t.category] ?? 1;
+    if (r <= 0) return t;
+  }
+  return pool[pool.length - 1];
+}
+
+// ── Mission management ────────────────────────────────────────────────────────
+
+export async function ensureTodayMission(userId: string) {
   const today = new Date().toISOString().split("T")[0];
-  const [existing] = await db.select().from(missionsTable).where(eq(missionsTable.date, today)).limit(1);
+  const [existing] = await db
+    .select()
+    .from(missionsTable)
+    .where(and(eq(missionsTable.userId, userId), eq(missionsTable.date, today)))
+    .limit(1);
   if (existing) return existing;
 
-  // Pull the most recently used mission titles (up to pool size - 1)
-  // so we never repeat a mission until the entire pool has cycled through
+  // Avoid repeating titles until the full pool has cycled (per user)
   const recentMissions = await db
     .select({ title: missionsTable.title })
     .from(missionsTable)
+    .where(eq(missionsTable.userId, userId))
     .orderBy(desc(missionsTable.createdAt))
     .limit(MISSION_TEMPLATES.length - 1);
 
   const usedTitles = new Set(recentMissions.map(m => m.title));
   const available = MISSION_TEMPLATES.filter(t => !usedTitles.has(t.title));
-  // Fall back to full pool only when every template has been used
   const pool = available.length > 0 ? available : MISSION_TEMPLATES;
-  const template = pool[Math.floor(Math.random() * pool.length)];
 
-  const [created] = await db.insert(missionsTable).values({ ...template, date: today }).returning();
+  // Personalise selection for users who completed onboarding
+  const onb = await getOrCreateOnboarding(userId);
+  const template = onb.completed
+    ? pickWeighted(pool, getCategoryWeights(onb))
+    : pool[Math.floor(Math.random() * pool.length)];
+
+  const [created] = await db
+    .insert(missionsTable)
+    .values({ ...template, date: today, userId })
+    .returning();
   return created;
 }
 
 router.get("/missions", async (req, res) => {
-  await ensureTodayMission();
-  const missions = await db.select().from(missionsTable).orderBy(desc(missionsTable.createdAt)).limit(30);
+  const { userId } = req as AuthedRequest;
+  await ensureTodayMission(userId);
+  const missions = await db
+    .select()
+    .from(missionsTable)
+    .where(eq(missionsTable.userId, userId))
+    .orderBy(desc(missionsTable.createdAt))
+    .limit(30);
   res.json(missions);
 });
 
 router.get("/missions/today", async (req, res) => {
-  const mission = await ensureTodayMission();
+  const { userId } = req as AuthedRequest;
+  const mission = await ensureTodayMission(userId);
   res.json(mission);
 });
 
 router.post("/missions/:missionId/complete", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const missionId = parseInt(req.params.missionId);
-  const [mission] = await db.select().from(missionsTable).where(eq(missionsTable.id, missionId)).limit(1);
-  if (!mission) { res.status(404).json({ error: "Mission not found" }); return; }
+  const ensuredProfile = await getOrCreateProfile(userId);
 
-  const profile = await getOrCreateProfile();
-  const oldIdentityInfo = getIdentityInfo(getLevelInfo(profile.xp).level);
+  const completion = await db.transaction(async (tx) => {
+    const [mission] = await tx
+      .select()
+      .from(missionsTable)
+      .where(and(eq(missionsTable.id, missionId), eq(missionsTable.userId, userId)))
+      .limit(1);
+    if (!mission) return { status: "not_found" as const };
 
-  if (mission.completed) {
-    const levelInfo = getLevelInfo(profile.xp);
-    const identityInfo = getIdentityInfo(levelInfo.level);
-    res.json({ mission, xpEarned: 0, newXp: profile.xp, newLevel: levelInfo.level, leveledUp: false, newDisciplineScore: calcDisciplineScore(profile), promoted: false, newIdentity: null });
+    // Serialize profile rewards for this user. The conditional mission update
+    // below is the one-time claim; only its winner may update XP and streak.
+    const [profile] = await tx
+      .select()
+      .from(profileTable)
+      .where(eq(profileTable.id, ensuredProfile.id))
+      .limit(1)
+      .for("update");
+    if (!profile) throw new Error("Profile disappeared during mission completion");
+
+    if (mission.completed) {
+      return { status: "already_completed" as const, mission, profile };
+    }
+
+    const [updatedMission] = await tx
+      .update(missionsTable)
+      .set({ completed: true })
+      .where(and(
+        eq(missionsTable.id, missionId),
+        eq(missionsTable.userId, userId),
+        eq(missionsTable.completed, false),
+      ))
+      .returning();
+
+    if (!updatedMission) {
+      const [currentMission] = await tx
+        .select()
+        .from(missionsTable)
+        .where(and(eq(missionsTable.id, missionId), eq(missionsTable.userId, userId)))
+        .limit(1);
+      return {
+        status: "already_completed" as const,
+        mission: currentMission ?? mission,
+        profile,
+      };
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+    const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+    const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().split("T")[0];
+    const lastDate = profile.lastMissionDate;
+    const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString().split("T")[0];
+    const shieldOnCooldown = Boolean(
+      profile.streakFreezeUsedAt && profile.streakFreezeUsedAt > sevenDaysAgo,
+    );
+
+    // A single missed day is the highest-risk dropout moment. Recover it once per
+    // seven days by consuming the same Streak Shield allowance used for manual
+    // protection. Longer lapses still restart at day one.
+    const streakRecovered = Boolean(
+      profile.streak > 0
+      && lastDate === twoDaysAgo
+      && !shieldOnCooldown,
+    );
+    const newStreak = lastDate === yesterday
+      ? profile.streak + 1
+      : lastDate === today
+        ? profile.streak
+        : streakRecovered
+          ? profile.streak + 1
+          : 1;
+
+    const [updatedProfile] = await tx
+      .update(profileTable)
+      .set({
+        xp: profile.xp + mission.xpReward,
+        completedMissions: profile.completedMissions + 1,
+        streak: newStreak,
+        bestStreak: Math.max(profile.bestStreak, newStreak),
+        longestStreak: Math.max(profile.longestStreak, newStreak),
+        lastMissionDate: today,
+        ...(streakRecovered ? { streakFreezeUsedAt: yesterday } : {}),
+      })
+      .where(eq(profileTable.id, profile.id))
+      .returning();
+
+    return {
+      status: "completed" as const,
+      mission,
+      updatedMission,
+      previousProfile: profile,
+      updatedProfile,
+      newStreak,
+      streakRecovered,
+    };
+  });
+
+  if (completion.status === "not_found") {
+    res.status(404).json({ error: "Mission not found" });
     return;
   }
 
-  const [updatedMission] = await db.update(missionsTable).set({ completed: true }).where(eq(missionsTable.id, missionId)).returning();
+  if (completion.status === "already_completed") {
+    const levelInfo = getLevelInfo(completion.profile.xp);
+    res.json({
+      mission: completion.mission,
+      xpEarned: 0,
+      newXp: completion.profile.xp,
+      newLevel: levelInfo.level,
+      newStreak: completion.profile.streak,
+      leveledUp: false,
+      newDisciplineScore: calcDisciplineScore(completion.profile),
+      promoted: false,
+      newIdentity: null,
+      streakRecovered: false,
+    });
+    return;
+  }
 
-  const today = new Date().toISOString().split("T")[0];
-  const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
-  const lastDate = profile.lastMissionDate;
-  const newStreak = lastDate === yesterday ? profile.streak + 1 : lastDate === today ? profile.streak : 1;
-  const newLongestStreak = Math.max(profile.longestStreak, newStreak);
-  const newBestStreak = Math.max(profile.bestStreak, newStreak);
-  const newCompletedMissions = profile.completedMissions + 1;
-  const newXp = profile.xp + mission.xpReward;
-
-  const updatedProfileData = {
-    xp: newXp,
-    completedMissions: newCompletedMissions,
-    streak: newStreak,
-    bestStreak: newBestStreak,
-    longestStreak: newLongestStreak,
-    lastMissionDate: today,
-  };
-
-  const [updatedProfile] = await db.update(profileTable).set(updatedProfileData).where(eq(profileTable.id, profile.id)).returning();
-
-  const newLevelInfo = getLevelInfo(updatedProfile.xp);
+  const oldIdentityInfo = getIdentityInfo(getLevelInfo(completion.previousProfile.xp).level);
+  const newLevelInfo = getLevelInfo(completion.updatedProfile.xp);
   const newIdentityInfo = getIdentityInfo(newLevelInfo.level);
-  const newDisciplineScore = calcDisciplineScore({ ...updatedProfile, disciplineScore: 0 });
+  const newDisciplineScore = calcDisciplineScore(completion.updatedProfile);
   const promoted = newIdentityInfo.identityName !== oldIdentityInfo.identityName;
 
   res.json({
-    mission: updatedMission,
-    xpEarned: mission.xpReward,
-    newXp: updatedProfile.xp,
+    mission: completion.updatedMission,
+    xpEarned: completion.mission.xpReward,
+    newXp: completion.updatedProfile.xp,
     newLevel: newLevelInfo.level,
-    leveledUp: newLevelInfo.level > getLevelInfo(profile.xp).level,
+    newStreak: completion.newStreak,
+    leveledUp: newLevelInfo.level > getLevelInfo(completion.previousProfile.xp).level,
     newDisciplineScore,
     promoted,
     newIdentity: promoted ? newIdentityInfo.identityName : null,
+    streakRecovered: completion.streakRecovered,
   });
 });
 

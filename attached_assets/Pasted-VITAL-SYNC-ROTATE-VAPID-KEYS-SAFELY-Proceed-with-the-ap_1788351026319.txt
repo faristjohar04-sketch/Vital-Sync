@@ -1,0 +1,276 @@
+VITAL SYNC — ROTATE VAPID KEYS SAFELY
+
+Proceed with the approved VAPID credential rotation.
+
+Context:
+
+- VAPID_PUBLIC_KEY exists.
+- VAPID_PRIVATE_KEY exists in the running API environment.
+- The previous private key was exposed in tracked `.replit` configuration and remains in Git history.
+- The old private key must NOT be reused.
+- Current end-to-end push delivery has not yet been verified.
+
+GOAL:
+
+Replace the exposed VAPID credential pair safely without leaking secret values and without breaking unrelated Vital Sync functionality.
+
+==================================================
+1. GENERATE A NEW VAPID KEY PAIR
+==================================================
+
+Generate a fresh VAPID key pair using the same compatible library/tooling used by the current push implementation.
+
+Do NOT print either key in the Agent response.
+
+Do NOT write the private key into source code.
+
+Do NOT write the private key into `.replit`.
+
+Do NOT commit the key.
+
+==================================================
+2. STORE THE KEYS SECURELY
+==================================================
+
+Store:
+
+VAPID_PUBLIC_KEY
+VAPID_PRIVATE_KEY
+
+in Replit Secrets.
+
+If a VAPID subject/email configuration exists, preserve it unless invalid.
+
+The server should read:
+
+process.env.VAPID_PUBLIC_KEY
+process.env.VAPID_PRIVATE_KEY
+
+or the equivalent current environment-variable architecture.
+
+==================================================
+3. REMOVE EXPOSED CONFIGURATION
+==================================================
+
+Inspect:
+
+.replit
+source files
+configuration files
+deployment configuration
+
+Remove any actual hardcoded VAPID private-key value.
+
+It is acceptable for code/config to reference the ENVIRONMENT VARIABLE NAME.
+
+It is NOT acceptable for the actual private key value to appear there.
+
+Do not reveal the old value.
+
+==================================================
+4. GIT HISTORY
+==================================================
+
+The old private key exists in Git history.
+
+Do NOT attempt a destructive Git-history rewrite automatically.
+
+Treat the old key as permanently compromised.
+
+Because the credential is being rotated, removing it from the current tree plus invalidating it is sufficient for immediate security.
+
+Report that Git-history cleanup can be performed separately if desired.
+
+==================================================
+5. SERVER CONFIGURATION
+==================================================
+
+Verify the push service initializes VAPID using the new server-side environment variables.
+
+Confirm:
+
+- private key is server-only
+- private key is never sent to web/mobile clients
+- public key can be exposed where required for browser push subscription
+- no API response exposes the private key
+- logs do not expose either secret
+
+==================================================
+6. WEB CLIENT RESUBSCRIPTION
+==================================================
+
+Because the application server key is changing, make web push resubscription safe.
+
+Implement or verify logic that detects when the currently stored browser subscription was created with an outdated VAPID public key.
+
+If necessary:
+
+1. unsubscribe the browser from the stale subscription
+2. request a new PushSubscription using the NEW public key
+3. send the new subscription to the server
+4. replace/update the old subscription record safely
+
+Do NOT repeatedly prompt users unnecessarily.
+
+Do NOT create duplicate subscription records.
+
+==================================================
+7. EXISTING DATABASE SUBSCRIPTIONS
+==================================================
+
+Audit current push-subscription storage.
+
+Determine whether old subscriptions can coexist harmlessly or should be:
+
+- replaced when the user next subscribes
+- marked inactive
+- deleted after successful replacement
+
+Prefer a gradual migration rather than mass deletion.
+
+Do NOT delete all subscriptions before validating the new flow.
+
+==================================================
+8. MOBILE NOTIFICATIONS
+==================================================
+
+Do not modify Expo/native mobile push notification credentials unless they actually depend on these VAPID keys.
+
+VAPID typically concerns web push.
+
+Verify the boundary first.
+
+Do not break mobile notifications while fixing web push.
+
+==================================================
+9. DEPLOYMENT
+==================================================
+
+After the new secrets are configured:
+
+redeploy/restart the API so the new environment values are loaded.
+
+Verify the server reports push configuration as ready.
+
+Do not expose the values in health endpoints or logs.
+
+==================================================
+10. TEST END-TO-END
+==================================================
+
+Test with a controlled account/browser:
+
+A. Browser supports push
+
+B. New subscription is created using the new public key
+
+C. Subscription reaches the server
+
+D. Server stores it correctly
+
+E. Test notification is sent
+
+F. Browser receives notification
+
+G. Clicking the notification behaves correctly
+
+H. No duplicate subscriptions appear
+
+I. Server logs contain no secret values
+
+J. Existing mobile notification behavior still works
+
+==================================================
+11. SECURITY TEST
+==================================================
+
+Search the current project again for:
+
+VAPID_PRIVATE_KEY
+
+Confirm that:
+
+- source code only references the variable name
+- `.replit` does not contain the actual secret
+- client bundles do not contain the private key
+- API responses do not contain the private key
+
+Do NOT search by or print the actual secret value in the final report.
+
+==================================================
+12. ANALYTICS / LOGGING
+==================================================
+
+Do not send VAPID keys into product analytics.
+
+Safe operational events may include:
+
+push_subscription_created
+push_subscription_replaced
+push_delivery_succeeded
+push_delivery_failed
+
+No secret values.
+
+==================================================
+13. FAILURE HANDLING
+==================================================
+
+If generation or secret storage cannot be completed safely inside Replit Agent:
+
+STOP.
+
+Tell me exactly what manual action I must perform.
+
+Do NOT fall back to hardcoding.
+
+Do NOT reuse the old private key.
+
+==================================================
+14. FINAL REPORT
+==================================================
+
+When complete, report only:
+
+VAPID ROTATION:
+COMPLETE / PARTIAL / FAILED
+
+NEW PRIVATE KEY STORED IN REPLIT SECRETS:
+YES / NO
+
+NEW PUBLIC KEY STORED IN REPLIT SECRETS:
+YES / NO
+
+OLD PRIVATE KEY REMOVED FROM CURRENT TRACKED CONFIG:
+YES / NO
+
+PRIVATE KEY SERVER-ONLY:
+YES / NO
+
+WEB RESUBSCRIPTION HANDLING:
+COMPLETE / PARTIAL / NOT REQUIRED
+
+DATABASE SUBSCRIPTION MIGRATION:
+[summary]
+
+WEB PUSH TEST:
+PASS / FAIL / NOT VERIFIED
+
+MOBILE PUSH REGRESSION:
+PASS / FAIL / NOT APPLICABLE
+
+SECRET EXPOSURE CHECK:
+PASS / FAIL
+
+GIT HISTORY STATUS:
+OLD KEY REMAINS IN HISTORY / CLEANED
+
+KNOWN LIMITATIONS:
+[...]
+
+NEXT ACTION:
+[...]
+
+Do NOT print any VAPID key values.
+
+STOP after this security task.

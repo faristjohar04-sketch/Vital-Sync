@@ -21,8 +21,40 @@ tags:
   - name: wellness
   - name: recovery
   - name: squads
+  - name: onboarding
+  - name: analytics
 
 paths:
+  /onboarding:
+    get:
+      operationId: getOnboarding
+      tags: [onboarding]
+      summary: Get or create the authenticated user's onboarding record
+      responses:
+        "200":
+          description: Onboarding record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Onboarding"
+    patch:
+      operationId: updateOnboarding
+      tags: [onboarding]
+      summary: Update onboarding fields; set completed=true to finish setup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnboardingUpdate"
+      responses:
+        "200":
+          description: Updated onboarding record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Onboarding"
+
   /healthz:
     get:
       operationId: healthCheck
@@ -647,6 +679,111 @@ paths:
               schema:
                 $ref: "#/components/schemas/EvidenceResponse"
 
+  /analytics/events:
+    post:
+      operationId: collectAnalyticsEvent
+      tags: [analytics]
+      summary: Collect a validated product analytics event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyticsCollectionInput"
+      responses:
+        "202":
+          description: Event accepted or already recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsEventAccepted"
+
+  /analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      tags: [analytics]
+      summary: Get bounded analytics aggregates
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: eventName
+          in: query
+          schema:
+            type: string
+        - name: platform
+          in: query
+          schema:
+            type: string
+            enum: [web, mobile]
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [user, product]
+            default: user
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 100
+      responses:
+        "200":
+          description: Analytics aggregates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsSummary"
+
+  /analytics/export:
+    get:
+      operationId: exportAnalyticsEvents
+      tags: [analytics]
+      summary: Export approved analytics event rows for internal analysis
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: eventName
+          in: query
+          schema:
+            type: string
+        - name: platform
+          in: query
+          schema:
+            type: string
+            enum: [web, mobile]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+            default: 10000
+      responses:
+        "200":
+          description: Analytics export
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsExportResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -775,7 +912,7 @@ components:
 
     MissionResult:
       type: object
-      required: [mission, xpEarned, newXp, newLevel, leveledUp, newDisciplineScore, promoted, newIdentity]
+      required: [mission, xpEarned, newXp, newLevel, newStreak, leveledUp, newDisciplineScore, promoted, newIdentity, streakRecovered]
       properties:
         mission:
           $ref: "#/components/schemas/Mission"
@@ -785,6 +922,8 @@ components:
           type: integer
         newLevel:
           type: integer
+        newStreak:
+          type: integer
         leveledUp:
           type: boolean
         newDisciplineScore:
@@ -793,6 +932,8 @@ components:
           type: boolean
         newIdentity:
           type: ["string", "null"]
+        streakRecovered:
+          type: boolean
 
     Meal:
       type: object
@@ -1231,6 +1372,93 @@ components:
         challengeDaysCompleted:
           type: integer
 
+    Onboarding:
+      type: object
+      required: [id, userId, completed, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        primaryGoal:
+          type: string
+          nullable: true
+        experienceLevel:
+          type: string
+          nullable: true
+        trainingFrequency:
+          type: string
+          nullable: true
+        trainingStyle:
+          type: string
+          nullable: true
+        equipment:
+          type: string
+          nullable: true
+        nutritionGoal:
+          type: string
+          nullable: true
+        activityLevel:
+          type: string
+          nullable: true
+        recoveryPriority:
+          type: string
+          nullable: true
+        preferredWorkoutTime:
+          type: string
+          nullable: true
+        injuryNotes:
+          type: string
+          nullable: true
+        completed:
+          type: boolean
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    OnboardingUpdate:
+      type: object
+      properties:
+        primaryGoal:
+          type: string
+          nullable: true
+        experienceLevel:
+          type: string
+          nullable: true
+        trainingFrequency:
+          type: string
+          nullable: true
+        trainingStyle:
+          type: string
+          nullable: true
+        equipment:
+          type: string
+          nullable: true
+        nutritionGoal:
+          type: string
+          nullable: true
+        activityLevel:
+          type: string
+          nullable: true
+        recoveryPriority:
+          type: string
+          nullable: true
+        preferredWorkoutTime:
+          type: string
+          nullable: true
+        injuryNotes:
+          type: string
+          nullable: true
+        completed:
+          type: boolean
+
     EvidenceResponse:
       type: object
       required: [today, todayXP, lifetime, streak, futureAlignmentScore, nutritionScore, recoveryScore]
@@ -1251,3 +1479,250 @@ components:
           type: integer
         recoveryScore:
           type: integer
+
+    AnalyticsEventInput:
+      type: object
+      required: [eventId, eventName, eventVersion, anonymousId, sessionId, platform, occurredAt, properties]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventName:
+          type: string
+          enum:
+            - landing_viewed
+            - signup_started
+            - signup_completed
+            - onboarding_started
+            - onboarding_completed
+            - activation_completed
+            - session_started
+            - page_viewed
+            - mission_viewed
+            - mission_started
+            - mission_completed
+            - training_logged
+            - nutrition_logged
+            - recovery_checkin_completed
+            - alignment_viewed
+            - coach_viewed
+            - coach_message_sent
+            - squad_viewed
+            - squad_joined
+            - paywall_viewed
+            - checkout_started
+            - checkout_completed
+            - subscription_active
+            - subscription_cancelled
+        eventVersion:
+          type: integer
+          minimum: 1
+          maximum: 10
+        anonymousId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        platform:
+          type: string
+          enum: [web, mobile]
+        screen:
+          type: string
+          maxLength: 80
+          description: A route path or approved product screen identifier; free text is not accepted.
+          pattern: ^(/[-A-Za-z0-9_]{0,79}|[a-z][a-z0-9_-]{0,39})$
+        occurredAt:
+          type: string
+          format: date-time
+        properties:
+          type: object
+          description: >
+            Safe event metadata only. Supported keys are constrained further by
+            eventName; arbitrary content, health measurements, notes, and message
+            text are never accepted.
+          additionalProperties: false
+          properties:
+            path:
+              type: string
+              pattern: ^/[-A-Za-z0-9_]{0,79}$
+            source:
+              type: string
+              pattern: ^[a-z][a-z0-9_]{0,39}$
+            goal:
+              type: string
+              enum: [selected, not_set, skipped]
+            trainingStyle:
+              type: string
+              enum: [selected, not_set, skipped]
+            step:
+              type: integer
+              minimum: 0
+              maximum: 30
+            milestone:
+              type: string
+              pattern: ^[a-z][a-z0-9_]{0,39}$
+            isReturning:
+              type: boolean
+            category:
+              type: string
+              pattern: ^[a-z][a-z0-9_]{0,39}$
+            xpEarned:
+              type: integer
+              minimum: 0
+              maximum: 10000
+            streak:
+              type: integer
+              minimum: 0
+              maximum: 10000
+            type:
+              type: string
+              pattern: ^[a-z][a-z0-9_]{0,39}$
+            durationBucket:
+              type: string
+              pattern: ^[a-z][a-z0-9_]{0,39}$
+            mealType:
+              type: string
+              pattern: ^[a-z][a-z0-9_]{0,39}$
+            completedFields:
+              type: integer
+              minimum: 0
+              maximum: 30
+            isPro:
+              type: boolean
+            hasSquad:
+              type: boolean
+            surface:
+              type: string
+              pattern: ^[a-z][a-z0-9_]{0,39}$
+            planInterval:
+              type: string
+              pattern: ^[a-z][a-z0-9_]{0,39}$
+            reasonCategory:
+              type: string
+              pattern: ^[a-z][a-z0-9_]{0,39}$
+
+    AnalyticsEventBatchInput:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/AnalyticsEventInput"
+
+    AnalyticsCollectionInput:
+      oneOf:
+        - $ref: "#/components/schemas/AnalyticsEventInput"
+        - $ref: "#/components/schemas/AnalyticsEventBatchInput"
+
+    AnalyticsEventAccepted:
+      type: object
+      required: [accepted, duplicate, acceptedCount, duplicateCount]
+      properties:
+        accepted:
+          type: boolean
+        duplicate:
+          type: boolean
+        acceptedCount:
+          type: integer
+        duplicateCount:
+          type: integer
+
+    AnalyticsEventCount:
+      type: object
+      required: [eventName, count, uniqueUsers]
+      properties:
+        eventName:
+          type: string
+        count:
+          type: integer
+        uniqueUsers:
+          type: integer
+
+    AnalyticsDayCount:
+      type: object
+      required: [date, count, uniqueUsers]
+      properties:
+        date:
+          type: string
+        count:
+          type: integer
+        uniqueUsers:
+          type: integer
+
+    AnalyticsSummary:
+      type: object
+      required: [from, to, scope, totalEvents, uniqueUsers, uniqueAnonymous, byEvent, byDay]
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        scope:
+          type: string
+          enum: [user, product]
+        totalEvents:
+          type: integer
+        uniqueUsers:
+          type: integer
+        uniqueAnonymous:
+          type: integer
+        byEvent:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalyticsEventCount"
+        byDay:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalyticsDayCount"
+
+    AnalyticsExportRow:
+      type: object
+      required: [eventId, userId, anonymousId, sessionId, eventName, eventVersion, platform, screen, occurredAt, receivedAt, properties]
+      properties:
+        eventId:
+          type: string
+        userId:
+          type: string
+          nullable: true
+        anonymousId:
+          type: string
+          nullable: true
+        sessionId:
+          type: string
+        eventName:
+          type: string
+        eventVersion:
+          type: integer
+        platform:
+          type: string
+        screen:
+          type: string
+          nullable: true
+        occurredAt:
+          type: string
+          format: date-time
+        receivedAt:
+          type: string
+          format: date-time
+        properties:
+          type: object
+          additionalProperties: true
+
+    AnalyticsExportResponse:
+      type: object
+      required: [rows, count, truncated]
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalyticsExportRow"
+        count:
+          type: integer
+        truncated:
+          type: boolean

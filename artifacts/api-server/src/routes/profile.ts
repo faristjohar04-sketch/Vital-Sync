@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { profileTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const router = Router();
 
@@ -75,10 +76,22 @@ export function calcDisciplineScore(p: {
   );
 }
 
-export async function getOrCreateProfile() {
-  const profiles = await db.select().from(profileTable).limit(1);
-  if (profiles.length > 0) return profiles[0];
-  const [created] = await db.insert(profileTable).values({}).returning();
+/**
+ * Returns the profile for the given Clerk user ID.
+ * Creates one on first access — every user always gets their own row.
+ * Never returns another user's profile.
+ */
+export async function getOrCreateProfile(userId: string) {
+  const [profile] = await db
+    .select()
+    .from(profileTable)
+    .where(eq(profileTable.clerkId, userId))
+    .limit(1);
+  if (profile) return profile;
+  const [created] = await db
+    .insert(profileTable)
+    .values({ clerkId: userId })
+    .returning();
   return created;
 }
 
@@ -91,13 +104,15 @@ function buildProfileResponse(profile: Awaited<ReturnType<typeof getOrCreateProf
 }
 
 router.get("/profile", async (req, res) => {
-  const profile = await getOrCreateProfile();
+  const { userId } = req as AuthedRequest;
+  const profile = await getOrCreateProfile(userId);
   res.json(buildProfileResponse(profile));
 });
 
 router.patch("/profile", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const { name, email } = req.body;
-  const profile = await getOrCreateProfile();
+  const profile = await getOrCreateProfile(userId);
   const [updated] = await db
     .update(profileTable)
     .set({ ...(name && { name }), ...(email && { email }) })

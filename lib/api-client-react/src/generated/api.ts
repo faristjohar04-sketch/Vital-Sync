@@ -22,6 +22,10 @@ import type {
 import type {
   ActivateStreakFreeze400,
   AlignmentScores,
+  AnalyticsCollectionInput,
+  AnalyticsEventAccepted,
+  AnalyticsExportResponse,
+  AnalyticsSummary,
   Badge,
   BossBattle,
   Challenge,
@@ -30,6 +34,8 @@ import type {
   CoachResponse,
   DailyReward,
   EvidenceResponse,
+  ExportAnalyticsEventsParams,
+  GetAnalyticsSummaryParams,
   Goals,
   GoalsInput,
   HealthStatus,
@@ -41,6 +47,8 @@ import type {
   Mission,
   MissionResult,
   MySquad,
+  Onboarding,
+  OnboardingUpdate,
   Profile,
   ProfileUpdate,
   RecoveryInput,
@@ -65,6 +73,154 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+
+export const getGetOnboardingUrl = () => {
+
+
+
+
+  return `/api/onboarding`
+}
+
+/**
+ * @summary Get or create the authenticated user's onboarding record
+ */
+export const getOnboarding = async ( options?: RequestInit): Promise<Onboarding> => {
+
+  return customFetch<Onboarding>(getGetOnboardingUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOnboardingQueryKey = () => {
+    return [
+    `/api/onboarding`
+    ] as const;
+    }
+
+
+export const getGetOnboardingQueryOptions = <TData = Awaited<ReturnType<typeof getOnboarding>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOnboarding>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOnboardingQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOnboarding>>> = ({ signal }) => getOnboarding({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOnboarding>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOnboardingQueryResult = NonNullable<Awaited<ReturnType<typeof getOnboarding>>>
+export type GetOnboardingQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get or create the authenticated user's onboarding record
+ */
+
+export function useGetOnboarding<TData = Awaited<ReturnType<typeof getOnboarding>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOnboarding>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOnboardingQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateOnboardingUrl = () => {
+
+
+
+
+  return `/api/onboarding`
+}
+
+/**
+ * @summary Update onboarding fields; set completed=true to finish setup
+ */
+export const updateOnboarding = async (onboardingUpdate: OnboardingUpdate, options?: RequestInit): Promise<Onboarding> => {
+
+  return customFetch<Onboarding>(getUpdateOnboardingUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      onboardingUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateOnboardingMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOnboarding>>, TError,{data: BodyType<OnboardingUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOnboarding>>, TError,{data: BodyType<OnboardingUpdate>}, TContext> => {
+
+const mutationKey = ['updateOnboarding'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOnboarding>>, {data: BodyType<OnboardingUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateOnboarding(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOnboardingMutationResult = NonNullable<Awaited<ReturnType<typeof updateOnboarding>>>
+    export type UpdateOnboardingMutationBody = BodyType<OnboardingUpdate>
+    export type UpdateOnboardingMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update onboarding fields; set completed=true to finish setup
+ */
+export const useUpdateOnboarding = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOnboarding>>, TError,{data: BodyType<OnboardingUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateOnboarding>>,
+        TError,
+        {data: BodyType<OnboardingUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateOnboardingMutationOptions(options));
+    }
 
 export const getHealthCheckUrl = () => {
 
@@ -2936,6 +3092,245 @@ export function useGetEvidence<TData = Awaited<ReturnType<typeof getEvidence>>, 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetEvidenceQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCollectAnalyticsEventUrl = () => {
+
+
+
+
+  return `/api/analytics/events`
+}
+
+/**
+ * @summary Collect a validated product analytics event
+ */
+export const collectAnalyticsEvent = async (analyticsCollectionInput: AnalyticsCollectionInput, options?: RequestInit): Promise<AnalyticsEventAccepted> => {
+
+  return customFetch<AnalyticsEventAccepted>(getCollectAnalyticsEventUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      analyticsCollectionInput,)
+  }
+);}
+
+
+
+
+export const getCollectAnalyticsEventMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectAnalyticsEvent>>, TError,{data: BodyType<AnalyticsCollectionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof collectAnalyticsEvent>>, TError,{data: BodyType<AnalyticsCollectionInput>}, TContext> => {
+
+const mutationKey = ['collectAnalyticsEvent'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof collectAnalyticsEvent>>, {data: BodyType<AnalyticsCollectionInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  collectAnalyticsEvent(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CollectAnalyticsEventMutationResult = NonNullable<Awaited<ReturnType<typeof collectAnalyticsEvent>>>
+    export type CollectAnalyticsEventMutationBody = BodyType<AnalyticsCollectionInput>
+    export type CollectAnalyticsEventMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Collect a validated product analytics event
+ */
+export const useCollectAnalyticsEvent = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof collectAnalyticsEvent>>, TError,{data: BodyType<AnalyticsCollectionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof collectAnalyticsEvent>>,
+        TError,
+        {data: BodyType<AnalyticsCollectionInput>},
+        TContext
+      > => {
+      return useMutation(getCollectAnalyticsEventMutationOptions(options));
+    }
+
+export const getGetAnalyticsSummaryUrl = (params?: GetAnalyticsSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/analytics/summary?${stringifiedParams}` : `/api/analytics/summary`
+}
+
+/**
+ * @summary Get bounded analytics aggregates
+ */
+export const getAnalyticsSummary = async (params?: GetAnalyticsSummaryParams, options?: RequestInit): Promise<AnalyticsSummary> => {
+
+  return customFetch<AnalyticsSummary>(getGetAnalyticsSummaryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAnalyticsSummaryQueryKey = (params?: GetAnalyticsSummaryParams,) => {
+    return [
+    `/api/analytics/summary`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAnalyticsSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getAnalyticsSummary>>, TError = ErrorType<unknown>>(params?: GetAnalyticsSummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAnalyticsSummaryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAnalyticsSummary>>> = ({ signal }) => getAnalyticsSummary(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAnalyticsSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getAnalyticsSummary>>>
+export type GetAnalyticsSummaryQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get bounded analytics aggregates
+ */
+
+export function useGetAnalyticsSummary<TData = Awaited<ReturnType<typeof getAnalyticsSummary>>, TError = ErrorType<unknown>>(
+ params?: GetAnalyticsSummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAnalyticsSummaryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getExportAnalyticsEventsUrl = (params?: ExportAnalyticsEventsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/analytics/export?${stringifiedParams}` : `/api/analytics/export`
+}
+
+/**
+ * @summary Export approved analytics event rows for internal analysis
+ */
+export const exportAnalyticsEvents = async (params?: ExportAnalyticsEventsParams, options?: RequestInit): Promise<AnalyticsExportResponse> => {
+
+  return customFetch<AnalyticsExportResponse>(getExportAnalyticsEventsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportAnalyticsEventsQueryKey = (params?: ExportAnalyticsEventsParams,) => {
+    return [
+    `/api/analytics/export`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getExportAnalyticsEventsQueryOptions = <TData = Awaited<ReturnType<typeof exportAnalyticsEvents>>, TError = ErrorType<unknown>>(params?: ExportAnalyticsEventsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportAnalyticsEvents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportAnalyticsEventsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportAnalyticsEvents>>> = ({ signal }) => exportAnalyticsEvents(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportAnalyticsEvents>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportAnalyticsEventsQueryResult = NonNullable<Awaited<ReturnType<typeof exportAnalyticsEvents>>>
+export type ExportAnalyticsEventsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Export approved analytics event rows for internal analysis
+ */
+
+export function useExportAnalyticsEvents<TData = Awaited<ReturnType<typeof exportAnalyticsEvents>>, TError = ErrorType<unknown>>(
+ params?: ExportAnalyticsEventsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportAnalyticsEvents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportAnalyticsEventsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

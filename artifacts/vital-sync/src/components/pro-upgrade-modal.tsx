@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Crown, Check, Zap, BarChart3, FileText, Bot, Star, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useProStatus } from "@/hooks/use-pro-status";
 import { cn } from "@/lib/utils";
+import { trackAnalyticsEvent } from "@workspace/api-client-react";
 
 const PRO_FEATURES = [
   { icon: Bot, title: "VIPER AI Command", desc: "Unlimited sessions with your personal AI performance commander" },
@@ -54,6 +55,12 @@ export function ProUpgradeModal() {
   const [error, setError] = useState<string | null>(null);
   const [productsLoaded, setProductsLoaded] = useState(false);
 
+  useEffect(() => {
+    if (isUpgradeOpen) {
+      void trackAnalyticsEvent("paywall_viewed", { surface: "upgrade_modal" });
+    }
+  }, [isUpgradeOpen]);
+
   const handleOpen = async () => {
     if (!productsLoaded && !loadingProducts) {
       setLoadingProducts(true);
@@ -94,6 +101,7 @@ export function ProUpgradeModal() {
     try {
       const url = await startCheckout(selectedPrice.id);
       if (url) {
+        void trackAnalyticsEvent("checkout_started", { planInterval: billing });
         window.location.href = url;
       } else {
         setError("Failed to start checkout. Please try again.");

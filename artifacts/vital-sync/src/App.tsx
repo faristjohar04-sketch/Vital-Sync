@@ -1,12 +1,13 @@
 import { useEffect, useRef } from "react";
 import { Shield } from "lucide-react";
 import {
-  ClerkProvider, SignIn, SignUp, Show, useClerk,
+  ClerkProvider, SignIn, SignUp, Show, useClerk, useUser,
 } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import { Switch, Route, useLocation, Router as WouterRouter, Redirect, Link } from "wouter";
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { useGetOnboarding, getGetOnboardingQueryKey, trackAnalyticsEvent } from "@workspace/api-client-react";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -29,6 +30,7 @@ import { EvidencePage } from "@/pages/evidence";
 import { CheckoutSuccessPage } from "@/pages/checkout-success";
 import { DemoPage } from "@/pages/demo";
 import VideoPage from "@/components/video/VideoPage";
+import { OnboardingPage } from "@/pages/onboarding";
 import { ActionRewardProvider } from "@/hooks/use-action-reward";
 import { ActionRewardSheet } from "@/components/action-reward-sheet";
 import { ProStatusProvider } from "@/hooks/use-pro-status";
@@ -41,6 +43,7 @@ const clerkPubKey = publishableKeyFromHost(
 
 const clerkProxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, "");
+const WEB_ANALYTICS_SESSION_KEY = "vital_sync_analytics_has_started_session";
 
 function stripBase(path: string): string {
   return basePath && path.startsWith(basePath)
@@ -183,6 +186,75 @@ function ClerkQueryClientCacheInvalidator() {
   return null;
 }
 
+function AnalyticsRouteTracker() {
+  const [location] = useLocation();
+  const { isSignedIn, user } = useUser();
+  const hasTrackedSession = useRef(false);
+  const hasTrackedSignup = useRef(false);
+  const path = stripBase(location);
+
+  useEffect(() => {
+    if (isSignedIn) {
+      void trackAnalyticsEvent("page_viewed", { path });
+    }
+
+    const routeEvent =
+      path === "/" ? "landing_viewed" :
+      path.startsWith("/signup") ? "signup_started" :
+      path.startsWith("/onboarding") ? "onboarding_started" :
+      path.startsWith("/missions") ? "mission_viewed" :
+      path.startsWith("/coach") ? "coach_viewed" :
+      path.startsWith("/squad") ? "squad_viewed" :
+      path.startsWith("/dashboard") ? "alignment_viewed" :
+      null;
+
+    if (routeEvent === "landing_viewed" || routeEvent === "signup_started") {
+      void trackAnalyticsEvent(routeEvent, { path });
+    } else if (routeEvent === "coach_viewed") {
+      void trackAnalyticsEvent(routeEvent, {});
+    } else if (routeEvent === "squad_viewed") {
+      void trackAnalyticsEvent(routeEvent, {});
+    } else if (routeEvent === "alignment_viewed" || routeEvent === "mission_viewed" || routeEvent === "onboarding_started") {
+      void trackAnalyticsEvent(routeEvent, {});
+    }
+  }, [path, isSignedIn]);
+
+  useEffect(() => {
+    if (isSignedIn && !hasTrackedSession.current) {
+      hasTrackedSession.current = true;
+      void (async () => {
+        let isReturning = false;
+        try {
+          isReturning = window.localStorage.getItem(WEB_ANALYTICS_SESSION_KEY) === "true";
+          window.localStorage.setItem(WEB_ANALYTICS_SESSION_KEY, "true");
+        } catch {
+          // Session analytics remains non-blocking when browser storage is unavailable.
+        }
+        await trackAnalyticsEvent("session_started", { isReturning });
+      })();
+    }
+  }, [isSignedIn]);
+
+  useEffect(() => {
+    if (!isSignedIn || !user || hasTrackedSignup.current) return;
+    hasTrackedSignup.current = true;
+
+    const createdAt = user.createdAt?.getTime() ?? 0;
+    if (Date.now() - createdAt > 10 * 60 * 1000) return;
+
+    const signupKey = `vital_sync_analytics_signup_completed_${user.id}`;
+    try {
+      if (window.localStorage.getItem(signupKey)) return;
+      window.localStorage.setItem(signupKey, "true");
+    } catch {
+      // Continue with the event; collection remains non-blocking.
+    }
+    void trackAnalyticsEvent("signup_completed", {});
+  }, [isSignedIn, user]);
+
+  return null;
+}
+
 // ── Route guards ──────────────────────────────────────────────────────────────
 
 function HomeRedirect() {
@@ -194,11 +266,44 @@ function HomeRedirect() {
   );
 }
 
+/** Plain auth guard — used for the /onboarding route itself (no onboarding check). */
 function ProtectedPage({ component: Component }: { component: React.ComponentType }) {
   return (
     <>
       <Show when="signed-in">
         <Layout><Component /></Layout>
+      </Show>
+      <Show when="signed-out"><Redirect to="/login" /></Show>
+    </>
+  );
+}
+
+/** Auth guard + onboarding gate — used for every protected page except /onboarding. */
+function OnboardingGate({ children }: { children: React.ReactNode }) {
+  const { data: onboarding, isLoading } = useGetOnboarding();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-7 h-7 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (onboarding && !onboarding.completed) {
+    return <Redirect to="/onboarding" />;
+  }
+
+  return <>{children}</>;
+}
+
+function GatedPage({ component: Component }: { component: React.ComponentType }) {
+  return (
+    <>
+      <Show when="signed-in">
+        <OnboardingGate>
+          <Layout><Component /></Layout>
+        </OnboardingGate>
       </Show>
       <Show when="signed-out"><Redirect to="/login" /></Show>
     </>
@@ -214,18 +319,19 @@ function Router() {
       <Route path="/video" component={VideoPage} />
       <Route path="/login/*?" component={SignInPage} />
       <Route path="/signup/*?" component={SignUpPage} />
-      <Route path="/dashboard">{() => <ProtectedPage component={DashboardPage} />}</Route>
-      <Route path="/missions">{() => <ProtectedPage component={MissionsPage} />}</Route>
-      <Route path="/challenges/:id">{() => <ProtectedPage component={ChallengeDetailPage} />}</Route>
-      <Route path="/challenges">{() => <ProtectedPage component={ChallengesPage} />}</Route>
-      <Route path="/meals">{() => <ProtectedPage component={MealsPage} />}</Route>
-      <Route path="/workouts">{() => <ProtectedPage component={WorkoutsPage} />}</Route>
-      <Route path="/coach">{() => <ProtectedPage component={CoachPage} />}</Route>
-      <Route path="/profile">{() => <ProtectedPage component={ProfilePage} />}</Route>
-      <Route path="/badges">{() => <ProtectedPage component={BadgesPage} />}</Route>
-      <Route path="/recovery">{() => <ProtectedPage component={RecoveryPage} />}</Route>
-      <Route path="/squad">{() => <ProtectedPage component={SquadPage} />}</Route>
-      <Route path="/evidence">{() => <ProtectedPage component={EvidencePage} />}</Route>
+      <Route path="/onboarding">{() => <ProtectedPage component={OnboardingPage} />}</Route>
+      <Route path="/dashboard">{() => <GatedPage component={DashboardPage} />}</Route>
+      <Route path="/missions">{() => <GatedPage component={MissionsPage} />}</Route>
+      <Route path="/challenges/:id">{() => <GatedPage component={ChallengeDetailPage} />}</Route>
+      <Route path="/challenges">{() => <GatedPage component={ChallengesPage} />}</Route>
+      <Route path="/meals">{() => <GatedPage component={MealsPage} />}</Route>
+      <Route path="/workouts">{() => <GatedPage component={WorkoutsPage} />}</Route>
+      <Route path="/coach">{() => <GatedPage component={CoachPage} />}</Route>
+      <Route path="/profile">{() => <GatedPage component={ProfilePage} />}</Route>
+      <Route path="/badges">{() => <GatedPage component={BadgesPage} />}</Route>
+      <Route path="/recovery">{() => <GatedPage component={RecoveryPage} />}</Route>
+      <Route path="/squad">{() => <GatedPage component={SquadPage} />}</Route>
+      <Route path="/evidence">{() => <GatedPage component={EvidencePage} />}</Route>
       <Route path="/demo">{() => <DemoPage />}</Route>
       <Route path="/checkout/success">{() => <CheckoutSuccessPage />}</Route>
       <Route component={NotFound} />
@@ -254,6 +360,7 @@ function ClerkProviderWithRoutes() {
     >
       <QueryClientProvider client={queryClient}>
         <ClerkQueryClientCacheInvalidator />
+        <AnalyticsRouteTracker />
         <ProStatusProvider>
           <ActionRewardProvider>
             <TooltipProvider>

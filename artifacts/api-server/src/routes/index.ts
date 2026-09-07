@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { requireAuth } from "../middlewares/requireAuth";
 import healthRouter from "./health";
 import profileRouter from "./profile";
 import statsRouter from "./stats";
@@ -19,9 +20,18 @@ import streakFreezeRouter from "./streak-freeze";
 import evidenceRouter from "./evidence";
 import stripeRouter from "./stripe";
 import pushRouter from "./push";
+import onboardingRouter from "./onboarding";
+import analyticsRouter from "./analytics";
 
 const router: IRouter = Router();
 
+// ─── Authentication ──────────────────────────────────────────────────────────
+// requireAuth enforces Clerk auth on every route.
+// PUBLIC_PATHS inside the middleware exempts: /healthz, /stripe/products,
+// and /push/vapid-public-key so they remain accessible without a session.
+router.use(requireAuth);
+
+// ─── Routes ──────────────────────────────────────────────────────────────────
 router.use(healthRouter);
 router.use(profileRouter);
 router.use(statsRouter);
@@ -42,5 +52,7 @@ router.use(streakFreezeRouter);
 router.use(evidenceRouter);
 router.use(stripeRouter);
 router.use(pushRouter);
+router.use(onboardingRouter);
+router.use(analyticsRouter);
 
 export default router;

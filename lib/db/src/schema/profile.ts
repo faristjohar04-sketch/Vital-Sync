@@ -4,6 +4,8 @@ import { z } from "zod/v4";
 
 export const profileTable = pgTable("profile", {
   id: serial("id").primaryKey(),
+  // Per-user scoping — Clerk user ID. Nullable for historical rows that predate multi-user support.
+  clerkId: text("clerk_id").unique(),
   name: text("name").notNull().default("Warrior"),
   email: text("email").notNull().default("warrior@vitalsync.app"),
   xp: integer("xp").notNull().default(0),

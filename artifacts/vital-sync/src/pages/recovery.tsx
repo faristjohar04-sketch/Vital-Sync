@@ -4,6 +4,7 @@ import {
   useGetRecovery, useUpdateRecovery, useCompleteMobilityMission,
   useGetWaterStatus, useGetAlignment,
   getGetRecoveryQueryKey, getGetAlignmentQueryKey, getGetStatsQueryKey, getGetProfileQueryKey,
+  trackAnalyticsEvent,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -133,7 +134,10 @@ export function RecoveryPage() {
 
   const handleField = (field: string, value: string) => {
     updateRecovery.mutate({ data: { [field]: value } as any }, {
-      onSuccess: () => invalidate(),
+      onSuccess: () => {
+        invalidate();
+        void trackAnalyticsEvent("recovery_checkin_completed", { completedFields: 1 });
+      },
     });
   };
 
@@ -147,6 +151,7 @@ export function RecoveryPage() {
     updateRecovery.mutate({ data: { sleepHours: hours } }, {
       onSuccess: () => {
         invalidate();
+        void trackAnalyticsEvent("recovery_checkin_completed", { completedFields: 1 });
         setSleepInput("");
         setSavingSleep(false);
         toast({

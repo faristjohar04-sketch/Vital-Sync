@@ -1,8 +1,21 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "p_uU_3lKKBadWpSj0gPBo"
 uri = "file://artifacts/vital-sync-mobile/assets/images/icon.png"
 type = "image"
 title = "vital sync mobile icon"
+
+[[outputs]]
+id = "cIx-nUZ3hJpheAi6x_biZ"
+uri = "file://vital_sync_current_product_state.json"
+type = "unspecified"
+title = "Vital Sync Current Product State"
+description = "Machine-readable current-state audit of 34 Vital Sync product areas, verified against current Replit source with conservative status classifications and file-level evidence."
+logical_id = "6a6e6d47-5a95-4477-b9cf-44aa65c8490c"
+content_hash = "sha256:b5583fa19fe461b05cda600e180c4534b36330036b1adf140f7ca5f9eccf21b8"
+size = 37823
+mtime_ms = 1788783932111
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:8c6133a9-1e92-44c9-9e1d-81a96da1d9ab/6a6e6d47-5a95-4477-b9cf-44aa65c8490c/208115ba-417e-4c31-ac7a-2bef36f290a2"
+storage_version_token = "1788783957183619"
+content_type = "application/octet-stream"

@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
 import { waterLogsTable, profileTable } from "@workspace/db";
-import { gte, eq } from "drizzle-orm";
+import { gte, eq, and } from "drizzle-orm";
 import { getOrCreateProfile } from "./profile";
 import { getOrCreateGoals } from "./goals";
+import { type AuthedRequest } from "../middlewares/requireAuth";
 
 const router = Router();
 
@@ -13,11 +14,18 @@ function todayStart() {
   return d;
 }
 
-async function buildWaterStatus() {
-  const logs = await db.select().from(waterLogsTable)
-    .where(gte(waterLogsTable.loggedAt, todayStart()))
+async function buildWaterStatus(userId: string) {
+  const logs = await db
+    .select()
+    .from(waterLogsTable)
+    .where(
+      and(
+        eq(waterLogsTable.userId, userId),
+        gte(waterLogsTable.loggedAt, todayStart())
+      )
+    )
     .orderBy(waterLogsTable.loggedAt);
-  const goals = await getOrCreateGoals();
+  const goals = await getOrCreateGoals(userId);
   const goalOz = goals.waterTarget;
   const totalOz = logs.reduce((sum, l) => sum + l.amount, 0);
   const percentage = Math.min(100, Math.round((totalOz / goalOz) * 100));
@@ -25,18 +33,20 @@ async function buildWaterStatus() {
 }
 
 router.get("/water", async (req, res) => {
-  res.json(await buildWaterStatus());
+  const { userId } = req as AuthedRequest;
+  res.json(await buildWaterStatus(userId));
 });
 
 router.post("/water", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   const amount = parseFloat(req.body.amount) || 8;
-  const prevStatus = await buildWaterStatus();
-  await db.insert(waterLogsTable).values({ amount });
+  const prevStatus = await buildWaterStatus(userId);
+  await db.insert(waterLogsTable).values({ userId, amount });
 
-  const newStatus = await buildWaterStatus();
+  const newStatus = await buildWaterStatus(userId);
 
   if (!prevStatus.xpAwarded && newStatus.xpAwarded) {
-    const profile = await getOrCreateProfile();
+    const profile = await getOrCreateProfile(userId);
     await db.update(profileTable)
       .set({ xp: profile.xp + 25 })
       .where(eq(profileTable.id, profile.id));

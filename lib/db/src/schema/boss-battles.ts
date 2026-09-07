@@ -2,6 +2,7 @@ import { pgTable, serial, text, integer, boolean, timestamp } from "drizzle-orm/
 
 export const bossBattlesTable = pgTable("boss_battles", {
   id: serial("id").primaryKey(),
+  userId: text("user_id"),   // Clerk user ID — nullable for pre-scoping rows
   title: text("title").notNull(),
   description: text("description").notNull(),
   objective: text("objective").notNull(),

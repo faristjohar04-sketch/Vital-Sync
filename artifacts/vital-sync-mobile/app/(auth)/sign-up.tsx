@@ -31,6 +31,7 @@ import {
   useFormAnimation,
 } from "@/components/auth";
 import { T } from "@/components/auth/theme";
+import { trackAnalyticsEvent } from "@workspace/api-client-react";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -75,6 +76,10 @@ export default function SignUpPage() {
 
   const formStyle = useFormAnimation(380);
 
+  useEffect(() => {
+    void trackAnalyticsEvent("signup_started", { path: "/signup" }, { platform: "mobile", screen: "signup" });
+  }, []);
+
   const handleSignUp = async () => {
     const { error } = await signUp.password({ emailAddress: email, password });
     if (error) return;
@@ -89,6 +94,7 @@ export default function SignUpPage() {
           router.replace(decorateUrl("/") as any);
         },
       });
+      void trackAnalyticsEvent("signup_completed", {}, { platform: "mobile", screen: "signup" });
     }
   };
 
@@ -100,12 +106,13 @@ export default function SignUpPage() {
         redirectUrl: AuthSession.makeRedirectUri(),
       });
       if (createdSessionId) {
-        setActive!({
+        await setActive!({
           session: createdSessionId,
           navigate: async ({ decorateUrl }) => {
             router.replace(decorateUrl("/") as any);
           },
         });
+        void trackAnalyticsEvent("signup_completed", {}, { platform: "mobile", screen: "signup" });
       }
     } catch (err) {
       console.error(err);

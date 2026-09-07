@@ -9,6 +9,66 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Get or create the authenticated user's onboarding record
+ */
+export const GetOnboardingResponse = zod.object({
+  "id": zod.number(),
+  "userId": zod.string(),
+  "primaryGoal": zod.string().nullish(),
+  "experienceLevel": zod.string().nullish(),
+  "trainingFrequency": zod.string().nullish(),
+  "trainingStyle": zod.string().nullish(),
+  "equipment": zod.string().nullish(),
+  "nutritionGoal": zod.string().nullish(),
+  "activityLevel": zod.string().nullish(),
+  "recoveryPriority": zod.string().nullish(),
+  "preferredWorkoutTime": zod.string().nullish(),
+  "injuryNotes": zod.string().nullish(),
+  "completed": zod.boolean(),
+  "completedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update onboarding fields; set completed=true to finish setup
+ */
+export const UpdateOnboardingBody = zod.object({
+  "primaryGoal": zod.string().nullish(),
+  "experienceLevel": zod.string().nullish(),
+  "trainingFrequency": zod.string().nullish(),
+  "trainingStyle": zod.string().nullish(),
+  "equipment": zod.string().nullish(),
+  "nutritionGoal": zod.string().nullish(),
+  "activityLevel": zod.string().nullish(),
+  "recoveryPriority": zod.string().nullish(),
+  "preferredWorkoutTime": zod.string().nullish(),
+  "injuryNotes": zod.string().nullish(),
+  "completed": zod.boolean().optional()
+})
+
+export const UpdateOnboardingResponse = zod.object({
+  "id": zod.number(),
+  "userId": zod.string(),
+  "primaryGoal": zod.string().nullish(),
+  "experienceLevel": zod.string().nullish(),
+  "trainingFrequency": zod.string().nullish(),
+  "trainingStyle": zod.string().nullish(),
+  "equipment": zod.string().nullish(),
+  "nutritionGoal": zod.string().nullish(),
+  "activityLevel": zod.string().nullish(),
+  "recoveryPriority": zod.string().nullish(),
+  "preferredWorkoutTime": zod.string().nullish(),
+  "injuryNotes": zod.string().nullish(),
+  "completed": zod.boolean(),
+  "completedAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -153,10 +213,12 @@ export const CompleteMissionResponse = zod.object({
   "xpEarned": zod.number(),
   "newXp": zod.number(),
   "newLevel": zod.number(),
+  "newStreak": zod.number(),
   "leveledUp": zod.boolean(),
   "newDisciplineScore": zod.number(),
   "promoted": zod.boolean(),
-  "newIdentity": zod.string().nullable()
+  "newIdentity": zod.string().nullable(),
+  "streakRecovered": zod.boolean()
 })
 
 
@@ -709,6 +771,207 @@ export const GetEvidenceResponse = zod.object({
   "futureAlignmentScore": zod.number(),
   "nutritionScore": zod.number(),
   "recoveryScore": zod.number()
+})
+
+
+/**
+ * @summary Collect a validated product analytics event
+ */
+export const collectAnalyticsEventBodyOneEventVersionMax = 10;
+
+export const collectAnalyticsEventBodyOneScreenMax = 80;
+
+
+export const collectAnalyticsEventBodyOneScreenRegExp = new RegExp('^(\/[-A-Za-z0-9_]{0,79}|[a-z][a-z0-9_-]{0,39})$');
+export const collectAnalyticsEventBodyOnePropertiesPathRegExp = new RegExp('^\/[-A-Za-z0-9_]{0,79}$');
+export const collectAnalyticsEventBodyOnePropertiesSourceRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyOnePropertiesStepMin = 0;
+export const collectAnalyticsEventBodyOnePropertiesStepMax = 30;
+
+export const collectAnalyticsEventBodyOnePropertiesMilestoneRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyOnePropertiesCategoryRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyOnePropertiesXpEarnedMin = 0;
+export const collectAnalyticsEventBodyOnePropertiesXpEarnedMax = 10000;
+
+export const collectAnalyticsEventBodyOnePropertiesStreakMin = 0;
+export const collectAnalyticsEventBodyOnePropertiesStreakMax = 10000;
+
+export const collectAnalyticsEventBodyOnePropertiesTypeRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyOnePropertiesDurationBucketRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyOnePropertiesMealTypeRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyOnePropertiesCompletedFieldsMin = 0;
+export const collectAnalyticsEventBodyOnePropertiesCompletedFieldsMax = 30;
+
+export const collectAnalyticsEventBodyOnePropertiesSurfaceRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyOnePropertiesPlanIntervalRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyOnePropertiesReasonCategoryRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyTwoEventsItemEventVersionMax = 10;
+
+export const collectAnalyticsEventBodyTwoEventsItemScreenMax = 80;
+
+
+export const collectAnalyticsEventBodyTwoEventsItemScreenRegExp = new RegExp('^(\/[-A-Za-z0-9_]{0,79}|[a-z][a-z0-9_-]{0,39})$');
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesPathRegExp = new RegExp('^\/[-A-Za-z0-9_]{0,79}$');
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesSourceRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesStepMin = 0;
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesStepMax = 30;
+
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesMilestoneRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesCategoryRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesXpEarnedMin = 0;
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesXpEarnedMax = 10000;
+
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesStreakMin = 0;
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesStreakMax = 10000;
+
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesTypeRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesDurationBucketRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesMealTypeRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesCompletedFieldsMin = 0;
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesCompletedFieldsMax = 30;
+
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesSurfaceRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesPlanIntervalRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyTwoEventsItemPropertiesReasonCategoryRegExp = new RegExp('^[a-z][a-z0-9_]{0,39}$');
+export const collectAnalyticsEventBodyTwoEventsMax = 20;
+
+
+
+export const CollectAnalyticsEventBody = zod.union([zod.object({
+  "eventId": zod.string().uuid(),
+  "eventName": zod.enum(['landing_viewed', 'signup_started', 'signup_completed', 'onboarding_started', 'onboarding_completed', 'activation_completed', 'session_started', 'page_viewed', 'mission_viewed', 'mission_started', 'mission_completed', 'training_logged', 'nutrition_logged', 'recovery_checkin_completed', 'alignment_viewed', 'coach_viewed', 'coach_message_sent', 'squad_viewed', 'squad_joined', 'paywall_viewed', 'checkout_started', 'checkout_completed', 'subscription_active', 'subscription_cancelled']),
+  "eventVersion": zod.number().min(1).max(collectAnalyticsEventBodyOneEventVersionMax),
+  "anonymousId": zod.string().uuid(),
+  "sessionId": zod.string().uuid(),
+  "platform": zod.enum(['web', 'mobile']),
+  "screen": zod.string().max(collectAnalyticsEventBodyOneScreenMax).regex(collectAnalyticsEventBodyOneScreenRegExp).optional().describe('A route path or approved product screen identifier; free text is not accepted.'),
+  "occurredAt": zod.coerce.date(),
+  "properties": zod.object({
+  "path": zod.string().regex(collectAnalyticsEventBodyOnePropertiesPathRegExp).optional(),
+  "source": zod.string().regex(collectAnalyticsEventBodyOnePropertiesSourceRegExp).optional(),
+  "goal": zod.enum(['selected', 'not_set', 'skipped']).optional(),
+  "trainingStyle": zod.enum(['selected', 'not_set', 'skipped']).optional(),
+  "step": zod.number().min(collectAnalyticsEventBodyOnePropertiesStepMin).max(collectAnalyticsEventBodyOnePropertiesStepMax).optional(),
+  "milestone": zod.string().regex(collectAnalyticsEventBodyOnePropertiesMilestoneRegExp).optional(),
+  "isReturning": zod.boolean().optional(),
+  "category": zod.string().regex(collectAnalyticsEventBodyOnePropertiesCategoryRegExp).optional(),
+  "xpEarned": zod.number().min(collectAnalyticsEventBodyOnePropertiesXpEarnedMin).max(collectAnalyticsEventBodyOnePropertiesXpEarnedMax).optional(),
+  "streak": zod.number().min(collectAnalyticsEventBodyOnePropertiesStreakMin).max(collectAnalyticsEventBodyOnePropertiesStreakMax).optional(),
+  "type": zod.string().regex(collectAnalyticsEventBodyOnePropertiesTypeRegExp).optional(),
+  "durationBucket": zod.string().regex(collectAnalyticsEventBodyOnePropertiesDurationBucketRegExp).optional(),
+  "mealType": zod.string().regex(collectAnalyticsEventBodyOnePropertiesMealTypeRegExp).optional(),
+  "completedFields": zod.number().min(collectAnalyticsEventBodyOnePropertiesCompletedFieldsMin).max(collectAnalyticsEventBodyOnePropertiesCompletedFieldsMax).optional(),
+  "isPro": zod.boolean().optional(),
+  "hasSquad": zod.boolean().optional(),
+  "surface": zod.string().regex(collectAnalyticsEventBodyOnePropertiesSurfaceRegExp).optional(),
+  "planInterval": zod.string().regex(collectAnalyticsEventBodyOnePropertiesPlanIntervalRegExp).optional(),
+  "reasonCategory": zod.string().regex(collectAnalyticsEventBodyOnePropertiesReasonCategoryRegExp).optional()
+}).describe('Safe event metadata only. Supported keys are constrained further by eventName; arbitrary content, health measurements, notes, and message text are never accepted.\n')
+}),zod.object({
+  "events": zod.array(zod.object({
+  "eventId": zod.string().uuid(),
+  "eventName": zod.enum(['landing_viewed', 'signup_started', 'signup_completed', 'onboarding_started', 'onboarding_completed', 'activation_completed', 'session_started', 'page_viewed', 'mission_viewed', 'mission_started', 'mission_completed', 'training_logged', 'nutrition_logged', 'recovery_checkin_completed', 'alignment_viewed', 'coach_viewed', 'coach_message_sent', 'squad_viewed', 'squad_joined', 'paywall_viewed', 'checkout_started', 'checkout_completed', 'subscription_active', 'subscription_cancelled']),
+  "eventVersion": zod.number().min(1).max(collectAnalyticsEventBodyTwoEventsItemEventVersionMax),
+  "anonymousId": zod.string().uuid(),
+  "sessionId": zod.string().uuid(),
+  "platform": zod.enum(['web', 'mobile']),
+  "screen": zod.string().max(collectAnalyticsEventBodyTwoEventsItemScreenMax).regex(collectAnalyticsEventBodyTwoEventsItemScreenRegExp).optional().describe('A route path or approved product screen identifier; free text is not accepted.'),
+  "occurredAt": zod.coerce.date(),
+  "properties": zod.object({
+  "path": zod.string().regex(collectAnalyticsEventBodyTwoEventsItemPropertiesPathRegExp).optional(),
+  "source": zod.string().regex(collectAnalyticsEventBodyTwoEventsItemPropertiesSourceRegExp).optional(),
+  "goal": zod.enum(['selected', 'not_set', 'skipped']).optional(),
+  "trainingStyle": zod.enum(['selected', 'not_set', 'skipped']).optional(),
+  "step": zod.number().min(collectAnalyticsEventBodyTwoEventsItemPropertiesStepMin).max(collectAnalyticsEventBodyTwoEventsItemPropertiesStepMax).optional(),
+  "milestone": zod.string().regex(collectAnalyticsEventBodyTwoEventsItemPropertiesMilestoneRegExp).optional(),
+  "isReturning": zod.boolean().optional(),
+  "category": zod.string().regex(collectAnalyticsEventBodyTwoEventsItemPropertiesCategoryRegExp).optional(),
+  "xpEarned": zod.number().min(collectAnalyticsEventBodyTwoEventsItemPropertiesXpEarnedMin).max(collectAnalyticsEventBodyTwoEventsItemPropertiesXpEarnedMax).optional(),
+  "streak": zod.number().min(collectAnalyticsEventBodyTwoEventsItemPropertiesStreakMin).max(collectAnalyticsEventBodyTwoEventsItemPropertiesStreakMax).optional(),
+  "type": zod.string().regex(collectAnalyticsEventBodyTwoEventsItemPropertiesTypeRegExp).optional(),
+  "durationBucket": zod.string().regex(collectAnalyticsEventBodyTwoEventsItemPropertiesDurationBucketRegExp).optional(),
+  "mealType": zod.string().regex(collectAnalyticsEventBodyTwoEventsItemPropertiesMealTypeRegExp).optional(),
+  "completedFields": zod.number().min(collectAnalyticsEventBodyTwoEventsItemPropertiesCompletedFieldsMin).max(collectAnalyticsEventBodyTwoEventsItemPropertiesCompletedFieldsMax).optional(),
+  "isPro": zod.boolean().optional(),
+  "hasSquad": zod.boolean().optional(),
+  "surface": zod.string().regex(collectAnalyticsEventBodyTwoEventsItemPropertiesSurfaceRegExp).optional(),
+  "planInterval": zod.string().regex(collectAnalyticsEventBodyTwoEventsItemPropertiesPlanIntervalRegExp).optional(),
+  "reasonCategory": zod.string().regex(collectAnalyticsEventBodyTwoEventsItemPropertiesReasonCategoryRegExp).optional()
+}).describe('Safe event metadata only. Supported keys are constrained further by eventName; arbitrary content, health measurements, notes, and message text are never accepted.\n')
+})).min(1).max(collectAnalyticsEventBodyTwoEventsMax)
+})])
+
+
+/**
+ * @summary Get bounded analytics aggregates
+ */
+export const getAnalyticsSummaryQueryScopeDefault = `user`;
+export const getAnalyticsSummaryQueryLimitDefault = 100;
+export const getAnalyticsSummaryQueryLimitMax = 100;
+
+
+
+export const GetAnalyticsSummaryQueryParams = zod.object({
+  "from": zod.date().optional(),
+  "to": zod.date().optional(),
+  "eventName": zod.coerce.string().optional(),
+  "platform": zod.enum(['web', 'mobile']).optional(),
+  "scope": zod.enum(['user', 'product']).default(getAnalyticsSummaryQueryScopeDefault),
+  "limit": zod.coerce.number().min(1).max(getAnalyticsSummaryQueryLimitMax).default(getAnalyticsSummaryQueryLimitDefault)
+})
+
+export const GetAnalyticsSummaryResponse = zod.object({
+  "from": zod.coerce.date(),
+  "to": zod.coerce.date(),
+  "scope": zod.enum(['user', 'product']),
+  "totalEvents": zod.number(),
+  "uniqueUsers": zod.number(),
+  "uniqueAnonymous": zod.number(),
+  "byEvent": zod.array(zod.object({
+  "eventName": zod.string(),
+  "count": zod.number(),
+  "uniqueUsers": zod.number()
+})),
+  "byDay": zod.array(zod.object({
+  "date": zod.string(),
+  "count": zod.number(),
+  "uniqueUsers": zod.number()
+}))
+})
+
+
+/**
+ * @summary Export approved analytics event rows for internal analysis
+ */
+export const exportAnalyticsEventsQueryLimitDefault = 10000;
+export const exportAnalyticsEventsQueryLimitMax = 10000;
+
+
+
+export const ExportAnalyticsEventsQueryParams = zod.object({
+  "from": zod.date().optional(),
+  "to": zod.date().optional(),
+  "eventName": zod.coerce.string().optional(),
+  "platform": zod.enum(['web', 'mobile']).optional(),
+  "limit": zod.coerce.number().min(1).max(exportAnalyticsEventsQueryLimitMax).default(exportAnalyticsEventsQueryLimitDefault)
+})
+
+export const ExportAnalyticsEventsResponse = zod.object({
+  "rows": zod.array(zod.object({
+  "eventId": zod.string(),
+  "userId": zod.string().nullable(),
+  "anonymousId": zod.string().nullable(),
+  "sessionId": zod.string(),
+  "eventName": zod.string(),
+  "eventVersion": zod.number(),
+  "platform": zod.string(),
+  "screen": zod.string().nullable(),
+  "occurredAt": zod.coerce.date(),
+  "receivedAt": zod.coerce.date(),
+  "properties": zod.record(zod.string(), zod.unknown())
+})),
+  "count": zod.number(),
+  "truncated": zod.boolean()
 })
 
 

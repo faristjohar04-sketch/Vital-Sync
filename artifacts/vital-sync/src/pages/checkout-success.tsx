@@ -3,12 +3,15 @@ import { Crown, CheckCircle2, Zap, BarChart3, FileText, Bot } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
+import { trackAnalyticsEvent } from "@workspace/api-client-react";
 
 export function CheckoutSuccessPage() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
     queryClient.invalidateQueries({ queryKey: ["stripe-subscription"] });
+    void trackAnalyticsEvent("checkout_completed");
+    void trackAnalyticsEvent("subscription_active");
   }, [queryClient]);
 
   return (

@@ -1,7 +1,9 @@
+- [Per-user data scoping architecture](user-scoping-architecture.md) — how userId columns, requireAuth middleware, and scoped helper functions work together for multi-user isolation
 - [Diet & Recovery System](diet-recovery-system.md) — new tables (user_goals, water_logs, meal_checkins, recovery_logs) + 4 new API routes + recovery page + updated meals page + dashboard alignment scores
 - [Orval codegen workflow](orval-codegen.md) — after changing openapi.yaml, run `pnpm --filter @workspace/api-spec run codegen` then restart API server (it builds before start)
 - [API server rebuild required](api-server-rebuild.md) — api-server runs compiled dist/, so new routes need `restart_workflow` after code changes to trigger rebuild
 - [Web push notifications](web-push-notifications.md) — retention feature closing the "Return Tomorrow" gap; also: new `@workspace/db` schema exports need `npx tsc -b` in lib/db, not just api-server restart
+- [Authenticated mobile push lifecycle](authenticated-mobile-push-lifecycle.md) — remote Expo token opt-in/out must carry Clerk auth and serialize registration against opt-out
 - [Metro stale syntax errors](metro-stale-syntax-errors.md) — phantom "Unexpected token" after multi-step edits; verify with tsc, then restart the Expo workflow instead of reverting code
 - [Clerk Expo mobile auth](clerk-expo-mobile-auth.md) — auth added to vital-sync-mobile; also fixed Metro crash from stale Solana tmp path via metro.config.js blockList
 - [Mobile full feature parity](mobile-feature-parity.md) — 5 tabs + 6 stack screens; coach uses fetch with EXPO_PUBLIC_DOMAIN + Bearer token; no date-fns (native Date ops only)
@@ -9,3 +11,10 @@
 - [Morning briefing notification](morning-briefing-notification.md) — 7am MISSION BRIEFING push added alongside existing 9pm streak alert; stored under MORNING_NOTIF_ID_KEY; cancelled+rescheduled on mission complete; both scheduled on permission grant in _layout.tsx and handleEnableReminders
 - [Streak stakes on mission card](streak-stakes-mission-card.md) — stakesRow added to hero mission card between XP chip and BEGIN MISSION button; shows streak count + urgency countdown when isStreakAtRisk; heroXpRow marginBottom reduced 20→10 to make room
 - [Persistent stats header on web](persistent-stats-header.md) — layout.tsx full-width fixed header; PersistentStatsBar shows streak chip + level chip with live XP progress bar (xpProgress%, xpToNextLevel from useGetStats) on every page; auth excluded; main pt-14
+- [Onboarding System](onboarding-system.md) — Stage 2: onboarding table, gate, mission personalization by goal/style/equipment, coach OPERATIVE PROFILE block; mutation call: `{ data: { ...fields, completed: true } }`
+- [Real Squad truth policy](real-squad-truth.md) — production Squad data must come from real memberships and verified activity; empty groups stay empty.
+- [Streak recovery policy](streak-recovery-policy.md) — one missed day can consume the existing Shield once per seven days; longer lapses reset.
+- [Daily state freshness](daily-state-freshness.md) — time-bound mission state must refresh at local midnight and when users return to the app.
+- [React Native AppState tests](react-native-appstate-tests.md) — render production components with an event-backed AppState double; preserve React Native’s lazy property descriptors.
+- [Authenticated API cache ownership](authenticated-api-cache.md) — React Query, not browser HTTP revalidation, owns freshness for mutation-sensitive user data.
+- [First-party product analytics](analytics-foundation.md) — server-owned, privacy-bounded telemetry with non-blocking web and mobile collection.

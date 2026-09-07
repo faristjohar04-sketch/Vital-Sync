@@ -12,9 +12,11 @@ export interface MissionResult {
   xpEarned: number;
   newXp: number;
   newLevel: number;
+  newStreak: number;
   leveledUp: boolean;
   newDisciplineScore: number;
   promoted: boolean;
   /** @nullable */
   newIdentity: string | null;
+  streakRecovered: boolean;
 }

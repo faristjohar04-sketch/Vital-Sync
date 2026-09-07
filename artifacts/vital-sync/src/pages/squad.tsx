@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   useGetSquads, useGetMySquad, useJoinSquad, useGetSquadLeaderboard,
   getGetMySquadQueryKey, getGetSquadsQueryKey, getGetSquadLeaderboardQueryKey,
+  trackAnalyticsEvent,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,7 @@ export function SquadPage() {
         queryClient.invalidateQueries({ queryKey: getGetSquadsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetSquadLeaderboardQueryKey() });
         setJoining(null);
+        void trackAnalyticsEvent("squad_joined");
         toast({
           title: `Joined ${squadName}`,
           description: "Your squad is counting on you. Complete today's mission.",
@@ -79,7 +81,7 @@ export function SquadPage() {
           <div className="bg-card border border-primary/20 p-5 rounded-2xl">
             <div className="text-[10px] uppercase tracking-[0.3em] text-primary font-bold mb-1">Mission Briefing</div>
             <p className="text-white font-bold text-lg leading-tight mb-1">Choose your accountability squad.</p>
-            <p className="text-muted-foreground text-sm">Your squad tracks your progress and keeps you accountable. You can switch at any time.</p>
+            <p className="text-muted-foreground text-sm">Every member and completion is real. Join a squad to build accountability together.</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -95,7 +97,7 @@ export function SquadPage() {
                 >
                   <div>
                     <div className={cn("text-xs font-black uppercase tracking-widest mb-0.5", c.text)}>
-                      {squad.memberCount} Members
+                      {squad.memberCount === 0 ? "New squad" : `${squad.memberCount} Member${squad.memberCount === 1 ? "" : "s"}`}
                     </div>
                     <h3 className="text-xl font-black uppercase tracking-tight text-white">{squad.name}</h3>
                     <p className="text-muted-foreground text-sm mt-1">{squad.description}</p>
@@ -108,7 +110,7 @@ export function SquadPage() {
                     </div>
                     <Progress value={squad.completionPct} className="h-1.5 bg-secondary" indicatorClassName={c.bar} />
                     <div className="flex justify-between text-[10px] text-muted-foreground">
-                      <span>{squad.completedToday}/{squad.memberCount} completed today</span>
+                       <span>{squad.memberCount === 0 ? "Be the first to join" : `${squad.completedToday}/${squad.memberCount} completed today`}</span>
                       <span className="flex items-center gap-1">
                         <Flame className="w-3 h-3" />{squad.weeklyStreak}d streak
                       </span>

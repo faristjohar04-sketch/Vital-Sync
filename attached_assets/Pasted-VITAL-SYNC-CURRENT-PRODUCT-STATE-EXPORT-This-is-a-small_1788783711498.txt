@@ -1,0 +1,441 @@
+VITAL SYNC — CURRENT PRODUCT STATE EXPORT
+
+This is a small product-intelligence support task.
+
+Do NOT modify Vital Sync product behavior.
+Do NOT redesign anything.
+Do NOT implement roadmap features.
+Do NOT change Alignment, Missions, Squads, Analytics, AI Coach, Stripe, or mobile behavior.
+
+GOAL:
+
+Create a current, machine-readable Vital Sync product-state export that can be consumed by the external VS Code / Claude Product + Competition Intelligence Workflow.
+
+The intelligence workflow currently has a stale GitHub mirror and needs a fresh, checkable source of truth.
+
+==================================================
+1. OUTPUT FILE
+==================================================
+
+Generate:
+
+vital_sync_current_product_state.json
+
+at a stable location in the project that can be exported or synced externally.
+
+==================================================
+2. PURPOSE
+==================================================
+
+The file should describe:
+
+WHAT IS ACTUALLY IMPLEMENTED RIGHT NOW
+
+based on the current Replit source code.
+
+This is not a roadmap.
+
+This is not a marketing document.
+
+This is not an AI-generated guess.
+
+It is a verifiable current-state snapshot.
+
+==================================================
+3. REQUIRED TOP-LEVEL STRUCTURE
+==================================================
+
+Use a structure similar to:
+
+{
+  "generated_at": "...",
+  "environment": "...",
+  "source": {
+    "type": "replit_current_source",
+    "project": "...",
+    "commit_or_version": "...",
+    "branch": "...",
+    "deployment": "...",
+    "verification_method": "direct_current_source_audit"
+  },
+  "areas": {},
+  "known_limitations": [],
+  "evidence_index": []
+}
+
+==================================================
+4. AREA STATUS MODEL
+==================================================
+
+For each product area use only:
+
+COMPLETE
+PARTIAL
+MISSING
+BROKEN
+UNKNOWN
+
+Do not use optimistic wording.
+
+==================================================
+5. AREAS TO AUDIT
+==================================================
+
+At minimum include:
+
+user_scoping
+authentication
+alignment
+recovery
+training
+nutrition
+missions
+xp
+streaks
+challenges
+boss_battles
+squads
+squad_real_activity
+squad_invites
+squad_roles
+squad_authorization
+ai_coach
+ai_coach_context
+analytics
+wearables
+apple_health
+monetization
+stripe
+push_notifications
+mobile
+web
+database_integrity
+background_jobs
+observability
+staging
+security
+directive_engine
+directive_mission_connection
+
+==================================================
+6. EVIDENCE REQUIREMENT
+==================================================
+
+Every area must contain:
+
+status
+summary
+evidence
+files_or_modules
+verified_at
+confidence
+
+Example:
+
+"user_scoping": {
+  "status": "COMPLETE",
+  "summary": "...",
+  "evidence": [
+    "Authenticated userId is applied to profile/workout/meal/recovery queries",
+    "Cross-user access tests exist"
+  ],
+  "files_or_modules": [
+    "server/..."
+  ],
+  "verified_at": "...",
+  "confidence": "HIGH"
+}
+
+Do not include secret values.
+
+==================================================
+7. VERIFY USER SCOPING CAREFULLY
+==================================================
+
+Specifically verify whether:
+
+- profile reads/writes are scoped by authenticated user
+- workouts are user-scoped
+- meals are user-scoped
+- recovery is user-scoped
+- missions are user-scoped
+- analytics user events are user-scoped where applicable
+- Squads correctly distinguish shared vs private data
+
+Do not mark COMPLETE merely because auth middleware exists.
+
+==================================================
+8. VERIFY SQUADS CAREFULLY
+==================================================
+
+Determine separately:
+
+squad_real_activity
+
+squad_invites
+
+squad_roles
+
+squad_authorization
+
+squad_leaderboard
+
+Do not collapse all Squad functionality into one status.
+
+Specifically verify whether any current production stats still use:
+
+ghost users
+fake completions
+seeded random member activity
+simulated XP
+
+If none do, state that clearly with evidence.
+
+==================================================
+9. VERIFY ANALYTICS
+==================================================
+
+Determine whether the current app contains:
+
+analytics event schema
+event validation
+event ingestion
+deduplication
+identity/session handling
+web collection
+mobile collection
+summary endpoints
+exports
+retention/cohort support
+rate limiting
+privacy/retention policy
+
+Classify the foundation separately from operational hardening.
+
+==================================================
+10. VERIFY ALIGNMENT
+==================================================
+
+Verify:
+
+- Alignment V2 exists
+- Training/Nutrition/Recovery pillars
+- weighting
+- missing-pillar redistribution
+- confidence/state output
+- user scoping
+- persistence/history if any
+- connection to Directive if any
+
+Do not infer future functionality.
+
+==================================================
+11. VERIFY DIRECTIVE ENGINE
+==================================================
+
+If Stage 3.25 work has begun or completed, determine:
+
+- whether a deterministic Directive Engine exists
+- directive types
+- user scoping
+- daily persistence
+- Alignment input
+- mission influence
+- outcome tracking
+- analytics events
+
+If not implemented, mark MISSING or PARTIAL.
+
+==================================================
+12. VERIFY TRAINING DEPTH
+==================================================
+
+Check whether the training model supports:
+
+exercises
+sets
+reps
+weight
+RPE
+volume
+PRs
+progressive overload
+training load
+
+Do not call training COMPLETE if it only logs name/duration/type/notes.
+
+==================================================
+13. VERIFY AI COACH
+==================================================
+
+Separate:
+
+AI_COACH_ENGINE
+
+from:
+
+AI_COACH_CONTEXT
+
+Verify:
+
+model-backed chat exists
+context source
+Alignment context
+Recovery context
+Training context
+Nutrition context
+Directive context
+message persistence
+client-supplied history
+rate/token controls
+
+==================================================
+14. VERIFY WEARABLES
+==================================================
+
+Search current code for:
+
+HealthKit
+Apple Health
+Health Connect
+Garmin
+WHOOP
+Oura
+Fitbit
+Strava
+
+Do not mark wearable support based on roadmap files.
+
+Only current executable/product code counts.
+
+==================================================
+15. VERIFY SECURITY / INFRASTRUCTURE
+==================================================
+
+Check:
+
+VAPID private key current exposure
+secret management
+CORS
+rate limiting
+database ownership constraints
+foreign keys
+nullable user ownership
+readiness checks
+background scheduler durability
+Stripe webhook persistence
+error monitoring
+staging
+backup/restore process
+
+Do not reveal any secret values.
+
+==================================================
+16. EVIDENCE INDEX
+==================================================
+
+At the end of the JSON include a compact evidence index.
+
+Example:
+
+[
+  {
+    "area": "user_scoping",
+    "file": "server/routes/...",
+    "evidence": "query filters by authenticated userId"
+  }
+]
+
+This exists so external intelligence can verify where conclusions came from.
+
+==================================================
+17. FRESHNESS
+==================================================
+
+The export must include:
+
+generated_at
+current branch
+current commit/version if available
+Replit deployment state if available
+
+If no Git commit accurately represents current Replit state:
+
+say:
+
+"commit_or_version": null
+
+and
+
+"source_authority": "current_replit_source"
+
+Do not invent a commit.
+
+==================================================
+18. DO NOT USE HISTORICAL REPORTS AS AUTHORITY
+==================================================
+
+Do not derive current product status from:
+
+Brief 01
+Brief 02
+Brief 03
+Brief 04
+Brief 05
+Brief 06
+
+They may be used only to identify what should be rechecked.
+
+Current source code is the authority.
+
+==================================================
+19. VALIDATION
+==================================================
+
+After generating the export:
+
+re-read it
+
+and verify that every COMPLETE/PARTIAL/MISSING status is supported by current source evidence.
+
+If evidence is weak:
+
+use UNKNOWN.
+
+==================================================
+20. FINAL RESPONSE
+==================================================
+
+Return:
+
+CURRENT PRODUCT STATE EXPORT
+
+FILE:
+vital_sync_current_product_state.json
+
+GENERATED:
+[...]
+
+SOURCE:
+CURRENT REPLIT SOURCE
+
+AREAS VERIFIED:
+[...]
+
+HIGH-CONFIDENCE RESOLVED CONFLICTS:
+[...]
+
+UNVERIFIED AREAS:
+[...]
+
+KNOWN LIMITATIONS:
+[...]
+
+EXTERNAL WORKFLOW READY:
+YES / NO
+
+Do not print the entire JSON unless necessary.
+
+STOP.
+
+Do not implement any product changes.

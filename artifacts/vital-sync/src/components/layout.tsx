@@ -1,6 +1,6 @@
 import { ReactNode, useState } from "react";
 import { BottomNav } from "./bottom-nav";
-import { useClerk } from "@clerk/react";
+import { useClerk, useUser } from "@clerk/react";
 import { LogOut, Shield, Flame, Zap } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
@@ -14,8 +14,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useGetStats } from "@workspace/api-client-react";
+import { useGetStats, useGetTodayMission } from "@workspace/api-client-react";
 import { MissionNudgeBanner } from "./mission-nudge-banner";
+import { isMissionCompletionConfirmedToday } from "@/lib/mission-completion-cache";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -68,13 +69,18 @@ function SignOutButton() {
 }
 
 function PersistentStatsBar() {
+  const { user } = useUser();
   const { data: stats } = useGetStats();
+  const { data: mission } = useGetTodayMission();
 
   const streak = stats?.streak ?? 0;
   const level = stats?.level ?? 1;
   const xpProgress = stats?.xpProgress ?? 0;
   const xpToNextLevel = stats?.xpToNextLevel ?? 0;
-  const todayCompleted = stats?.todayCompleted ?? false;
+  const todayCompleted =
+    stats?.todayCompleted === true ||
+    mission?.completed === true ||
+    isMissionCompletionConfirmedToday(mission?.id, user?.id);
   const isUrgent = !todayCompleted && streak > 0 && new Date().getHours() >= 20;
   const hasStreak = streak > 0;
 

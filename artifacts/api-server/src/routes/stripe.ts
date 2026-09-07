@@ -4,9 +4,11 @@ import { getOrCreateProfile } from './profile';
 import { db } from '@workspace/db';
 import { profileTable } from '@workspace/db';
 import { eq } from 'drizzle-orm';
+import { type AuthedRequest } from '../middlewares/requireAuth';
 
 const router: IRouter = Router();
 
+// Public — product catalog does not require auth (excluded via PUBLIC_PATHS in requireAuth)
 router.get('/stripe/products', async (_req, res) => {
   try {
     const stripe = await getUncachableStripeClient();
@@ -36,9 +38,10 @@ router.get('/stripe/products', async (_req, res) => {
   }
 });
 
-router.get('/stripe/subscription', async (_req, res) => {
+router.get('/stripe/subscription', async (req, res) => {
   try {
-    const profile = await getOrCreateProfile();
+    const { userId } = req as AuthedRequest;
+    const profile = await getOrCreateProfile(userId);
     if (!profile?.stripeCustomerId) {
       return res.json({ subscription: null, isPro: false });
     }
@@ -63,17 +66,18 @@ router.get('/stripe/subscription', async (_req, res) => {
 
 router.post('/stripe/checkout', async (req, res) => {
   try {
+    const { userId } = req as AuthedRequest;
     const { priceId } = req.body;
     if (!priceId) return res.status(400).json({ error: 'priceId required' });
 
     const stripe = await getUncachableStripeClient();
-    const profile = await getOrCreateProfile();
+    const profile = await getOrCreateProfile(userId);
 
     let customerId = profile?.stripeCustomerId;
     if (!customerId) {
       const customer = await stripe.customers.create({
         email: profile?.email || undefined,
-        metadata: { profileId: String(profile?.id) },
+        metadata: { clerkId: userId, profileId: String(profile?.id) },
       });
       await db.update(profileTable)
         .set({ stripeCustomerId: customer.id })
@@ -100,7 +104,8 @@ router.post('/stripe/checkout', async (req, res) => {
 
 router.post('/stripe/portal', async (req, res) => {
   try {
-    const profile = await getOrCreateProfile();
+    const { userId } = req as AuthedRequest;
+    const profile = await getOrCreateProfile(userId);
     if (!profile?.stripeCustomerId) {
       return res.status(400).json({ error: 'No billing account found' });
     }

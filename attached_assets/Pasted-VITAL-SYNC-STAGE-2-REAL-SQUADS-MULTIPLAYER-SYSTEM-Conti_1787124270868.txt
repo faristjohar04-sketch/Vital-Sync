@@ -1,0 +1,1155 @@
+VITAL SYNC — STAGE 2
+REAL SQUADS / MULTIPLAYER SYSTEM
+
+Continue development of the existing Vital Sync application.
+
+Do NOT rebuild Vital Sync.
+
+Stage 1 — per-user data scoping and authentication — has already been completed.
+
+The next stage is:
+
+STAGE 2 — REAL SQUADS
+
+The purpose of this stage is to remove simulated Squad activity and replace it with real multiplayer behavior using actual Vital Sync users and actual user activity.
+
+Do not begin Apple Health, deeper workout tracking, adaptive coaching, voice logging, or other later-stage features during this build.
+
+==================================================
+1. PROBLEM TO FIX
+==================================================
+
+The current Squad system exists, but activity shown in the leaderboard is not fully based on real users.
+
+The existing implementation includes logic such as:
+
+getGhostCompletions()
+
+or equivalent seeded / pseudo-random activity.
+
+This creates simulated:
+
+- Member counts
+- Daily completions
+- Activity
+- Leaderboard participation
+
+This must be removed from the user-facing production experience.
+
+Vital Sync should never present fake people, fake activity, fake progress, or fake social proof as real.
+
+==================================================
+2. FIRST — AUDIT THE EXISTING SQUAD SYSTEM
+==================================================
+
+Before changing anything:
+
+Inspect the entire existing Squad implementation.
+
+Identify:
+
+- Squad database tables
+- Squad membership tables
+- Squad API routes
+- Leaderboard routes
+- Squad UI
+- Mobile Squad screens
+- Web Squad screens
+- XP calculations
+- Mission completion connections
+- Challenge connections
+- Streak connections
+- seeded / ghost activity
+- getGhostCompletions()
+- default Squad definitions
+- current test/demo data
+
+Document internally:
+
+WHAT IS REAL
+
+WHAT IS STATIC CONFIGURATION
+
+WHAT IS SIMULATED
+
+WHAT NEEDS TO CHANGE
+
+Do not blindly rebuild working parts.
+
+==================================================
+3. REAL SQUAD MODEL
+==================================================
+
+Every Squad should represent a real group of Vital Sync users.
+
+A Squad should support:
+
+Squad ID
+
+Squad Name
+
+Description
+
+Owner / Creator
+
+Created Date
+
+Member Count
+
+Maximum Members if applicable
+
+Privacy:
+
+Public
+Private
+
+Join Method:
+
+Open
+Invite
+Join Code
+
+Status:
+
+Active
+Archived
+
+Do not create unnecessary complexity.
+
+==================================================
+4. REAL MEMBERSHIP
+==================================================
+
+Create or verify a real Squad membership model.
+
+Each membership should contain:
+
+Membership ID
+
+Squad ID
+
+User ID
+
+Role
+
+Joined At
+
+Status
+
+Possible roles:
+
+OWNER
+
+ADMIN
+
+MEMBER
+
+A user should be able to:
+
+Join a Squad
+
+Leave a Squad
+
+View Squad members
+
+See their own Squad role
+
+If appropriate:
+
+Create a Squad
+
+Invite users
+
+Remove members if authorized
+
+Promote members if authorized
+
+==================================================
+5. NO GHOST MEMBERS
+==================================================
+
+Remove simulated members from production Squad views.
+
+Do NOT show:
+
+fake names
+
+fake avatars
+
+fake member counts
+
+fake completions
+
+fake XP
+
+fake leaderboard rankings
+
+If there are zero real members besides the user:
+
+show:
+
+1 Member
+
+or the true number.
+
+Do not artificially make the community appear populated.
+
+==================================================
+6. COLD START EXPERIENCE
+==================================================
+
+A new Squad with little activity must still look intentional.
+
+Example:
+
+YOUR SQUAD IS JUST GETTING STARTED
+
+Invite members to compete, stay accountable, and climb the leaderboard together.
+
+Buttons:
+
+Invite Members
+
+Share Squad
+
+Copy Join Code
+
+Do not hide low activity with fake data.
+
+==================================================
+7. REAL SQUAD ACTIVITY
+==================================================
+
+Squad activity must come from real user actions.
+
+Possible contributing events:
+
+Daily Mission completed
+
+Workout completed
+
+Recovery check-in completed
+
+Nutrition mission completed
+
+Challenge completed
+
+Boss Battle progress
+
+Streak maintained
+
+XP earned
+
+Only use activities that genuinely exist in Vital Sync.
+
+Do not generate artificial events.
+
+==================================================
+8. SQUAD XP
+==================================================
+
+Calculate Squad XP from actual member XP.
+
+Example:
+
+Squad Weekly XP =
+sum of eligible XP earned by Squad members during the current week.
+
+Do not use lifetime XP alone for weekly competition.
+
+Store or calculate:
+
+Today XP
+
+Weekly XP
+
+Monthly XP
+
+Lifetime XP
+
+where useful.
+
+Avoid duplicating XP unnecessarily if it can be calculated reliably from event history.
+
+==================================================
+9. REAL LEADERBOARD
+==================================================
+
+Replace the simulated leaderboard with real leaderboard data.
+
+Support:
+
+WEEKLY
+
+MONTHLY
+
+ALL TIME
+
+At minimum.
+
+Potential ranking:
+
+1. User avatar
+2. Username / display name
+3. XP
+4. Rank position
+
+Example:
+
+#1 Faris — 1,420 XP
+#2 User B — 1,180 XP
+#3 User C — 940 XP
+
+Only actual Squad members appear.
+
+==================================================
+10. SQUAD VS SQUAD LEADERBOARD
+==================================================
+
+If architecture already supports multiple Squads:
+
+Create or preserve a global Squad leaderboard.
+
+Rank Squads using real aggregated activity.
+
+Possible primary metric:
+
+Weekly Squad XP
+
+Optionally display:
+
+Members
+Mission Completion Rate
+Current Squad Streak
+
+But keep the primary ranking simple.
+
+Example:
+
+#1 Sync Warriors — 14,320 XP
+#2 Iron Circle — 11,840 XP
+#3 Recovery Crew — 9,220 XP
+
+Do not generate competitor Squads if they do not exist.
+
+==================================================
+11. FAIRNESS
+==================================================
+
+Large Squads should not automatically dominate every ranking.
+
+Consider two leaderboard modes:
+
+TOTAL XP
+
+and
+
+XP PER ACTIVE MEMBER
+
+Example:
+
+Total XP rewards scale.
+
+Average XP rewards engagement quality.
+
+Do not overcomplicate the first version.
+
+If appropriate, implement:
+
+TOTAL XP as primary
+
+AVG XP / ACTIVE MEMBER as secondary.
+
+==================================================
+12. ACTIVE MEMBER DEFINITION
+==================================================
+
+Define an active Squad member as:
+
+A Squad member who completed at least one eligible Vital Sync activity during the measurement period.
+
+Examples:
+
+Workout
+
+Mission
+
+Recovery Check-in
+
+Challenge
+
+Nutrition objective
+
+Do not count someone merely opening the application as active.
+
+==================================================
+13. SQUAD FEED
+==================================================
+
+Create a simple real activity feed.
+
+Examples:
+
+Faris completed today's Mission.
+
+Ahmed logged a workout.
+
+Sara reached a 7-day streak.
+
+Omar completed a Boss Battle.
+
+Keep privacy in mind.
+
+Do not expose:
+
+Meals in detail
+
+Body weight
+
+Calories
+
+Recovery scores
+
+Health metrics
+
+Private AI conversations
+
+unless the user explicitly chooses to share them.
+
+Default social activity should remain non-sensitive.
+
+==================================================
+14. PRIVACY
+==================================================
+
+Fitness and health information can be sensitive.
+
+Squad members should NOT automatically see another user's:
+
+Exact weight
+
+Calories consumed
+
+Macros
+
+Recovery score
+
+Sleep duration
+
+Soreness
+
+Stress
+
+Private goals
+
+AI Coach conversations
+
+Medical information
+
+Squads should primarily share:
+
+XP
+
+Achievements
+
+Streak milestones
+
+Mission completion
+
+Challenge completion
+
+Rank
+
+General activity.
+
+==================================================
+15. USER PROFILE IN SQUADS
+==================================================
+
+Each Squad member can have a lightweight public Squad profile.
+
+Possible fields:
+
+Display Name
+
+Avatar
+
+Identity Rank
+
+Level
+
+Weekly XP
+
+Streak
+
+Selected Badges
+
+Do not expose the full private Vital Sync profile.
+
+==================================================
+16. IDENTITY RANK CONNECTION
+==================================================
+
+Vital Sync already has Identity Ranks.
+
+Use them in Squads.
+
+Example:
+
+FARIS
+
+WARRIOR II
+
+Level 8
+
+1,410 Weekly XP
+
+This reinforces Vital Sync's existing identity system.
+
+Do not create a separate Squad leveling system unless necessary.
+
+==================================================
+17. SQUAD CHALLENGES
+==================================================
+
+If existing Challenges can support Squad participation safely:
+
+Allow a Squad to participate in selected Challenges.
+
+Track:
+
+Members Participating
+
+Members Completed
+
+Total Squad XP
+
+Completion %
+
+Do not rebuild the entire Challenge system.
+
+Reuse existing infrastructure.
+
+==================================================
+18. BOSS BATTLES
+==================================================
+
+Do not redesign Boss Battles in this stage.
+
+But make sure real Boss Battle completion can contribute legitimate XP/activity to Squads if appropriate.
+
+No fake participation.
+
+==================================================
+19. INVITES
+==================================================
+
+Support simple invitations.
+
+Options:
+
+Invite link
+
+Join code
+
+Share button
+
+Possible flow:
+
+User creates Squad.
+
+System creates unique join code.
+
+User shares:
+
+VITAL-7XQ2
+
+Friend signs in.
+
+Friend joins Squad.
+
+Keep invite codes:
+
+Unique
+
+Revocable if needed
+
+Not predictable
+
+==================================================
+20. MOBILE EXPERIENCE
+==================================================
+
+Vital Sync already has a mobile application.
+
+The Squad experience must be mobile-first.
+
+Squad screen should roughly contain:
+
+SQUAD NAME
+
+Rank
+
+Weekly Squad XP
+
+Member Count
+
+↓
+
+Weekly Leaderboard
+
+↓
+
+Squad Activity
+
+↓
+
+Current Squad Challenge
+
+↓
+
+Invite Members
+
+Do not create a desktop-style data table on mobile.
+
+==================================================
+21. EMPTY STATES
+==================================================
+
+Handle empty states professionally.
+
+Examples:
+
+NO SQUAD:
+
+TRAIN TOGETHER.
+
+Join or create a Squad and turn consistency into a team effort.
+
+[Find Squad]
+
+[Create Squad]
+
+EMPTY LEADERBOARD:
+
+No Squad activity this week.
+
+Complete your first Mission to put points on the board.
+
+EMPTY FEED:
+
+Your Squad hasn't completed anything yet.
+
+Be the first.
+
+==================================================
+22. REAL-TIME VS REFRESH
+==================================================
+
+Do not overengineer real-time infrastructure unless existing architecture supports it easily.
+
+A normal refresh or short polling interval is acceptable for V1.
+
+Correct data matters more than instant animation.
+
+==================================================
+23. REMOVE getGhostCompletions
+==================================================
+
+Audit every usage of:
+
+getGhostCompletions()
+
+or equivalent fake-data utilities.
+
+For production:
+
+Remove it from real Squad calculations.
+
+If demo/testing environments still require seeded data:
+
+Keep demo data strictly isolated.
+
+Example:
+
+NODE_ENV === "development"
+
+or dedicated:
+
+DEMO_MODE
+
+Never allow demo data into real production leaderboards.
+
+==================================================
+24. DATABASE INTEGRITY
+==================================================
+
+Use the authenticated user-scoped architecture from Stage 1.
+
+Every Squad membership must point to the correct real authenticated user.
+
+Ensure:
+
+User A cannot modify User B's membership.
+
+Member cannot perform Owner actions.
+
+Users cannot manipulate XP by submitting another user's ID.
+
+Server calculates ownership and authorization.
+
+==================================================
+25. AUTHORIZATION
+==================================================
+
+Roles:
+
+OWNER
+
+ADMIN
+
+MEMBER
+
+Example permissions:
+
+OWNER:
+
+Edit Squad
+
+Delete / archive Squad
+
+Invite
+
+Remove members
+
+Promote Admins
+
+ADMIN:
+
+Invite
+
+Remove regular members
+
+MEMBER:
+
+View Squad
+
+Participate
+
+Leave Squad
+
+Do not trust role information from the client.
+
+Verify permissions server-side.
+
+==================================================
+26. ANTI-CHEAT BASICS
+==================================================
+
+Do not trust client-submitted XP totals.
+
+XP must come from verified Vital Sync events.
+
+Never accept:
+
+POST /squad/add-xp
+{
+   "xp": 50000
+}
+
+as authoritative.
+
+The server should derive or validate XP from legitimate activities.
+
+==================================================
+27. DUPLICATE XP PROTECTION
+==================================================
+
+One activity must not award Squad contribution multiple times.
+
+Example:
+
+Workout ID 123
+
+should contribute once.
+
+Refreshing the page or resending the request must not duplicate XP.
+
+Use idempotency / event IDs where appropriate.
+
+==================================================
+28. WEEKLY RESET
+==================================================
+
+Leaderboard periods should use date ranges rather than destructively wiping data.
+
+Example:
+
+Weekly leaderboard:
+
+Monday 00:00
+through
+Sunday 23:59
+
+Timezone:
+
+Respect Vital Sync's chosen system/user timezone strategy.
+
+Do not delete XP every Monday.
+
+Query the applicable period.
+
+==================================================
+29. ANALYTICS
+==================================================
+
+Add product analytics events such as:
+
+squad_created
+
+squad_joined
+
+squad_left
+
+squad_invite_created
+
+squad_invite_accepted
+
+squad_leaderboard_viewed
+
+squad_member_profile_viewed
+
+squad_challenge_joined
+
+Do not log sensitive personal data.
+
+==================================================
+30. TRUST RULE
+==================================================
+
+This is critical.
+
+Vital Sync must never fabricate community engagement.
+
+If:
+
+3 people are using Squads
+
+show 3.
+
+If:
+
+0 Squad activities happened today
+
+show 0.
+
+Trust is more valuable than making the product appear busy.
+
+==================================================
+31. VISUAL DESIGN
+==================================================
+
+Keep the existing Vital Sync aesthetic:
+
+Dark background
+
+Neon / performance green
+
+Clean spacing
+
+Premium typography
+
+Performance-oriented UI
+
+Avoid:
+
+Cartoon RPG interface
+
+Overdone game effects
+
+Cheap leaderboard styling
+
+Too many glowing elements
+
+The interface should feel:
+
+Performance system + competition.
+
+Not:
+
+Mobile game.
+
+==================================================
+32. DO NOT BUILD YET
+==================================================
+
+Do NOT start:
+
+Apple Health
+
+Garmin
+
+WHOOP
+
+Oura
+
+Fitbit
+
+Strava
+
+Voice logging
+
+Photo logging
+
+Sets / reps / weight
+
+Progressive overload
+
+Training load
+
+Adaptive workout programming
+
+Fatigue-aware streaks
+
+Major nutrition expansion
+
+Computer vision
+
+Do not scope-creep.
+
+==================================================
+33. AFTER STAGE 2
+==================================================
+
+Do NOT automatically start the next stage.
+
+The Competition Intelligence report suggests the following future areas:
+
+NEXT HIGH-PRIORITY:
+
+Feed Alignment / Recovery with real wearable data.
+
+Likely first integration:
+
+Apple Health.
+
+THEN:
+
+Real training depth:
+
+Sets
+
+Reps
+
+Weight
+
+Progressive overload
+
+Training load
+
+THEN:
+
+Recovery-aware workout recommendations.
+
+THEN:
+
+Fatigue-aware gamification.
+
+But those are separate stages.
+
+==================================================
+34. TESTING
+==================================================
+
+Create at least three real test accounts.
+
+USER A
+
+USER B
+
+USER C
+
+Test:
+
+Create Squad
+
+Join Squad
+
+Leave Squad
+
+Invite another user
+
+Leaderboard ranking
+
+Weekly XP
+
+Mission contribution
+
+Workout contribution
+
+Challenge contribution
+
+Owner permissions
+
+Admin permissions
+
+Member permissions
+
+Privacy
+
+No ghost activity
+
+==================================================
+35. CRITICAL TEST
+==================================================
+
+Create a brand-new Squad.
+
+Add only:
+
+USER A
+
+Expected:
+
+Member count = 1.
+
+Leaderboard:
+
+USER A only.
+
+Activity:
+
+Only USER A real actions.
+
+There must be ZERO generated users or activity.
+
+==================================================
+36. SECOND TEST
+==================================================
+
+Add:
+
+USER B
+
+USER C
+
+Have:
+
+USER A earn 100 XP
+
+USER B earn 300 XP
+
+USER C earn 200 XP
+
+Expected:
+
+#1 USER B — 300
+
+#2 USER C — 200
+
+#3 USER A — 100
+
+No random variation.
+
+No ghost data.
+
+==================================================
+37. REGRESSION TESTING
+==================================================
+
+Verify existing systems still work:
+
+Authentication
+
+Profile
+
+XP
+
+Levels
+
+Identity Ranks
+
+Streaks
+
+Missions
+
+Nutrition
+
+Recovery
+
+Training
+
+Alignment
+
+AI Coach
+
+Challenges
+
+Boss Battles
+
+Stripe
+
+Push Notifications
+
+Mobile navigation
+
+Do not break Stage 1 user scoping.
+
+==================================================
+38. SUCCESS CRITERIA
+==================================================
+
+Stage 2 is complete only when:
+
+- Squads contain real users
+- Member counts are real
+- Leaderboards are real
+- XP totals are real
+- Squad activity is real
+- Ghost activity is removed from production
+- No fake social proof remains
+- Membership is user-scoped
+- Server-side authorization works
+- Sensitive user data stays private
+- Mobile Squad experience works
+- Empty states work
+- Invite/join flow works
+- Duplicate XP is prevented
+- Existing systems still work
+
+==================================================
+39. FINAL REPORT
+==================================================
+
+When Stage 2 is complete:
+
+STOP.
+
+Show me:
+
+1. Existing Squad architecture discovered
+2. Simulated systems discovered
+3. getGhostCompletions usage found
+4. Ghost systems removed
+5. Database changes
+6. API changes
+7. Membership model
+8. Permission model
+9. Leaderboard calculation
+10. XP calculation
+11. Activity feed implementation
+12. Invite system
+13. Privacy protections
+14. Anti-cheat protection
+15. Mobile changes
+16. Web changes if applicable
+17. Tests performed
+18. Test results
+19. Regression test results
+20. Bugs found
+21. Bugs fixed
+22. Anything deferred
+
+Then STOP.
+
+Do not begin Stage 3 until I explicitly approve it.

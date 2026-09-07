@@ -11,6 +11,7 @@ import {
   useGetRecovery, useUpdateRecovery, useCompleteMobilityMission,
   useGetWaterStatus, useGetAlignment,
   getGetRecoveryQueryKey, getGetAlignmentQueryKey, getGetStatsQueryKey,
+  trackAnalyticsEvent,
 } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 
@@ -124,17 +125,30 @@ export default function RecoveryScreen() {
 
   const handleFeel = (feel: string) => {
     if (recovery?.morningFeel === feel) return;
-    updateRecovery.mutate({ data: { morningFeel: feel } as any }, { onSuccess: invalidate });
+    updateRecovery.mutate({ data: { morningFeel: feel } as any }, {
+      onSuccess: () => {
+        invalidate();
+        void trackAnalyticsEvent("recovery_checkin_completed", { completedFields: 1 }, { platform: "mobile", screen: "recovery" });
+      },
+    });
   };
 
   const handleField = (field: string, value: string) => {
-    updateRecovery.mutate({ data: { [field]: value } as any }, { onSuccess: invalidate });
+    updateRecovery.mutate({ data: { [field]: value } as any }, {
+      onSuccess: () => {
+        invalidate();
+        void trackAnalyticsEvent("recovery_checkin_completed", { completedFields: 1 }, { platform: "mobile", screen: "recovery" });
+      },
+    });
   };
 
   const handleSleep = (hours: number) => {
     setSavingSleep(true);
     updateRecovery.mutate({ data: { sleepHours: hours } }, {
-      onSuccess: () => { invalidate(); setSleepInput(""); setSavingSleep(false); },
+      onSuccess: () => {
+        invalidate(); setSleepInput(""); setSavingSleep(false);
+        void trackAnalyticsEvent("recovery_checkin_completed", { completedFields: 1 }, { platform: "mobile", screen: "recovery" });
+      },
       onError: () => setSavingSleep(false),
     });
   };

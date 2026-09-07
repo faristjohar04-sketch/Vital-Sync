@@ -1,0 +1,1442 @@
+VITAL SYNC — PRODUCT EVOLUTION + ARCHITECTURE REVIEW
+
+Continue development of the EXISTING Vital Sync application.
+
+Do NOT rebuild the product.
+
+Do NOT redesign Vital Sync into a different category of app.
+
+This task is about improving Vital Sync using proven product lessons from:
+
+- Duolingo
+- WHOOP
+- MyFitnessPal
+- Strava
+- Apple Health / Fitness ecosystems
+- Fitbit / Gemini health intelligence
+
+BUT:
+
+Do NOT copy these companies.
+
+Study the mechanisms that make them effective, then adapt only the mechanisms that strengthen Vital Sync’s existing product thesis.
+
+==================================================
+1. PROTECT THE CORE VITAL SYNC MODEL
+==================================================
+
+Vital Sync’s core architecture should remain:
+
+TRAINING
++
+NUTRITION
++
+RECOVERY
+↓
+ALIGNMENT
+↓
+TODAY’S ACTION / DIRECTIVE
+↓
+MISSIONS / CONSISTENCY / GAMIFICATION
+↓
+PROGRESS
+↓
+FEEDBACK
+
+This should remain the central product model unless the current code audit reveals a genuine architectural blocker.
+
+Do NOT turn Vital Sync into:
+
+- another MyFitnessPal clone
+- another WHOOP clone
+- another Strava clone
+- another RPG habit tracker
+- another generic AI chatbot
+- another workout logger
+
+Vital Sync should remain an integrated performance and consistency system.
+
+==================================================
+2. CURRENT VERIFIED STATE
+==================================================
+
+Treat the current audited state as the starting point.
+
+COMPLETE OR SUBSTANTIALLY IMPLEMENTED:
+
+- Per-user data scoping
+- Alignment V2
+- Recovery engine
+- Mobile authentication
+- Real Squad member/activity calculations for current Squad functionality
+- Stripe monetization infrastructure
+- Core gamification architecture
+- Real GPT-backed AI Coach endpoint
+
+PARTIAL:
+
+- Squads
+- XP integrity
+- Streak/date handling
+- Nutrition
+- AI Coach context
+- Monetization analytics
+- Mobile parity
+
+MISSING:
+
+- Product analytics
+- Deep training system
+- Apple Health / wearable integrations
+
+Do not rebuild completed systems.
+
+==================================================
+3. FIRST TASK — PRODUCT ARCHITECTURE REVIEW
+==================================================
+
+Before changing anything, inspect the current codebase and determine whether the existing architecture can support the long-term Vital Sync model.
+
+Evaluate:
+
+1. Frontend architecture
+2. Backend/API architecture
+3. Database schema
+4. Authentication
+5. User data isolation
+6. Analytics readiness
+7. Mobile architecture
+8. Background task capability
+9. AI context architecture
+10. Wearable integration readiness
+11. Scalability
+12. Testing architecture
+13. Deployment architecture
+14. Observability
+15. Security
+
+Classify each as:
+
+READY
+ADEQUATE
+NEEDS HARDENING
+NEEDS REFACTOR
+BLOCKER
+
+Do NOT migrate platforms merely because Vital Sync is getting larger.
+
+Migration must be evidence-based.
+
+==================================================
+4. REPLIT PLATFORM REVIEW
+==================================================
+
+Determine whether Vital Sync can safely continue operating on the current Replit architecture.
+
+Assess:
+
+- Current deployment type
+- Autoscaling capability
+- Database reliability
+- Connection limits
+- Request latency
+- Background work requirements
+- Mobile API reliability
+- HealthKit future requirements
+- Stripe webhook reliability
+- AI request load
+- Analytics ingestion load
+- Logging
+- Error monitoring
+- Backups
+- Staging vs production separation
+- Secrets management
+- CI/testing
+- Deployment rollback capability
+
+Do not recommend migration based on vague ideas like:
+
+“Replit is only for prototypes.”
+
+Instead identify concrete technical constraints.
+
+==================================================
+5. PLATFORM DECISION CATEGORIES
+==================================================
+
+At the end of the review classify the platform decision as one of:
+
+A — STAY ON CURRENT REPLIT ARCHITECTURE
+
+Meaning:
+The current architecture is sufficient.
+
+B — HARDEN REPLIT
+
+Meaning:
+Vital Sync can remain on Replit, but production architecture needs improvements such as:
+
+- better deployment configuration
+- autoscale/reserved compute
+- staging
+- observability
+- backups
+- database optimization
+- queue/background processing
+- testing
+
+C — HYBRID ARCHITECTURE
+
+Meaning:
+Keep parts of Vital Sync on Replit while moving specific infrastructure elsewhere.
+
+Example:
+
+Replit frontend/API
++
+managed PostgreSQL
++
+external object storage
++
+external queue/worker
++
+observability service
+
+D — FULL MIGRATION REQUIRED
+
+Only recommend this when real architectural constraints justify it.
+
+If recommending migration, provide exact reasons.
+
+==================================================
+6. DO NOT MIGRATE BASED ON USER COUNT ALONE
+==================================================
+
+Do not use arbitrary thresholds such as:
+
+1,000 users
+10,000 users
+100,000 users
+
+as automatic migration triggers.
+
+Instead monitor:
+
+- API latency
+- database saturation
+- CPU/memory
+- deployment reliability
+- background processing
+- database connection limits
+- uptime
+- error rates
+- operational cost
+- observability
+- development velocity
+- security requirements
+
+Migration should solve a measured problem.
+
+==================================================
+7. CASE STUDY — DUOLINGO
+==================================================
+
+Study Duolingo for:
+
+RETENTION
+CONSISTENCY
+STREAK DESIGN
+XP
+LEVELING
+SOCIAL ACCOUNTABILITY
+MISSION LOOPS
+
+Do NOT copy:
+
+- cartoon aesthetic
+- language-learning structure
+- excessive notification pressure
+
+Translate useful principles into Vital Sync.
+
+Vital Sync consistency should eventually support multiple legitimate forms of daily success.
+
+Example:
+
+TRAIN DAY
+The user performs the prescribed training action.
+
+RECOVERY DAY
+The user follows the Recovery directive.
+
+FUEL DAY
+The user completes an important nutrition objective.
+
+ADAPTIVE DAY
+The user deliberately follows a lower-intensity recommendation.
+
+The streak should reward adherence to the right action.
+
+Not blindly reward training every day.
+
+==================================================
+8. FUTURE CONSISTENCY MODEL
+==================================================
+
+Preserve the possibility of replacing a simplistic “workout streak” with a broader:
+
+KEEP THE PROMISE
+
+or equivalent Vital Sync consistency model.
+
+Example:
+
+TODAY’S DIRECTIVE:
+
+RECOVER
+
+Required actions:
+
+- Recovery check-in
+- Hydration target
+- Mobility mission
+
+Completing the prescribed recovery behavior should preserve legitimate consistency.
+
+Do NOT implement this immediately unless approved.
+
+Architect for it.
+
+==================================================
+9. CASE STUDY — WHOOP
+==================================================
+
+Study WHOOP for:
+
+- Recovery feedback loops
+- Daily readiness
+- passive data
+- recommendation hierarchy
+- simple performance interpretation
+
+Do NOT copy WHOOP’s exact scoring system.
+
+Vital Sync already has its own Alignment system.
+
+Strengthen:
+
+TRAINING
++
+NUTRITION
++
+RECOVERY
+↓
+ALIGNMENT
+
+Alignment should remain Vital Sync’s primary cross-system intelligence layer.
+
+==================================================
+10. MAKE ALIGNMENT THE PRODUCT CENTER
+==================================================
+
+Review whether Alignment is surfaced strongly enough.
+
+The desired long-term experience is:
+
+ALIGNMENT SCORE
+
+Training state
+Nutrition state
+Recovery state
+
+↓
+
+TODAY’S DIRECTIVE
+
+Examples:
+
+TRAIN
+PUSH
+MAINTAIN
+RECOVER
+RESET
+
+Do not implement medical claims.
+
+Do not call Alignment a medical readiness score.
+
+It is a performance/behavior intelligence system.
+
+==================================================
+11. ALIGNMENT SHOULD CREATE ACTION
+==================================================
+
+Alignment should not become another dashboard score users glance at and ignore.
+
+Eventually Alignment should answer:
+
+WHAT SHOULD I DO TODAY?
+
+Possible future outputs:
+
+TRAIN AS PLANNED
+
+REDUCE VOLUME
+
+RECOVERY DAY
+
+FOCUS ON NUTRITION
+
+HYDRATION PRIORITY
+
+SLEEP PRIORITY
+
+COMPLETE LIGHT MOVEMENT
+
+Do not build advanced adaptive recommendations until the necessary data exists.
+
+==================================================
+12. CASE STUDY — MYFITNESSPAL
+==================================================
+
+Study MyFitnessPal for:
+
+- low-friction nutrition logging
+- habit data
+- personalized AI context
+- historical behavioral data
+
+Vital Sync should NOT compete primarily on having the biggest food database.
+
+Instead Nutrition should support Alignment.
+
+Long-term Nutrition priorities:
+
+- protein
+- calories
+- carbohydrates
+- fat
+- hydration
+- goal adherence
+- useful trends
+
+Then use summarized data inside Alignment and AI Coach.
+
+==================================================
+13. AI COACH EVOLUTION
+==================================================
+
+The current AI Coach is real but context is incomplete.
+
+Do NOT replace it.
+
+Create an architecture allowing the Coach to eventually receive summarized context from:
+
+- Alignment
+- recent workouts
+- training consistency
+- macros
+- hydration
+- recovery trend
+- sleep trend
+- streak/discipline
+- challenges
+- Squad activity where appropriate
+- progression/PRs when training depth exists
+
+Do NOT dump raw database records into the model.
+
+Create a safe:
+
+PERFORMANCE CONTEXT SERVICE
+
+Example:
+
+getUserPerformanceContext(userId)
+
+Returns summarized, user-scoped information.
+
+==================================================
+14. AI COACH PRINCIPLE
+==================================================
+
+AI should reason over Vital Sync.
+
+Vital Sync should not depend on AI for basic deterministic logic.
+
+Examples:
+
+Recovery score:
+deterministic.
+
+Alignment:
+deterministic.
+
+XP:
+deterministic.
+
+Streak:
+deterministic.
+
+Training volume:
+deterministic.
+
+AI Coach:
+interprets these systems and communicates them intelligently.
+
+==================================================
+15. CASE STUDY — STRAVA
+==================================================
+
+Study Strava for:
+
+- social accountability
+- challenge participation
+- competitive motivation
+- activity identity
+- community
+
+Do NOT build a social-media feed.
+
+Squads should reinforce:
+
+ACCOUNTABILITY
+COMPETITION
+TEAM CONSISTENCY
+CHALLENGES
+
+Not:
+
+content posting
+followers
+likes
+fitness influencer feeds
+
+==================================================
+16. SQUAD LONG-TERM MODEL
+==================================================
+
+Keep Squad architecture focused on:
+
+Real users
+
+↓
+
+Real activity
+
+↓
+
+Real XP
+
+↓
+
+Leaderboard
+
+↓
+
+Challenges
+
+↓
+
+Accountability
+
+Complete the missing Squad foundation later:
+
+- invitations
+- owner/admin/member roles
+- authorization
+- management
+- regression tests
+
+Do not reintroduce fake engagement.
+
+==================================================
+17. CASE STUDY — APPLE HEALTH
+==================================================
+
+Study Apple Health as Vital Sync’s future data-supply layer.
+
+Apple Health should NOT replace Vital Sync.
+
+Its role:
+
+APPLE HEALTH
+↓
+DATA SUPPLY
+↓
+RECOVERY
++
+TRAINING DATA
++
+ALIGNMENT
+
+Potential future signals:
+
+- sleep
+- resting heart rate
+- HRV
+- workouts
+- steps
+- active energy
+- distance
+
+Only use metrics that Vital Sync understands properly.
+
+==================================================
+18. CASE STUDY — FITBIT GEMINI
+==================================================
+
+Study Fitbit/Gemini primarily as a competitive threat.
+
+Do not attempt to out-Google Google.
+
+Fitbit’s advantage:
+
+Hardware distribution
++
+passive health data
++
+AI guidance
+
+Vital Sync’s desired differentiation:
+
+TRAINING
++
+NUTRITION
++
+RECOVERY
++
+ALIGNMENT
++
+BEHAVIOR CHANGE
++
+GAMIFICATION
++
+SQUADS
+
+Maintain this broader cross-system positioning.
+
+==================================================
+19. THE VITAL SYNC DATA FLYWHEEL
+==================================================
+
+Architect toward this:
+
+USER ACTIONS
+↓
+TRAINING / NUTRITION / RECOVERY DATA
+↓
+ALIGNMENT
+↓
+TODAY’S DIRECTIVE
+↓
+MISSIONS / ACTION
+↓
+USER COMPLETES ACTION
+↓
+XP / CONSISTENCY / PROGRESSION
+↓
+ANALYTICS
+↓
+PRODUCT LEARNS
+↓
+BETTER PRODUCT DECISIONS
+
+This is the long-term product flywheel.
+
+==================================================
+20. ANALYTICS FIRST
+==================================================
+
+The current product audit identified Product Analytics as missing.
+
+Therefore the immediate implementation priority remains:
+
+PRODUCT ANALYTICS FOUNDATION
+
+Do not skip this.
+
+Analytics must allow Vital Sync to study its OWN users.
+
+Track:
+
+Acquisition
+
+Signup
+
+Onboarding
+
+Activation
+
+Mission completion
+
+Training usage
+
+Nutrition usage
+
+Recovery usage
+
+Alignment usage
+
+Coach usage
+
+Squad usage
+
+Retention
+
+Upgrade views
+
+Checkout
+
+Paid Pro
+
+==================================================
+21. VITAL SYNC AS ITS OWN CASE STUDY
+==================================================
+
+Once analytics exists, Vital Sync itself becomes the highest-value case study.
+
+We need to be able to compare:
+
+Users who use Alignment
+vs
+users who do not
+
+Users who use Recovery
+vs
+users who do not
+
+Users who complete Missions
+vs
+users who do not
+
+Users who join Squads
+vs
+users who do not
+
+Users who use Coach
+vs
+users who do not
+
+Then compare:
+
+Activation
+
+D1 retention
+
+D7 retention
+
+D30 retention
+
+Paid conversion
+
+Do not claim causation.
+
+Measure correlation.
+
+==================================================
+22. PRODUCT DECISION PRINCIPLE
+==================================================
+
+Use:
+
+COMPETITORS FOR MECHANISMS.
+
+USE VITAL SYNC USERS FOR DECISIONS.
+
+Do not build a feature simply because a competitor has it.
+
+A feature should improve at least one of:
+
+ACTIVATION
+
+RETENTION
+
+DIFFERENTIATION
+
+REVENUE
+
+DATA QUALITY
+
+USER VALUE
+
+==================================================
+23. FEATURE PRIORITY FRAMEWORK
+==================================================
+
+Score future product ideas against:
+
+USER VALUE
+
+RETENTION POTENTIAL
+
+ALIGNMENT WITH CORE PRODUCT
+
+DIFFERENTIATION
+
+DATA REQUIREMENT
+
+ENGINEERING EFFORT
+
+TRUST / PRIVACY RISK
+
+REVENUE POTENTIAL
+
+DEPENDENCIES
+
+Output:
+
+BUILD NOW
+
+BUILD NEXT
+
+EXPERIMENT
+
+MONITOR
+
+IGNORE
+
+==================================================
+24. CURRENT DEVELOPMENT ORDER
+==================================================
+
+Use this as the default roadmap unless the audit discovers a foundational blocker.
+
+STAGE 3
+
+PRODUCT ANALYTICS FOUNDATION
+
+↓
+
+STAGE 3.5
+
+FINISH SQUAD FOUNDATION
+
+- invites
+- roles
+- authorization
+- regression tests
+
+↓
+
+VS CODE WORKFLOW 03
+
+ANALYTICS & FUNNEL INTELLIGENCE
+
+External intelligence layer.
+
+Not implemented inside Replit.
+
+↓
+
+STAGE 4
+
+APPLE HEALTH / HEALTHKIT
+
+↓
+
+STAGE 5
+
+TRAINING DEPTH
+
+Exercises
+
+Sets
+
+Reps
+
+Weight
+
+RPE
+
+Volume
+
+PRs
+
+Progressive overload
+
+↓
+
+STAGE 6
+
+PERFORMANCE CONTEXT SERVICE
+
+Connect summarized:
+
+Training
+Nutrition
+Recovery
+Alignment
+Progression
+
+to the existing AI Coach.
+
+↓
+
+STAGE 7
+
+ADAPTIVE INTELLIGENCE
+
+Recovery
++
+Training load
++
+Alignment
+
+↓
+
+Workout recommendation.
+
+↓
+
+STAGE 8
+
+FATIGUE-AWARE CONSISTENCY
+
+Use recovery/readiness to influence Missions and streak expectations.
+
+==================================================
+25. TRAINING DEPTH PRINCIPLE
+==================================================
+
+When deep training is eventually implemented:
+
+Do not create another basic workout logger.
+
+Training must eventually support:
+
+Exercise history
+
+Sets
+
+Reps
+
+Weight
+
+RPE
+
+Volume
+
+PR detection
+
+Progression
+
+Progressive overload
+
+Training load
+
+Then connect this to:
+
+Recovery
+
+Alignment
+
+Coach
+
+==================================================
+26. PROGRESS LAYER
+==================================================
+
+Eventually create a true Progress system based on real history.
+
+Possible future outputs:
+
+Strength trends
+
+Training volume
+
+Consistency
+
+Nutrition adherence
+
+Recovery consistency
+
+Alignment history
+
+PRs
+
+Do not use fake progress metrics.
+
+==================================================
+27. SIMPLICITY
+==================================================
+
+Do not expose all backend complexity to the user.
+
+The system may internally analyze:
+
+30 metrics.
+
+The home screen should answer:
+
+HOW AM I DOING?
+
+WHAT SHOULD I DO?
+
+WHY?
+
+WHAT DO I DO NEXT?
+
+Vital Sync should become more intelligent without becoming more confusing.
+
+==================================================
+28. HOME EXPERIENCE VISION
+==================================================
+
+Long-term home hierarchy:
+
+VITAL SYNC
+
+Alignment
+82
+
+TODAY
+
+TRAIN
+
+Reason:
+Recovery is stable and nutrition is aligned.
+
+TODAY’S MISSIONS
+
+1. Complete workout
+2. Hit protein target
+3. Hydrate
+
+CONSISTENCY
+
+12 days aligned
+
+The exact design can evolve.
+
+Do not implement this redesign automatically.
+
+Use it as an architectural target.
+
+==================================================
+29. PREMIUM VALUE
+==================================================
+
+Review whether Vital Sync Pro eventually has a clear value ladder.
+
+FREE:
+
+Logging
+Core missions
+Basic Alignment
+Basic gamification
+
+PRO:
+
+Advanced Alignment insights
+AI Coach
+Long-term analytics
+Adaptive recommendations
+Advanced programs/reports
+
+Do not enforce these exact gates if they conflict with current monetization.
+
+Review first.
+
+==================================================
+30. DO NOT OVER-MONETIZE
+==================================================
+
+Avoid putting every useful feature behind Pro.
+
+Free users need enough value to:
+
+activate
+
+understand Vital Sync
+
+build a habit
+
+experience Alignment
+
+Then Pro should unlock deeper intelligence.
+
+==================================================
+31. TECHNICAL ARCHITECTURE TARGET
+==================================================
+
+As Vital Sync matures, aim for clean separation:
+
+CLIENTS
+
+Web
+Mobile
+
+↓
+
+API
+
+↓
+
+DOMAIN SERVICES
+
+Auth
+Training
+Nutrition
+Recovery
+Alignment
+Missions
+Squads
+Analytics
+Coach Context
+Billing
+
+↓
+
+DATA
+
+PostgreSQL
+
+↓
+
+EXTERNAL SYSTEMS
+
+Clerk
+Stripe
+OpenAI
+Apple Health
+Push notifications
+
+Keep domain logic out of UI components where possible.
+
+==================================================
+32. ANALYTICS ARCHITECTURE
+==================================================
+
+Product analytics should become a reusable internal service.
+
+Concept:
+
+trackEvent()
+
+↓
+
+analytics_events
+
+↓
+
+aggregation
+
+↓
+
+privacy-safe export
+
+↓
+
+VS Code Analytics Intelligence
+
+Do not create multiple independent analytics systems.
+
+==================================================
+33. OBSERVABILITY REVIEW
+==================================================
+
+Evaluate whether production Vital Sync has:
+
+- request logs
+- error tracking
+- frontend crash tracking
+- API latency tracking
+- database monitoring
+- AI failure monitoring
+- Stripe webhook monitoring
+- analytics ingestion monitoring
+
+If missing, classify observability work.
+
+Do not mix full implementation into Stage 3 unless required.
+
+==================================================
+34. BACKUP / RECOVERY REVIEW
+==================================================
+
+Determine whether the production database has:
+
+- automated backups
+- restore capability
+- retention policy
+- recovery procedure
+
+Report gaps.
+
+Do not assume backups exist.
+
+==================================================
+35. ENVIRONMENT ARCHITECTURE
+==================================================
+
+Review:
+
+DEVELOPMENT
+
+STAGING
+
+PRODUCTION
+
+If Vital Sync currently lacks staging, recommend the smallest maintainable architecture for adding it.
+
+Do not allow test analytics or test Stripe events to pollute production data.
+
+==================================================
+36. MIGRATION TRIGGERS
+==================================================
+
+Create a documented list of technical conditions that would justify moving beyond the current Replit architecture.
+
+Examples:
+
+Database connection saturation
+
+Persistent deployment instability
+
+Background jobs cannot run reliably
+
+Unacceptable API latency
+
+Autoscaling limitations
+
+Observability becomes insufficient
+
+Security/compliance requirement
+
+Operational cost materially worse than alternatives
+
+Need for infrastructure Replit cannot provide
+
+Do not migrate before these conditions appear.
+
+==================================================
+37. FUTURE MIGRATION PATH
+==================================================
+
+If a future migration becomes necessary, architect Vital Sync today so components can move gradually.
+
+Possible future architecture:
+
+Mobile/Web
+↓
+API Service
+↓
+Managed PostgreSQL
+↓
+Worker/Queue
+↓
+Object Storage
+↓
+AI Services
+↓
+Analytics
+
+Avoid deeply coupling business logic to platform-specific UI or deployment code.
+
+==================================================
+38. DO NOT OVER-ENGINEER
+==================================================
+
+Vital Sync does NOT currently need:
+
+Kubernetes
+
+Microservices everywhere
+
+Kafka
+
+Massive event pipelines
+
+Multiple databases
+
+Complex distributed architecture
+
+unless usage proves otherwise.
+
+Prefer:
+
+simple
+reliable
+observable
+testable
+scalable-enough
+
+architecture.
+
+==================================================
+39. WHAT NOT TO BUILD IN THIS TASK
+==================================================
+
+Do NOT implement:
+
+Apple Health
+
+Deep workout tracking
+
+Fatigue-aware streaks
+
+New Squad systems
+
+New AI models
+
+Voice logging
+
+Photo logging
+
+Computer vision
+
+Major UI redesign
+
+Infrastructure migration
+
+unless specifically required to fix a verified blocker.
+
+This task is primarily:
+
+REVIEW
+PLAN
+ARCHITECT
+PRIORITIZE
+
+and continue Stage 3 only where already approved.
+
+==================================================
+40. REQUIRED OUTPUT — PRODUCT EVOLUTION REPORT
+==================================================
+
+Produce:
+
+VITAL SYNC PRODUCT EVOLUTION REVIEW
+
+Sections:
+
+1. Executive Summary
+
+2. Core Product Thesis
+
+3. What Must Not Change
+
+4. What Should Improve
+
+5. Current Architecture Assessment
+
+6. Replit Platform Assessment
+
+7. Stay / Harden / Hybrid / Migrate Decision
+
+8. Duolingo Lessons
+
+9. WHOOP Lessons
+
+10. MyFitnessPal Lessons
+
+11. Strava Lessons
+
+12. Apple Health Lessons
+
+13. Fitbit/Gemini Competitive Lesson
+
+14. Vital Sync Differentiation
+
+15. Alignment Strategy
+
+16. AI Coach Strategy
+
+17. Squad Strategy
+
+18. Gamification Strategy
+
+19. Training Strategy
+
+20. Nutrition Strategy
+
+21. Recovery Strategy
+
+22. Analytics Strategy
+
+23. Infrastructure Strategy
+
+24. Migration Triggers
+
+25. Recommended Roadmap
+
+26. Risks
+
+27. Technical Debt
+
+28. Build Now
+
+29. Build Next
+
+30. Experiment
+
+31. Monitor
+
+32. Ignore
+
+==================================================
+41. FINAL ROADMAP FORMAT
+==================================================
+
+Finish with:
+
+NOW
+[work]
+
+NEXT
+[work]
+
+LATER
+[work]
+
+DO NOT BUILD
+[work]
+
+==================================================
+42. EXECUTION RULE
+==================================================
+
+Do NOT automatically implement recommendations from this review.
+
+The only existing approved implementation work is the currently approved Stage 3 Product Analytics Foundation.
+
+If Stage 3 has not yet been completed:
+
+continue only Stage 3.
+
+If Stage 3 is already complete:
+
+STOP after the architecture/product review.
+
+Do not begin Stage 3.5, Apple Health, training depth, or migration without approval.
+
+==================================================
+43. FINAL RESPONSE
+==================================================
+
+When complete:
+
+STOP.
+
+Give me:
+
+1. Whether the Vital Sync core model should remain unchanged
+2. Any core-model changes recommended
+3. Current architecture health
+4. Current Replit suitability
+5. Platform decision
+6. Biggest current product weakness
+7. Biggest current architectural weakness
+8. Biggest differentiation
+9. Top retention opportunity
+10. Top data opportunity
+11. Top AI opportunity
+12. Top social opportunity
+13. Top infrastructure risk
+14. Recommended next three stages
+15. What NOT to build
+16. Whether migration is needed now
+17. Exact conditions that would trigger migration later
+
+Wait for my approval before implementing anything outside the already-approved Stage 3 scope.

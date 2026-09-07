@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Feather } from "@expo/vector-icons";
+import { trackAnalyticsEvent } from "@workspace/api-client-react";
 
 // ── Design tokens ──────────────────────────────────────────────────────────────
 const G = "#00e647";
@@ -263,6 +264,10 @@ export default function OnboardingScreen() {
   const showProgress = step >= 1;
   const progress = step <= INPUT_STEPS ? (step - 1) / INPUT_STEPS : 1;
 
+  useEffect(() => {
+    void trackAnalyticsEvent("onboarding_started", {}, { platform: "mobile", screen: "onboarding" });
+  }, []);
+
   const goTo = useCallback(
     (next: number) => {
       Animated.timing(fadeAnim, { toValue: 0, duration: 160, useNativeDriver: true }).start(() => {
@@ -354,6 +359,29 @@ export default function OnboardingScreen() {
   const finish = async () => {
     tap();
     await AsyncStorage.setItem(ONBOARDING_KEY, JSON.stringify(data));
+    void trackAnalyticsEvent("onboarding_completed", {
+      goal: data.primaryGoal ? "selected" : "not_set",
+      trainingStyle: data.selectedCoreFocus ? "selected" : "not_set",
+    }, { platform: "mobile", screen: "onboarding" });
+    router.replace("/(tabs)");
+  };
+
+  const finishQuickStart = async () => {
+    tap();
+    const quickStartData: Partial<OnboardingData> = {
+      coreFocus: "Consistency",
+      selectedCoreFocus: "Consistency",
+      recommendedCoreFocus: "Consistency",
+      recommendationAccepted: false,
+      profileName: "Consistency Builder",
+    };
+    quickStartData.startingPlan = computePlan(quickStartData);
+    quickStartData.weekProtocol = computeProtocol(quickStartData);
+    await AsyncStorage.setItem(ONBOARDING_KEY, JSON.stringify(quickStartData));
+    void trackAnalyticsEvent("onboarding_completed", {
+      goal: "skipped",
+      trainingStyle: "skipped",
+    }, { platform: "mobile", screen: "onboarding" });
     router.replace("/(tabs)");
   };
 
@@ -393,7 +421,16 @@ export default function OnboardingScreen() {
             <Pressable onPress={() => next()} style={styles.beginBtn}>
               <Text style={styles.beginBtnText}>BEGIN ASSESSMENT</Text>
             </Pressable>
-            <Text style={styles.timeTxt}>Takes about 60 seconds.</Text>
+            <Pressable
+              testID="skip-assessment-btn"
+              accessibilityRole="button"
+              accessibilityLabel="Skip assessment and start today's mission"
+              onPress={finishQuickStart}
+              style={styles.skipBtn}
+            >
+              <Text style={styles.skipBtnText}>SKIP ASSESSMENT</Text>
+            </Pressable>
+            <Text style={styles.timeTxt}>Takes about 60 seconds · Personalize later</Text>
           </View>
         );
 
@@ -847,6 +884,17 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   timeTxt: { fontSize: 11, color: MUTED, letterSpacing: 0.5 },
+  skipBtn: {
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    marginBottom: 8,
+  },
+  skipBtnText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: MUTED,
+    letterSpacing: 1.8,
+  },
 
   // ── Step frame ───────────────────────────────────────────────────────────────
   stepLabel: {
