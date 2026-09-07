@@ -4,12 +4,12 @@
   "source": {
     "type": "replit_current_source",
     "project": "Vital Sync",
-    "commit_or_version": "c7967ca053c4cc4c7d234ff70e603eab97092788",
+    "commit_or_version": null,
     "branch": "main",
     "deployment": "development_workflows_running; published_production_state_not_verified",
     "verification_method": "direct_current_source_audit",
     "source_authority": "current_replit_source",
-    "working_tree_note": "Git-tracked product source matched the referenced commit; untracked files were the user-supplied audit instruction text and this generated export."
+    "working_tree_note": "The current Replit source is published to GitHub main as a verifiable snapshot commit; the GitHub-generated commit SHA is not embedded to avoid self-referential snapshot metadata."
   },
   "status_model": [
     "COMPLETE",
