@@ -1,7 +1,8 @@
 import { Router } from "express";
 import OpenAI from "openai";
 import { db } from "@workspace/db";
-import { missionsTable } from "@workspace/db";
+import { directivesTable, missionsTable } from "@workspace/db";
+import { utcProductDay } from "./alignment";
 import { desc, eq, and } from "drizzle-orm";
 import { getOrCreateProfile, getLevelInfo, getIdentityInfo, calcDisciplineScore } from "./profile";
 import { getOrCreateOnboarding } from "./onboarding";
@@ -49,13 +50,16 @@ router.post("/coach/message", async (req, res) => {
   const levelInfo = getLevelInfo(profile.xp);
   const disciplineScore = calcDisciplineScore(profile);
 
-  const today = new Date().toISOString().split("T")[0];
-  const recentMissions = await db
+  const today = utcProductDay();
+  const [recentMissions, directive] = await Promise.all([db
     .select({ title: missionsTable.title, completed: missionsTable.completed, date: missionsTable.date })
     .from(missionsTable)
     .where(eq(missionsTable.userId, userId))
     .orderBy(desc(missionsTable.createdAt))
-    .limit(7);
+    .limit(7),
+    db.select().from(directivesTable)
+      .where(and(eq(directivesTable.userId, userId), eq(directivesTable.date, today))).limit(1),
+  ]);
 
   const completedRecently = recentMissions.filter(m => m.completed).length;
   const todayMission = recentMissions.find(m => m.date === today) ?? recentMissions[0];
@@ -110,6 +114,8 @@ OPERATIVE DOSSIER:
 - Missions completed (last 7 days): ${completedRecently}/7
 - Discipline score: ${disciplineScore}
 - Today's mission: "${todayMission?.title ?? "Not yet assigned"}" — ${todayMission?.completed ? "COMPLETED ✓" : "INCOMPLETE"}
+- Today's deterministic directive: ${directive[0]?.directive ?? "Not yet generated"}${directive[0] ? ` — ${directive[0].reason}` : ""}
+- Alignment summary: ${directive[0]?.snapshot.alignmentScore ?? "Not available"} (${directive[0]?.confidence ?? "LOW_DATA"}). Explain this directive when useful; do not choose or override it.
 ${onbBlock ? `\n${onbBlock}` : ""}`.trim();
 
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [

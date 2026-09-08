@@ -172,7 +172,9 @@ export const GetMissionsResponseItem = zod.object({
   "xpReward": zod.number(),
   "completed": zod.boolean(),
   "date": zod.string(),
-  "category": zod.string()
+  "category": zod.string(),
+  "directiveId": zod.number().nullish(),
+  "isPrimary": zod.boolean().optional()
 })
 export const GetMissionsResponse = zod.array(GetMissionsResponseItem)
 
@@ -188,7 +190,36 @@ export const GetTodayMissionResponse = zod.object({
   "xpReward": zod.number(),
   "completed": zod.boolean(),
   "date": zod.string(),
-  "category": zod.string()
+  "category": zod.string(),
+  "directiveId": zod.number().nullish(),
+  "isPrimary": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Get or create the authenticated user's canonical UTC daily directive and primary mission
+ */
+export const GetTodayDirectiveResponse = zod.object({
+  "id": zod.number(),
+  "date": zod.coerce.date(),
+  "directive": zod.enum(['TRAIN', 'RECOVER', 'FUEL', 'MAINTAIN', 'RESET', 'CHECK_IN']),
+  "reason": zod.string(),
+  "primaryPillar": zod.enum(['training', 'nutrition', 'recovery', 'consistency', 'check_in']),
+  "confidence": zod.enum(['HIGH_CONFIDENCE', 'PARTIAL_DATA', 'LOW_DATA']),
+  "primaryMissionId": zod.number().nullish(),
+  "generatedAt": zod.coerce.date(),
+  "mission": zod.object({
+  "id": zod.number(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "briefing": zod.string().optional(),
+  "xpReward": zod.number(),
+  "completed": zod.boolean(),
+  "date": zod.string(),
+  "category": zod.string(),
+  "directiveId": zod.number().nullish(),
+  "isPrimary": zod.boolean().optional()
+})
 })
 
 
@@ -208,7 +239,9 @@ export const CompleteMissionResponse = zod.object({
   "xpReward": zod.number(),
   "completed": zod.boolean(),
   "date": zod.string(),
-  "category": zod.string()
+  "category": zod.string(),
+  "directiveId": zod.number().nullish(),
+  "isPrimary": zod.boolean().optional()
 }),
   "xpEarned": zod.number(),
   "newXp": zod.number(),

@@ -766,3 +766,771 @@
     }
   ]
 }
+{
+  "generated_at": "2026-09-07T12:23:33+00:00",
+  "environment": "Replit development workspace; all four configured development workflows were externally observed running at generation time and were not inferred from source",
+  "source": {
+    "type": "replit_current_source",
+    "project": "Vital Sync",
+    "commit_or_version": null,
+    "branch": "main",
+    "deployment": "development_workflows_running; published_production_state_not_verified",
+    "verification_method": "direct_current_source_audit",
+    "source_authority": "current_replit_source",
+    "working_tree_note": "The current Replit source is published to GitHub main as a verifiable snapshot commit; the GitHub-generated commit SHA is not embedded to avoid self-referential snapshot metadata."
+  },
+  "status_model": [
+    "COMPLETE",
+    "PARTIAL",
+    "MISSING",
+    "BROKEN",
+    "UNKNOWN"
+  ],
+  "areas": {
+    "user_scoping": {
+      "status": "PARTIAL",
+      "summary": "Authenticated profile, workout, meal, recovery, mission, and user-level analytics routes generally derive identity from Clerk and scope queries by that user. Database ownership columns remain nullable and lack relational enforcement, so route scoping is stronger than stored-data integrity.",
+      "evidence": [
+        "Profile access is keyed by the authenticated Clerk user ID.",
+        "Workout and meal mutations include both record ID and authenticated user ID.",
+        "Recovery and mission reads/writes filter by authenticated user ID.",
+        "Squad aggregates intentionally combine activity from active members of a shared squad."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/profile.ts",
+        "artifacts/api-server/src/routes/workouts.ts",
+        "artifacts/api-server/src/routes/meals.ts",
+        "lib/db/src/schema/profile.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "authentication": {
+      "status": "PARTIAL",
+      "summary": "Clerk authentication and server-side requireAuth middleware protect ordinary API routes and clients do not choose their own user ID. Several intentional public endpoints exist, and nullable legacy ownership prevents classifying the complete security boundary as complete.",
+      "evidence": [
+        "requireAuth derives req.userId from Clerk auth and returns 401 when absent.",
+        "Global API routing applies authentication before protected routers.",
+        "Health, Stripe product discovery, VAPID public key, analytics ingestion, and Stripe webhook handling have explicit public or separately verified behavior."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/middlewares/requireAuth.ts",
+        "artifacts/api-server/src/routes/index.ts",
+        "artifacts/api-server/src/app.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "alignment": {
+      "status": "PARTIAL",
+      "summary": "Alignment V2 computes Training, Nutrition, and Recovery pillars with explicit weights, missing-pillar redistribution, confidence states, and authenticated user scoping. No persisted Alignment history or Directive integration exists.",
+      "evidence": [
+        "Alignment V2 is enabled with weights 0.30 Training, 0.35 Nutrition, and 0.35 Recovery.",
+        "Missing pillar weights are redistributed across available pillars.",
+        "The response includes pillar availability, confidence, state, and supporting metrics.",
+        "No Alignment history table or write path was found."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/alignment.ts",
+        "lib/db/src/schema/workouts.ts",
+        "lib/db/src/schema/recovery-logs.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "recovery": {
+      "status": "PARTIAL",
+      "summary": "Daily user-scoped recovery logging and V2 readiness scoring exist, including mobility XP. Validation, transactional consistency for all XP writes, and longitudinal recovery reporting are incomplete.",
+      "evidence": [
+        "Recovery records are selected by authenticated user and date.",
+        "Sleep, energy, soreness, stress, morning feel, and mobility contribute to recovery behavior.",
+        "Mobility completion and XP updates are separate writes rather than one transaction."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/recovery.ts",
+        "artifacts/api-server/src/routes/alignment.ts",
+        "lib/db/src/schema/recovery-logs.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "training": {
+      "status": "MISSING",
+      "summary": "Basic workout logging exists, but the requested substantive training model is absent: no exercise, set, rep, weight, RPE, volume, PR, progressive-overload, or training-load data model exists.",
+      "evidence": [
+        "Workout creation accepts name, duration, type, and notes only.",
+        "Training Alignment uses frequency and duration rather than exercise-level progression.",
+        "Workout XP is a flat increment rather than performance-derived progression."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/workouts.ts",
+        "lib/db/src/schema/workouts.ts",
+        "artifacts/api-server/src/routes/alignment.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "nutrition": {
+      "status": "PARTIAL",
+      "summary": "User-scoped meals, meal check-ins, water, protein, hydration, consistency, and optional calorie adherence contribute to nutrition scoring. Mission claims are not validated against nutrition logs and longitudinal nutrition analysis is limited.",
+      "evidence": [
+        "Nutrition scoring combines protein, hydration, meal consistency, and optional calorie adherence with null-aware weighting.",
+        "Meal and water routes persist authenticated user data.",
+        "Nutrition mission completion does not verify meal or hydration records."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/alignment.ts",
+        "artifacts/api-server/src/routes/meals.ts",
+        "lib/db/src/schema/meals.ts",
+        "lib/db/src/schema/meal-checkins.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "missions": {
+      "status": "PARTIAL",
+      "summary": "Daily user-scoped missions, onboarding-weighted selection, persistence, one-time completion, XP, and streak outcomes exist. Objectives are descriptive and completion is manually asserted without evidence validation.",
+      "evidence": [
+        "Daily missions are persisted per authenticated user and date.",
+        "Mission categories are weighted by onboarding preferences.",
+        "Completion claims once and updates XP and streak state transactionally.",
+        "No mission progress or objective evidence schema was found."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/missions.ts",
+        "lib/db/src/schema/missions.ts",
+        "artifacts/api-server/src/routes/onboarding.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "xp": {
+      "status": "PARTIAL",
+      "summary": "Aggregate profile XP and level/identity calculations exist with awards from missions, workouts, mobility, bosses, and daily rewards. There is no general XP ledger, and not every award path is transactionally coupled to its triggering action.",
+      "evidence": [
+        "Mission completion awards configured XP exactly once in a transaction.",
+        "Workout and mobility paths add fixed XP.",
+        "Profile stores aggregate XP but no source-by-source XP event ledger was found."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/missions.ts",
+        "artifacts/api-server/src/routes/workouts.ts",
+        "artifacts/api-server/src/routes/recovery.ts",
+        "artifacts/api-server/src/routes/profile.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "streaks": {
+      "status": "PARTIAL",
+      "summary": "Mission completion maintains current, best, and longest streaks plus one-day shield recovery. Streaks are mission-specific rather than a unified cross-product completion system.",
+      "evidence": [
+        "Mission completion evaluates prior-day state and persists streak outcomes.",
+        "Profile stores current/best/longest streak and last mission date.",
+        "A seven-day-limited streak shield path exists."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/missions.ts",
+        "artifacts/api-server/src/routes/streak-freeze.ts",
+        "lib/db/src/schema/profile.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "challenges": {
+      "status": "PARTIAL",
+      "summary": "Four persisted 30-day challenge programs support enrollment, day detail, and user-scoped day completion. Completion order, date, objective evidence, XP, and profile challenge totals are not fully enforced.",
+      "evidence": [
+        "Challenge and challenge-day records are user-scoped.",
+        "Any requested day can be marked complete without validating schedule or evidence.",
+        "The completion path does not update the profile completed-challenge counter."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/challenges.ts",
+        "lib/db/src/schema/challenges.ts",
+        "lib/db/src/schema/profile.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "boss_battles": {
+      "status": "PARTIAL",
+      "summary": "Per-user boss battles support templates, start, daily check-in, completion XP, and badge unlocking. Check-ins are generic and do not validate the boss-specific behavioral objective.",
+      "evidence": [
+        "Owned battles can be started and checked in once per day.",
+        "Duration controls completion, XP, and matching badge unlock.",
+        "Check-in does not inspect sleep, sugar, wake-time, or workout records."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/boss-battles.ts",
+        "lib/db/src/schema/boss-battles.ts",
+        "lib/db/src/schema/badges.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "squads": {
+      "status": "PARTIAL",
+      "summary": "Authenticated squad discovery, joining, membership, stats, and leaderboard views exist around fixed open system squads. Squad lifecycle, true switching, administration, and invite flows are incomplete.",
+      "evidence": [
+        "Runtime code creates four default public/open squads without fake members.",
+        "Membership is persisted and one active squad per user is effectively maintained.",
+        "The mobile switch control changes local query cache rather than calling a server switch endpoint."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/squads.ts",
+        "lib/db/src/schema/squads.ts",
+        "lib/db/src/schema/user-squad.ts",
+        "artifacts/vital-sync-mobile/app/squad.tsx"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "squad_real_activity": {
+      "status": "PARTIAL",
+      "summary": "Production squad statistics are derived from real active memberships and persisted mission/workout activity; empty squads remain zero. Workout-derived XP is broad and activity semantics are not strongly validated.",
+      "evidence": [
+        "Squad member IDs come from active user_squad rows.",
+        "Mission completions and workouts are queried for those real members.",
+        "No ghost users, fake completions, seeded random activity, or simulated XP generation was found.",
+        "Each qualifying workout row contributes a fixed 50 XP without a completion-status predicate."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/squads.ts",
+        "lib/db/src/schema/user-squad.ts",
+        "lib/db/src/schema/missions.ts",
+        "lib/db/src/schema/workouts.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "squad_invites": {
+      "status": "MISSING",
+      "summary": "No executable invitation creation, delivery, token/code acceptance, validation, API, or UI flow exists. A join-code column is present but unused.",
+      "evidence": [
+        "No invite table or invite route was found.",
+        "Join accepts only an active public squad with open joining.",
+        "Mobile exposes direct join buttons, not invitations."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/squads.ts",
+        "lib/db/src/schema/squads.ts",
+        "artifacts/vital-sync-mobile/app/squad.tsx"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "squad_roles": {
+      "status": "PARTIAL",
+      "summary": "A membership role field exists, but roles do not form an authorization model. Joins force the member role and no owner/admin moderation behavior exists.",
+      "evidence": [
+        "Membership role defaults to member.",
+        "Join overwrites membership role to member.",
+        "No role checks, promotion, removal, or squad-edit operations were found."
+      ],
+      "files_or_modules": [
+        "lib/db/src/schema/user-squad.ts",
+        "lib/db/src/schema/squads.ts",
+        "artifacts/api-server/src/routes/squads.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "squad_authorization": {
+      "status": "BROKEN",
+      "summary": "Clerk protects squad routes, but privacy and authorization are not correctly enforced for the broader squad model: list and leaderboard include all active squads, while private/invite authorization and role-based mutations do not exist.",
+      "evidence": [
+        "Authenticated identity is server-derived for joins.",
+        "Squad list and leaderboard do not filter by privacy or membership.",
+        "Join allows only public/open squads and provides no authorized private path.",
+        "No owner or role authorization checks exist."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/index.ts",
+        "artifacts/api-server/src/middlewares/requireAuth.ts",
+        "artifacts/api-server/src/routes/squads.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "squad_leaderboard": {
+      "status": "PARTIAL",
+      "summary": "The leaderboard ranks active squads using real mission and workout-derived activity rather than simulated scores. It includes private squads and counts workout rows too broadly.",
+      "evidence": [
+        "Weekly XP and completion metrics are computed server-side from real members.",
+        "Empty squads receive zero values.",
+        "All active squads are ranked regardless of privacy.",
+        "Workout rows contribute fixed XP without a completion/status condition."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/squads.ts",
+        "artifacts/vital-sync-mobile/app/squad.tsx",
+        "lib/db/src/schema/squads.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "ai_coach": {
+      "status": "PARTIAL",
+      "summary": "Authenticated web and mobile coach chat is model-backed and deterministic briefs exist. Server-side message persistence, coach-specific rate limits, and robust validation of client-supplied history are absent.",
+      "evidence": [
+        "The coach route calls OpenAI gpt-4o-mini with a bounded response token count.",
+        "Web and mobile send history held in client state.",
+        "A coach_messages table exists but is not used by the route.",
+        "History is truncated but lacks strong role/content bounds and request rate limiting."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/coach.ts",
+        "artifacts/vital-sync/src/pages/coach.tsx",
+        "artifacts/vital-sync-mobile/app/(tabs)/coach.tsx",
+        "lib/db/src/schema/coach.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "ai_coach_context": {
+      "status": "PARTIAL",
+      "summary": "The coach context includes profile progression, streaks, discipline, recent/today missions, and onboarding preferences. It does not query live Alignment, recovery logs, workout history, nutrition data, or Directives.",
+      "evidence": [
+        "The prompt builds an operative dossier from profile and mission data.",
+        "Onboarding goals, style, equipment, frequency, recovery priority, timing, and injury notes are included.",
+        "Coach routes do not query Alignment, recovery, workout, meal, or water data."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/coach.ts",
+        "artifacts/api-server/src/routes/alignment.ts",
+        "artifacts/api-server/src/routes/recovery.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "analytics": {
+      "status": "PARTIAL",
+      "summary": "The analytics foundation supports validated web/mobile ingestion, identity/session fields, database deduplication, summaries, protected export, and in-memory rate limiting. Operational hardening lacks retention/cohort calculations, a retention/deletion policy, consent controls, and distributed limits.",
+      "evidence": [
+        "Analytics events have unique event IDs, session, identity, platform, screen, time, version, and constrained properties.",
+        "Ingestion validates event names, properties, screens, timestamps, public-vs-authenticated policy, and duplicate IDs.",
+        "Web and mobile emit lifecycle and product events non-blockingly.",
+        "Summary and protected export endpoints exist; cohort and retention endpoints do not."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/analytics.ts",
+        "lib/db/src/schema/analytics-events.ts",
+        "artifacts/vital-sync/src/App.tsx",
+        "artifacts/vital-sync-mobile/app/(tabs)/_layout.tsx"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "wearables": {
+      "status": "MISSING",
+      "summary": "No executable integration exists for HealthKit, Apple Health, Health Connect, Garmin, WHOOP, Oura, Fitbit, or Strava.",
+      "evidence": [
+        "No provider SDK, OAuth route, token table, sync job, or ingestion endpoint was found.",
+        "Health-related product logic is based on manual app inputs rather than wearable ingestion."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/alignment.ts",
+        "artifacts/vital-sync-mobile/package.json"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "apple_health": {
+      "status": "MISSING",
+      "summary": "No executable Apple Health or HealthKit native permissions, module, bridge, synchronization job, or server endpoint exists.",
+      "evidence": [
+        "The mobile dependency set has no HealthKit integration package.",
+        "No Apple Health or HealthKit executable references were found."
+      ],
+      "files_or_modules": [
+        "artifacts/vital-sync-mobile/package.json",
+        "artifacts/vital-sync-mobile/app/_layout.tsx"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "monetization": {
+      "status": "PARTIAL",
+      "summary": "Stripe-backed product discovery, checkout, customer creation, portal access, subscription status, and profile subscription references exist. Entitlement handling for payment failure, refunds, and broader lifecycle states is limited.",
+      "evidence": [
+        "Active products and prices are listed from Stripe.",
+        "Subscription Checkout and customer portal sessions are created.",
+        "Active subscription state gates Pro behavior.",
+        "No complete invoice failure, refund, or entitlement reconciliation workflow was found."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/stripe.ts",
+        "artifacts/api-server/src/webhookHandlers.ts",
+        "artifacts/vital-sync/src/hooks/use-pro-status.tsx"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "stripe": {
+      "status": "PARTIAL",
+      "summary": "Stripe routes and webhook handling are operationally wired, but webhook durability and idempotency are incomplete and signature enforcement depends on secret configuration.",
+      "evidence": [
+        "The webhook route is mounted before JSON parsing and checks Stripe signatures when the webhook secret exists.",
+        "Checkout completion and subscription update/deletion events update profile identifiers.",
+        "No durable webhook event ledger or event-ID deduplication exists.",
+        "Missing webhook-secret configuration falls back to unsigned JSON handling."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/app.ts",
+        "artifacts/api-server/src/webhookHandlers.ts",
+        "artifacts/api-server/src/routes/stripe.ts",
+        "lib/db/src/schema/profile.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "push_notifications": {
+      "status": "COMPLETE",
+      "summary": "Web Push and Expo push support authenticated registration/unregistration, targeted delivery, invalid-token cleanup, and reminder scheduling. Completeness applies to the current implemented push scope, not scheduler durability.",
+      "evidence": [
+        "Web subscription endpoints expose only the VAPID public key and enforce authenticated ownership for subscribe/unsubscribe.",
+        "Expo token registration and deletion are authenticated.",
+        "Delivery removes invalid web and Expo destinations.",
+        "Web and mobile callers wire reminder and permission behavior."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/push.ts",
+        "artifacts/api-server/src/lib/reminderScheduler.ts",
+        "artifacts/vital-sync/src/hooks/use-push-notifications.tsx",
+        "artifacts/vital-sync-mobile/app/_layout.tsx"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "mobile": {
+      "status": "COMPLETE",
+      "summary": "The current Expo Router mobile surface implements authentication, onboarding, dashboard, training, nutrition, stats, coach, profile, badges, squad, evidence, recovery, challenges, analytics, and push setup.",
+      "evidence": [
+        "Core tabs and supporting stack routes are wired.",
+        "Clerk, React Query, error handling, notifications, and analytics are integrated.",
+        "Native source is executable and registered as the Vital Sync Mobile artifact."
+      ],
+      "files_or_modules": [
+        "artifacts/vital-sync-mobile/app/_layout.tsx",
+        "artifacts/vital-sync-mobile/app/(tabs)/_layout.tsx",
+        "artifacts/vital-sync-mobile/app/(tabs)/index.tsx"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "web": {
+      "status": "COMPLETE",
+      "summary": "The responsive web product implements public marketing/auth routes and authenticated onboarding, dashboard, missions, challenges, meals, workouts, coach, profile, badges, recovery, squad, evidence, checkout, analytics, and Web Push.",
+      "evidence": [
+        "Protected routes enforce sign-in and onboarding state.",
+        "Core product routes are registered in the web application.",
+        "Service-worker and analytics clients are wired."
+      ],
+      "files_or_modules": [
+        "artifacts/vital-sync/src/App.tsx",
+        "artifacts/vital-sync/src/hooks/use-push-notifications.tsx",
+        "artifacts/vital-sync/public/sw.js"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "database_integrity": {
+      "status": "BROKEN",
+      "summary": "Primary keys and selected unique/index constraints exist, but core user ownership and squad relationships lack substantive database-level integrity: many owner IDs are nullable and foreign keys are absent. No executable backup/restore process was found.",
+      "evidence": [
+        "Profile Clerk ID is unique but nullable.",
+        "Activity and membership user IDs remain nullable for legacy compatibility.",
+        "Squad membership squad/user IDs lack foreign-key enforcement.",
+        "No application-owned backup or restore implementation was found."
+      ],
+      "files_or_modules": [
+        "lib/db/src/schema/profile.ts",
+        "lib/db/src/schema/workouts.ts",
+        "lib/db/src/schema/user-squad.ts",
+        "lib/db/src/schema/analytics-events.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "background_jobs": {
+      "status": "PARTIAL",
+      "summary": "Reminder scheduling runs in process and includes one atomic first-break claim, but it has no durable queue, restart catch-up, or complete multi-instance protection.",
+      "evidence": [
+        "The scheduler executes from a one-minute setInterval.",
+        "First-break warning state is claimed atomically in the database.",
+        "The 9 PM reminder uses process-local sent-date state that resets on restart.",
+        "Server-local hour and UTC date-key usage create timezone ambiguity."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/lib/reminderScheduler.ts",
+        "artifacts/api-server/src/index.ts",
+        "artifacts/api-server/src/lib/__tests__/reminderScheduler.test.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "observability": {
+      "status": "PARTIAL",
+      "summary": "Structured redacted request/application logging exists, but readiness, dependency monitoring, metrics, tracing, alerting, and durable job visibility are shallow or absent.",
+      "evidence": [
+        "Pino request logging redacts authorization and cookie headers.",
+        "The health endpoint returns a static OK without checking database, Stripe, push, or scheduler dependencies.",
+        "No executable Sentry, Datadog, Prometheus, OpenTelemetry, or equivalent monitoring was found."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/lib/logger.ts",
+        "artifacts/api-server/src/routes/health.ts",
+        "artifacts/api-server/src/app.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "staging": {
+      "status": "UNKNOWN",
+      "summary": "No application-owned staging configuration, hostname, migration pipeline, or staging-specific validation was found in current source. Platform-level staging may exist outside the repository and was not verified.",
+      "evidence": [
+        "Package scripts expose development, build, start, and test behavior but no staging target.",
+        "The health endpoint cannot establish staging dependency readiness."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/package.json",
+        "artifacts/vital-sync/package.json",
+        "artifacts/vital-sync-mobile/package.json"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "MEDIUM"
+    },
+    "security": {
+      "status": "PARTIAL",
+      "summary": "Secrets are environment-managed, private VAPID material is server-only, analytics validates and deduplicates inputs, and sensitive log headers are redacted. CORS reflects arbitrary origins with credentials, most endpoints lack rate limits, database ownership constraints are weak, and backup controls are unverified.",
+      "evidence": [
+        "VAPID public key is exposed separately while private key remains server-side.",
+        "CORS uses reflected origins with credentials rather than an allowlist.",
+        "Analytics rate limits are per-process and do not cover the full API.",
+        "Authorization and cookie headers are redacted from structured logs."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/app.ts",
+        "artifacts/api-server/src/routes/analytics.ts",
+        "artifacts/api-server/src/routes/push.ts",
+        "artifacts/api-server/src/lib/logger.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "directive_engine": {
+      "status": "MISSING",
+      "summary": "No executable deterministic Directive Engine, directive data model, directive types, daily directive persistence, Alignment input, mission influence, outcome tracking, or directive analytics exists. Directive wording is product copy around missions.",
+      "evidence": [
+        "No directive route, schema, service, or persistence table was found.",
+        "Mission selection uses onboarding-weighted random selection rather than a Directive Engine.",
+        "Alignment output is not consumed by mission selection.",
+        "No directive-specific outcome analytics exists."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/missions.ts",
+        "artifacts/api-server/src/routes/alignment.ts",
+        "artifacts/api-server/src/routes/analytics.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    },
+    "directive_mission_connection": {
+      "status": "MISSING",
+      "summary": "Missions have categories and daily persistence but no Directive entity, foreign key, alignment snapshot, or directive-driven selection/outcome relationship.",
+      "evidence": [
+        "Mission schema has no directive identifier or directive type.",
+        "Daily mission selection uses onboarding weights and randomness.",
+        "Mission completion updates mission/profile state only."
+      ],
+      "files_or_modules": [
+        "artifacts/api-server/src/routes/missions.ts",
+        "lib/db/src/schema/missions.ts",
+        "artifacts/api-server/src/routes/alignment.ts"
+      ],
+      "verified_at": "2026-09-07T12:23:33+00:00",
+      "confidence": "HIGH"
+    }
+  },
+  "known_limitations": [
+    "Current executable source was the authority; historical briefs and roadmap documents were not used as implementation evidence.",
+    "No live production database query was performed, so deployed row quality, migrations, and historical nullable ownership cannot be proven from this export.",
+    "No published production deployment inspection was performed; deployment metadata reflects currently running Replit development workflows only.",
+    "Platform-managed backups, staging resources, alerts, and infrastructure controls outside the repository remain unverified.",
+    "Third-party service health, current webhook delivery, push delivery, and live Stripe subscription state were not exercised.",
+    "COMPLETE means complete for the current implemented source scope, not feature parity with every possible product capability."
+  ],
+  "evidence_index": [
+    {
+      "area": "user_scoping",
+      "file": "artifacts/api-server/src/routes/profile.ts",
+      "evidence": "Profile access is keyed by the authenticated Clerk user ID."
+    },
+    {
+      "area": "authentication",
+      "file": "artifacts/api-server/src/middlewares/requireAuth.ts",
+      "evidence": "requireAuth derives req.userId from Clerk auth and returns 401 when absent."
+    },
+    {
+      "area": "alignment",
+      "file": "artifacts/api-server/src/routes/alignment.ts",
+      "evidence": "Alignment V2 is enabled with weights 0.30 Training, 0.35 Nutrition, and 0.35 Recovery."
+    },
+    {
+      "area": "recovery",
+      "file": "artifacts/api-server/src/routes/recovery.ts",
+      "evidence": "Recovery records are selected by authenticated user and date."
+    },
+    {
+      "area": "training",
+      "file": "artifacts/api-server/src/routes/workouts.ts",
+      "evidence": "Workout creation accepts name, duration, type, and notes only."
+    },
+    {
+      "area": "nutrition",
+      "file": "artifacts/api-server/src/routes/alignment.ts",
+      "evidence": "Nutrition scoring combines protein, hydration, meal consistency, and optional calorie adherence with null-aware weighting."
+    },
+    {
+      "area": "missions",
+      "file": "artifacts/api-server/src/routes/missions.ts",
+      "evidence": "Daily missions are persisted per authenticated user and date."
+    },
+    {
+      "area": "xp",
+      "file": "artifacts/api-server/src/routes/missions.ts",
+      "evidence": "Mission completion awards configured XP exactly once in a transaction."
+    },
+    {
+      "area": "streaks",
+      "file": "artifacts/api-server/src/routes/missions.ts",
+      "evidence": "Mission completion evaluates prior-day state and persists streak outcomes."
+    },
+    {
+      "area": "challenges",
+      "file": "artifacts/api-server/src/routes/challenges.ts",
+      "evidence": "Challenge and challenge-day records are user-scoped."
+    },
+    {
+      "area": "boss_battles",
+      "file": "artifacts/api-server/src/routes/boss-battles.ts",
+      "evidence": "Owned battles can be started and checked in once per day."
+    },
+    {
+      "area": "squads",
+      "file": "artifacts/api-server/src/routes/squads.ts",
+      "evidence": "Runtime code creates four default public/open squads without fake members."
+    },
+    {
+      "area": "squad_real_activity",
+      "file": "artifacts/api-server/src/routes/squads.ts",
+      "evidence": "Squad member IDs come from active user_squad rows."
+    },
+    {
+      "area": "squad_invites",
+      "file": "artifacts/api-server/src/routes/squads.ts",
+      "evidence": "No invite table or invite route was found."
+    },
+    {
+      "area": "squad_roles",
+      "file": "lib/db/src/schema/user-squad.ts",
+      "evidence": "Membership role defaults to member."
+    },
+    {
+      "area": "squad_authorization",
+      "file": "artifacts/api-server/src/routes/index.ts",
+      "evidence": "Authenticated identity is server-derived for joins."
+    },
+    {
+      "area": "squad_leaderboard",
+      "file": "artifacts/api-server/src/routes/squads.ts",
+      "evidence": "Weekly XP and completion metrics are computed server-side from real members."
+    },
+    {
+      "area": "ai_coach",
+      "file": "artifacts/api-server/src/routes/coach.ts",
+      "evidence": "The coach route calls OpenAI gpt-4o-mini with a bounded response token count."
+    },
+    {
+      "area": "ai_coach_context",
+      "file": "artifacts/api-server/src/routes/coach.ts",
+      "evidence": "The prompt builds an operative dossier from profile and mission data."
+    },
+    {
+      "area": "analytics",
+      "file": "artifacts/api-server/src/routes/analytics.ts",
+      "evidence": "Analytics events have unique event IDs, session, identity, platform, screen, time, version, and constrained properties."
+    },
+    {
+      "area": "wearables",
+      "file": "artifacts/api-server/src/routes/alignment.ts",
+      "evidence": "No provider SDK, OAuth route, token table, sync job, or ingestion endpoint was found."
+    },
+    {
+      "area": "apple_health",
+      "file": "artifacts/vital-sync-mobile/package.json",
+      "evidence": "The mobile dependency set has no HealthKit integration package."
+    },
+    {
+      "area": "monetization",
+      "file": "artifacts/api-server/src/routes/stripe.ts",
+      "evidence": "Active products and prices are listed from Stripe."
+    },
+    {
+      "area": "stripe",
+      "file": "artifacts/api-server/src/app.ts",
+      "evidence": "The webhook route is mounted before JSON parsing and checks Stripe signatures when the webhook secret exists."
+    },
+    {
+      "area": "push_notifications",
+      "file": "artifacts/api-server/src/routes/push.ts",
+      "evidence": "Web subscription endpoints expose only the VAPID public key and enforce authenticated ownership for subscribe/unsubscribe."
+    },
+    {
+      "area": "mobile",
+      "file": "artifacts/vital-sync-mobile/app/_layout.tsx",
+      "evidence": "Core tabs and supporting stack routes are wired."
+    },
+    {
+      "area": "web",
+      "file": "artifacts/vital-sync/src/App.tsx",
+      "evidence": "Protected routes enforce sign-in and onboarding state."
+    },
+    {
+      "area": "database_integrity",
+      "file": "lib/db/src/schema/profile.ts",
+      "evidence": "Profile Clerk ID is unique but nullable."
+    },
+    {
+      "area": "background_jobs",
+      "file": "artifacts/api-server/src/lib/reminderScheduler.ts",
+      "evidence": "The scheduler executes from a one-minute setInterval."
+    },
+    {
+      "area": "observability",
+      "file": "artifacts/api-server/src/lib/logger.ts",
+      "evidence": "Pino request logging redacts authorization and cookie headers."
+    },
+    {
+      "area": "staging",
+      "file": "artifacts/api-server/package.json",
+      "evidence": "Package scripts expose development, build, start, and test behavior but no staging target."
+    },
+    {
+      "area": "security",
+      "file": "artifacts/api-server/src/app.ts",
+      "evidence": "VAPID public key is exposed separately while private key remains server-side."
+    },
+    {
+      "area": "directive_engine",
+      "file": "artifacts/api-server/src/routes/missions.ts",
+      "evidence": "No directive route, schema, service, or persistence table was found."
+    },
+    {
+      "area": "directive_mission_connection",
+      "file": "artifacts/api-server/src/routes/missions.ts",
+      "evidence": "Mission schema has no directive identifier or directive type."
+    }
+  ]
+}

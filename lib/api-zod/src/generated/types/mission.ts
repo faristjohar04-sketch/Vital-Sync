@@ -15,4 +15,7 @@ export interface Mission {
   completed: boolean;
   date: string;
   category: string;
+  /** @nullable */
+  directiveId?: number | null;
+  isPrimary?: boolean;
 }

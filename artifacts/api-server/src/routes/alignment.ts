@@ -49,15 +49,14 @@ const RECOVERY_THRESHOLDS = {
 // ─────────────────────────────────────────────
 // HELPERS
 // ─────────────────────────────────────────────
+export function utcProductDay(now = new Date()) {
+  return now.toISOString().slice(0, 10);
+}
 function todayStart() {
-  const d = new Date(); d.setHours(0, 0, 0, 0); return d;
+  const d = new Date(); d.setUTCHours(0, 0, 0, 0); return d;
 }
 function daysAgoStart(n: number) {
-  const d = new Date(); d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - n); return d;
-}
-function todayDate() {
-  return new Date().toISOString().split("T")[0];
+  const d = todayStart(); d.setUTCDate(d.getUTCDate() - n); return d;
 }
 
 /** Normalise a set of weights to sum to 1.0, excluding null entries. */
@@ -97,7 +96,7 @@ function weightedAvg(
 // ─────────────────────────────────────────────
 // TRAINING SCORE
 // ─────────────────────────────────────────────
-async function computeTrainingScore(userId: string): Promise<{
+export async function computeTrainingScore(userId: string): Promise<{
   score: number | null;
   available: boolean;
   workoutsThisWeek: number;
@@ -144,7 +143,7 @@ async function computeTrainingScore(userId: string): Promise<{
 // ─────────────────────────────────────────────
 // NUTRITION SCORE
 // ─────────────────────────────────────────────
-async function computeNutritionScore(userId: string, goals: Awaited<ReturnType<typeof getOrCreateGoals>>): Promise<{
+export async function computeNutritionScore(userId: string, goals: Awaited<ReturnType<typeof getOrCreateGoals>>): Promise<{
   score: number | null;
   available: boolean;
   proteinPct: number;
@@ -260,7 +259,7 @@ export function computeRecoveryScoreV2(log: {
 // ─────────────────────────────────────────────
 // CONFIDENCE
 // ─────────────────────────────────────────────
-function computeConfidence(
+export function computeConfidence(
   trainingAvailable: boolean,
   nutritionAvailable: boolean,
   recoveryAvailable: boolean
@@ -288,7 +287,7 @@ async function alignmentV1(userId: string, goals: Awaited<ReturnType<typeof getO
     mealConsistencyPct = Math.min(100, Math.round((aligned / Math.max(meals.length, 3)) * 100));
   }
   const nutritionScore = Math.round(proteinPct * 0.40 + hydrationPct * 0.35 + mealConsistencyPct * 0.25);
-  const [recoveryRow] = await db.select().from(recoveryLogsTable).where(and(eq(recoveryLogsTable.userId, userId), eq(recoveryLogsTable.date, todayDate()))).limit(1);
+  const [recoveryRow] = await db.select().from(recoveryLogsTable).where(and(eq(recoveryLogsTable.userId, userId), eq(recoveryLogsTable.date, utcProductDay()))).limit(1);
   const sleepScore = recoveryRow?.sleepHours != null ? Math.min(40, Math.round((recoveryRow.sleepHours / 8) * 40)) : 0;
   const mobilityScore = recoveryRow?.mobilityCompleted ? 30 : 0;
   const hydrationRecovery = Math.round(hydrationPct * 0.30);
@@ -300,13 +299,8 @@ async function alignmentV1(userId: string, goals: Awaited<ReturnType<typeof getO
 // ─────────────────────────────────────────────
 // ROUTE
 // ─────────────────────────────────────────────
-router.get("/alignment", async (req, res) => {
-  const { userId } = req as AuthedRequest;
+export async function getAlignmentV2(userId: string) {
   const goals = await getOrCreateGoals(userId);
-
-  if (!ALIGNMENT_V2) {
-    return res.json(await alignmentV1(userId, goals));
-  }
 
   const [training, nutrition] = await Promise.all([
     computeTrainingScore(userId),
@@ -316,7 +310,7 @@ router.get("/alignment", async (req, res) => {
   const [recoveryRow] = await db
     .select()
     .from(recoveryLogsTable)
-    .where(and(eq(recoveryLogsTable.userId, userId), eq(recoveryLogsTable.date, todayDate())))
+    .where(and(eq(recoveryLogsTable.userId, userId), eq(recoveryLogsTable.date, utcProductDay())))
     .limit(1);
   const recoveryResult = recoveryRow
     ? computeRecoveryScoreV2(recoveryRow)
@@ -352,7 +346,7 @@ router.get("/alignment", async (req, res) => {
   const sleepScore = recoveryRow?.sleepHours != null ? Math.min(40, Math.round((recoveryRow.sleepHours / 8) * 40)) : 0;
   const mobilityScore = recoveryRow?.mobilityCompleted ? 30 : 0;
 
-  res.json({
+  return {
     alignmentScore,
     confidence,
     trainingScore: training.score,
@@ -368,7 +362,17 @@ router.get("/alignment", async (req, res) => {
     mealConsistencyPct,
     sleepScore,
     mobilityScore,
-  });
+  };
+}
+
+router.get("/alignment", async (req, res) => {
+  const { userId } = req as AuthedRequest;
+  if (!ALIGNMENT_V2) {
+    const goals = await getOrCreateGoals(userId);
+    res.json(await alignmentV1(userId, goals));
+    return;
+  }
+  res.json(await getAlignmentV2(userId));
 });
 
 export default router;

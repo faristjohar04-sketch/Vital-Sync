@@ -56,6 +56,7 @@ import type {
   SquadLeaderboardEntry,
   SquadStats,
   Stats,
+  TodayDirective,
   WaterInput,
   WaterStatus,
   Workout,
@@ -666,6 +667,83 @@ export function useGetTodayMission<TData = Awaited<ReturnType<typeof getTodayMis
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetTodayMissionQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetTodayDirectiveUrl = () => {
+
+
+
+
+  return `/api/directives/today`
+}
+
+/**
+ * @summary Get or create the authenticated user's canonical UTC daily directive and primary mission
+ */
+export const getTodayDirective = async ( options?: RequestInit): Promise<TodayDirective> => {
+
+  return customFetch<TodayDirective>(getGetTodayDirectiveUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTodayDirectiveQueryKey = () => {
+    return [
+    `/api/directives/today`
+    ] as const;
+    }
+
+
+export const getGetTodayDirectiveQueryOptions = <TData = Awaited<ReturnType<typeof getTodayDirective>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTodayDirective>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTodayDirectiveQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTodayDirective>>> = ({ signal }) => getTodayDirective({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTodayDirective>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTodayDirectiveQueryResult = NonNullable<Awaited<ReturnType<typeof getTodayDirective>>>
+export type GetTodayDirectiveQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get or create the authenticated user's canonical UTC daily directive and primary mission
+ */
+
+export function useGetTodayDirective<TData = Awaited<ReturnType<typeof getTodayDirective>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTodayDirective>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTodayDirectiveQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

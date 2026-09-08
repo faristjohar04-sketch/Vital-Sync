@@ -1,10 +1,12 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { missionsTable, profileTable, onboardingTable } from "@workspace/db";
+import { missionsTable, profileTable, directivesTable } from "@workspace/db";
 import { eq, desc, and } from "drizzle-orm";
 import { getOrCreateProfile, getLevelInfo, getIdentityInfo, calcDisciplineScore } from "./profile";
 import { getOrCreateOnboarding } from "./onboarding";
 import { type AuthedRequest } from "../middlewares/requireAuth";
+import { emitDirectiveLifecycleEvent, getOrCreateDailyDirective, type DirectiveType } from "../services/directives";
+import { utcProductDay } from "./alignment";
 
 const router = Router();
 
@@ -119,13 +121,55 @@ function pickWeighted(
 // ── Mission management ────────────────────────────────────────────────────────
 
 export async function ensureTodayMission(userId: string) {
-  const today = new Date().toISOString().split("T")[0];
+  const today = utcProductDay();
+  const directive = await getOrCreateDailyDirective(userId, today);
+  return ensureTodayMissionForDirective(userId, directive);
+}
+
+export function compatibleMissionPool(
+  templates: typeof MISSION_TEMPLATES,
+  directive: DirectiveType,
+  onb: OnboardingRow,
+) {
+  const categories: Record<DirectiveType, string[]> = {
+    TRAIN: ["movement", "fitness", "strength"],
+    RECOVER: ["recovery"],
+    FUEL: ["nutrition"],
+    MAINTAIN: ["movement", "nutrition", "recovery"],
+    RESET: ["movement", "nutrition", "recovery"],
+    CHECK_IN: ["nutrition", "recovery"],
+  };
+  let pool = templates.filter((template) => categories[directive].includes(template.category));
+  const beginner = !onb.completed || onb.experienceLevel === "beginner";
+  if (beginner) {
+    const unsafe = new Set(["100 Pushups", "200 Bodyweight Squats", "5-Minute Plank", "50 Burpees", "Pull-Up Max Day", "HIIT — 20 Minutes", "Full Body Workout"]);
+    pool = pool.filter((template) => !unsafe.has(template.title));
+  }
+  if (onb.equipment === "none") pool = pool.filter((template) => template.title !== "Pull-Up Max Day");
+  return pool.length ? pool : templates.filter((template) => template.category === "movement" || template.category === "nutrition");
+}
+
+async function ensureTodayMissionForDirective(userId: string, directive: Awaited<ReturnType<typeof getOrCreateDailyDirective>>) {
+  const today = utcProductDay();
   const [existing] = await db
     .select()
     .from(missionsTable)
     .where(and(eq(missionsTable.userId, userId), eq(missionsTable.date, today)))
+    .orderBy(desc(missionsTable.isPrimary), desc(missionsTable.createdAt))
     .limit(1);
-  if (existing) return existing;
+  if (existing) {
+    const linkedMission = existing.directiveId === directive.id && existing.isPrimary
+      ? existing
+      : (await db.update(missionsTable)
+          .set({ directiveId: directive.id, isPrimary: true })
+          .where(and(eq(missionsTable.id, existing.id), eq(missionsTable.userId, userId)))
+          .returning())[0];
+    if (!linkedMission) throw new Error("Today's mission disappeared while linking its directive");
+    await db.update(directivesTable).set({ primaryMissionId: linkedMission.id })
+      .where(and(eq(directivesTable.id, directive.id), eq(directivesTable.userId, userId)));
+    await emitDirectiveLifecycleEvent(directive, "directive_primary_mission_assigned", linkedMission.category);
+    return linkedMission;
+  }
 
   // Avoid repeating titles until the full pool has cycled (per user)
   const recentMissions = await db
@@ -137,19 +181,25 @@ export async function ensureTodayMission(userId: string) {
 
   const usedTitles = new Set(recentMissions.map(m => m.title));
   const available = MISSION_TEMPLATES.filter(t => !usedTitles.has(t.title));
-  const pool = available.length > 0 ? available : MISSION_TEMPLATES;
-
   // Personalise selection for users who completed onboarding
   const onb = await getOrCreateOnboarding(userId);
+  const compatible = compatibleMissionPool(available.length > 0 ? available : MISSION_TEMPLATES, directive.directive as DirectiveType, onb);
   const template = onb.completed
-    ? pickWeighted(pool, getCategoryWeights(onb))
-    : pool[Math.floor(Math.random() * pool.length)];
+    ? pickWeighted(compatible, getCategoryWeights(onb))
+    : compatible[Math.floor(Math.random() * compatible.length)];
 
   const [created] = await db
     .insert(missionsTable)
-    .values({ ...template, date: today, userId })
+    .values({ ...template, date: today, userId, directiveId: directive.id, isPrimary: true })
+    .onConflictDoNothing()
     .returning();
-  return created;
+  const mission = created ?? (await db.select().from(missionsTable)
+    .where(and(eq(missionsTable.userId, userId), eq(missionsTable.date, today))).limit(1))[0];
+  if (!mission) throw new Error("Unable to persist today's mission");
+  await db.update(directivesTable).set({ primaryMissionId: mission.id })
+    .where(and(eq(directivesTable.id, directive.id), eq(directivesTable.userId, userId)));
+  if (created) await emitDirectiveLifecycleEvent(directive, "directive_primary_mission_assigned", mission.category);
+  return mission;
 }
 
 router.get("/missions", async (req, res) => {
@@ -171,7 +221,7 @@ router.get("/missions/today", async (req, res) => {
 });
 
 router.post("/missions/:missionId/complete", async (req, res) => {
-  const { userId } = req as AuthedRequest;
+  const { userId } = req as unknown as AuthedRequest;
   const missionId = parseInt(req.params.missionId);
   const ensuredProfile = await getOrCreateProfile(userId);
 
@@ -220,11 +270,11 @@ router.post("/missions/:missionId/complete", async (req, res) => {
       };
     }
 
-    const today = new Date().toISOString().split("T")[0];
-    const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
-    const twoDaysAgo = new Date(Date.now() - 2 * 86400000).toISOString().split("T")[0];
+    const today = utcProductDay();
+    const yesterday = utcProductDay(new Date(Date.now() - 86400000));
+    const twoDaysAgo = utcProductDay(new Date(Date.now() - 2 * 86400000));
     const lastDate = profile.lastMissionDate;
-    const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString().split("T")[0];
+    const sevenDaysAgo = utcProductDay(new Date(Date.now() - 7 * 86400000));
     const shieldOnCooldown = Boolean(
       profile.streakFreezeUsedAt && profile.streakFreezeUsedAt > sevenDaysAgo,
     );
@@ -290,6 +340,12 @@ router.post("/missions/:missionId/complete", async (req, res) => {
       streakRecovered: false,
     });
     return;
+  }
+
+  if (completion.mission.directiveId) {
+    const [directive] = await db.select().from(directivesTable)
+      .where(and(eq(directivesTable.id, completion.mission.directiveId), eq(directivesTable.userId, userId))).limit(1);
+    if (directive) await emitDirectiveLifecycleEvent(directive, "directive_primary_mission_completed", completion.mission.category);
   }
 
   const oldIdentityInfo = getIdentityInfo(getLevelInfo(completion.previousProfile.xp).level);

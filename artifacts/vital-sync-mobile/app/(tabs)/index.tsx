@@ -10,7 +10,11 @@ import {
   useClaimDailyReward,
   getGetDailyRewardQueryKey,
   trackAnalyticsEvent,
+  useGetTodayDirective,
+  getGetTodayDirectiveQueryKey,
 } from "@workspace/api-client-react";
+
+const viewedDirectiveKeys = new Set<string>();
 import { router } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
@@ -674,6 +678,11 @@ export default function MissionScreen() {
     isFetching: missionFetching,
     refetch: refetchMission,
   } = useGetTodayMission();
+  const {
+    data: directive,
+    isLoading: directiveLoading,
+    refetch: refetchDirective,
+  } = useGetTodayDirective();
   const { data: stats } = useGetStats();
   const { data: profile } = useGetProfile();
   const completeMission = useCompleteMission();
@@ -775,6 +784,18 @@ export default function MissionScreen() {
   const nudgeShownRef = useRef(false);
   const deniedNudgeShownRef = useRef(false);
   const nudgeContent = getNotificationNudgeContent(nudgeVariant);
+  useEffect(() => {
+    if (directive) {
+      const directiveKey = `${directive.id}:${directive.date}`;
+      if (viewedDirectiveKeys.has(directiveKey)) return;
+      viewedDirectiveKeys.add(directiveKey);
+      void trackAnalyticsEvent("directive_viewed", {
+        directiveType: directive.directive,
+        primaryPillar: directive.primaryPillar,
+        confidence: directive.confidence,
+      }, { platform: "mobile", screen: "mission" });
+    }
+  }, [directive]);
 
   // Keep the daily mission actionable when the app stays open overnight or
   // returns from the background after midnight.
@@ -1149,8 +1170,33 @@ export default function MissionScreen() {
           {/* Glow accent top-right */}
           <View style={[styles.heroGlowAccent, { backgroundColor: missionCat.color }]} />
 
+          {directiveLoading && !directive ? (
+            <View style={{ marginBottom: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.06)", alignItems: "center", justifyContent: "center", minHeight: 60 }}>
+              <ActivityIndicator color={colors.primary} size="small" />
+            </View>
+          ) : directive ? (
+            <View style={{ marginBottom: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.06)" }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <MaterialCommunityIcons name="radar" size={12} color={colors.primary} />
+                  <Text style={styles.heroCardEyebrow}>SYSTEM DIRECTIVE</Text>
+                </View>
+                <View style={{ backgroundColor: "rgba(0,230,71,0.1)", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3, borderWidth: 1, borderColor: "rgba(0,230,71,0.3)" }}>
+                  <Text style={{ fontFamily: "Inter_700Bold", fontSize: 8, color: colors.primary, letterSpacing: 1 }}>{directive.confidence.replace('_', ' ')}</Text>
+                </View>
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                <Text style={{ fontFamily: "Inter_700Bold", fontSize: 20, color: colors.foreground, letterSpacing: 1 }}>{directive.directive}</Text>
+                <View style={{ backgroundColor: colors.secondary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 3, borderWidth: 1, borderColor: colors.border }}>
+                  <Text style={{ fontFamily: "Inter_600SemiBold", fontSize: 9, color: colors.mutedForeground, letterSpacing: 1 }}>{directive.primaryPillar.replace('_', ' ').toUpperCase()}</Text>
+                </View>
+              </View>
+              <Text style={{ fontFamily: "Inter_400Regular", fontSize: 13, color: colors.foreground, lineHeight: 20, opacity: 0.9 }}>{directive.reason}</Text>
+            </View>
+          ) : null}
+
           <View style={styles.heroCardTopRow}>
-            <Text style={styles.heroCardEyebrow}>TODAY&apos;S DIRECTIVE</Text>
+            <Text style={styles.heroCardEyebrow}>{directive ? "PRIMARY MISSION" : "TODAY'S DIRECTIVE"}</Text>
             <View style={[styles.catBadge, { borderColor: missionCat.border }]}>
               <Text style={[styles.catBadgeText, { color: missionCat.color }]}>{mission.category}</Text>
             </View>

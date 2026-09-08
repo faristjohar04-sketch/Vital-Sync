@@ -70,6 +70,54 @@ export interface Mission {
   completed: boolean;
   date: string;
   category: string;
+  /** @nullable */
+  directiveId?: number | null;
+  isPrimary?: boolean;
+}
+
+export type TodayDirectiveDirective = typeof TodayDirectiveDirective[keyof typeof TodayDirectiveDirective];
+
+
+export const TodayDirectiveDirective = {
+  TRAIN: 'TRAIN',
+  RECOVER: 'RECOVER',
+  FUEL: 'FUEL',
+  MAINTAIN: 'MAINTAIN',
+  RESET: 'RESET',
+  CHECK_IN: 'CHECK_IN',
+} as const;
+
+export type TodayDirectivePrimaryPillar = typeof TodayDirectivePrimaryPillar[keyof typeof TodayDirectivePrimaryPillar];
+
+
+export const TodayDirectivePrimaryPillar = {
+  training: 'training',
+  nutrition: 'nutrition',
+  recovery: 'recovery',
+  consistency: 'consistency',
+  check_in: 'check_in',
+} as const;
+
+export type TodayDirectiveConfidence = typeof TodayDirectiveConfidence[keyof typeof TodayDirectiveConfidence];
+
+
+export const TodayDirectiveConfidence = {
+  HIGH_CONFIDENCE: 'HIGH_CONFIDENCE',
+  PARTIAL_DATA: 'PARTIAL_DATA',
+  LOW_DATA: 'LOW_DATA',
+} as const;
+
+export interface TodayDirective {
+  id: number;
+  date: string;
+  directive: TodayDirectiveDirective;
+  reason: string;
+  primaryPillar: TodayDirectivePrimaryPillar;
+  confidence: TodayDirectiveConfidence;
+  /** @nullable */
+  primaryMissionId?: number | null;
+  generatedAt: string;
+  mission: Mission;
 }
 
 export interface MissionResult {

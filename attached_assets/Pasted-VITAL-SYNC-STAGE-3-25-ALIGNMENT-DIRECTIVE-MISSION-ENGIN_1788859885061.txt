@@ -1,0 +1,1286 @@
+VITAL SYNC — STAGE 3.25
+ALIGNMENT → DIRECTIVE → MISSION ENGINE
+
+You are modifying the EXISTING Vital Sync product.
+
+This task is for REPLIT.
+
+DO NOT rebuild the app.
+DO NOT redesign the product.
+DO NOT migrate infrastructure.
+DO NOT replace existing Alignment, Mission, Recovery, Streak, XP, Squad, or AI Coach systems.
+
+Your job is to CONNECT the existing systems so Vital Sync's core loop becomes real:
+
+MEASURE
+
+↓
+
+ALIGN
+
+↓
+
+PRESCRIBE
+
+↓
+
+EXECUTE
+
+↓
+
+ASSESS
+
+↓
+
+ADAPT
+
+The specific product loop is:
+
+TRAINING
++
+NUTRITION
++
+RECOVERY
+
+↓
+
+ALIGNMENT
+
+↓
+
+TODAY'S DIRECTIVE
+
+↓
+
+MISSION
+
+↓
+
+EXECUTION
+
+↓
+
+PROGRESS
+
+↓
+
+FEEDBACK
+
+==================================================
+1. PRODUCT PROBLEM
+==================================================
+
+Vital Sync already has:
+
+- Training data
+- Nutrition data
+- Recovery data
+- Alignment V2
+- Missions
+- XP
+- Streaks
+- Recovery logic
+- AI Coach
+- analytics foundation
+
+But the central causal connection is incomplete.
+
+Alignment currently helps explain the user's state, but it does not yet clearly and deterministically decide:
+
+"What should I do today?"
+
+The Mission system can therefore feel adjacent to Alignment rather than caused by it.
+
+This stage fixes that.
+
+==================================================
+2. OBJECTIVE
+==================================================
+
+Create a deterministic server-side:
+
+TODAY'S DIRECTIVE ENGINE
+
+that turns current Alignment evidence into a clear daily recommendation.
+
+The Directive then influences the Mission selected for the user.
+
+Do not make this an AI-generated decision.
+
+The Directive must come from deterministic Vital Sync logic.
+
+The AI Coach may explain it, but must not silently replace it.
+
+==================================================
+3. PRESERVE EXISTING PRODUCT SYSTEMS
+==================================================
+
+Before implementation, audit the current codebase and identify:
+
+- Alignment V2 implementation
+- Training data sources
+- Nutrition data sources
+- Recovery data sources
+- Mission generation/selection logic
+- Mission completion logic
+- XP logic
+- streak logic
+- Recovery logic
+- AI Coach context
+- analytics events
+- current user/timezone/date handling
+- onboarding/profile data
+- equipment/capability data if present
+
+Use existing systems wherever possible.
+
+DO NOT create duplicate versions of systems that already exist.
+
+==================================================
+4. DIRECTIVE TYPES
+==================================================
+
+Implement a bounded directive vocabulary.
+
+Preferred directive types:
+
+TRAIN
+
+RECOVER
+
+FUEL
+
+MAINTAIN
+
+RESET
+
+CHECK_IN
+
+Do not add many more states unless the existing product architecture clearly requires them.
+
+Definitions:
+
+TRAIN
+The user's current state supports performing the planned/appropriate training action.
+
+RECOVER
+Recovery evidence indicates that recovery should be prioritized over additional training stress.
+
+FUEL
+Nutrition/hydration adherence is currently the clearest limiting factor.
+
+MAINTAIN
+The user is broadly aligned and should continue the current plan without a major corrective action.
+
+RESET
+The user has fallen out of rhythm and should complete a simple re-entry action.
+
+CHECK_IN
+Vital Sync does not have enough reliable current data to produce a confident directive.
+
+==================================================
+5. NO MEDICAL LANGUAGE
+==================================================
+
+Vital Sync is not making medical diagnoses.
+
+Do not produce language such as:
+
+"You are overtrained."
+
+"You are dehydrated."
+
+"You have poor recovery."
+
+"You should not exercise."
+
+Instead use performance-oriented language such as:
+
+"Recovery is the main limiter today."
+
+"Your recent check-ins suggest a lighter recovery-focused day."
+
+"Nutrition is the clearest area to bring back in sync."
+
+"More data is needed before Vital Sync can confidently recommend a direction."
+
+==================================================
+6. ALIGNMENT MUST DRIVE THE DIRECTIVE
+==================================================
+
+The Directive must be derived from the actual current Alignment model.
+
+Audit Alignment V2 first.
+
+Use existing:
+
+- pillar scores
+- weighted Alignment logic
+- missing-data behavior
+- confidence/sufficiency behavior
+- dates
+- current state
+
+Do NOT invent arbitrary new thresholds if the existing Alignment semantics already provide usable boundaries.
+
+If thresholds must be introduced:
+
+- keep them explicit
+- document why
+- centralize them
+- make them easy to test
+- do not bury them across route code
+
+==================================================
+7. EXAMPLE DECISION BEHAVIOR
+==================================================
+
+The engine should conceptually support behavior like:
+
+Strong Training
++
+Weak Recovery
+=
+RECOVER
+
+Stable Recovery
++
+Weak Nutrition
+=
+FUEL
+
+Strong Training
++
+Strong Nutrition
++
+Strong Recovery
+=
+TRAIN or MAINTAIN depending on existing plan/context
+
+Recent lapse
++
+sufficient user history
+=
+RESET
+
+Insufficient current evidence
+=
+CHECK_IN
+
+Do not copy these literally if they conflict with existing Alignment semantics.
+
+Use them as product intent.
+
+==================================================
+8. DETERMINISTIC SERVICE
+==================================================
+
+Create or extend a reusable server-side service.
+
+Conceptually:
+
+generateDailyDirective(userId, date)
+
+or the closest pattern consistent with the existing architecture.
+
+The service should:
+
+1. load the user's relevant current evidence
+2. load current Alignment result
+3. evaluate confidence/data sufficiency
+4. evaluate dominant limiting pillar
+5. evaluate consistency/lapse state where appropriate
+6. produce directive
+7. produce explainable reason
+8. produce confidence
+9. persist the daily result
+10. expose the result safely to web/mobile consumers
+
+Do not calculate this separately in multiple clients.
+
+==================================================
+9. DIRECTIVE RESULT CONTRACT
+==================================================
+
+Use an explicit internal contract conceptually similar to:
+
+{
+  "directive": "RECOVER",
+  "date": "YYYY-MM-DD",
+  "reason": "Recovery is currently the clearest limiter.",
+  "primary_pillar": "recovery",
+  "confidence": "high",
+  "data_completeness": ...,
+  "alignment_reference": ...,
+  "generated_at": ...
+}
+
+Use naming/types consistent with the codebase.
+
+Do not force this exact schema if an existing domain model should be extended instead.
+
+==================================================
+10. DAILY DIRECTIVE PERSISTENCE
+==================================================
+
+The Directive must be durable.
+
+Do not generate a completely new answer every page refresh.
+
+For a given user and product-local day:
+
+there should normally be ONE canonical current Directive.
+
+Design for:
+
+- idempotency
+- user ownership
+- date uniqueness
+- controlled recalculation
+- auditability
+
+If a new DB table is required, use proper:
+
+- non-null user ownership
+- foreign keys where architecture supports them
+- date field
+- unique user/date constraint
+- indexes
+- timestamps
+
+Do not create a weak nullable ownership model.
+
+==================================================
+11. CONTROLLED RECALCULATION
+==================================================
+
+The Directive may need recalculation when meaningful input changes.
+
+Examples:
+
+- new Recovery check-in
+- meaningful nutrition update
+- workout completion
+- Alignment recalculation
+
+But avoid constantly changing the Directive during a single session.
+
+Define a controlled policy.
+
+Possible approach:
+
+- first Directive of day persisted
+- significant new inputs may mark it eligible for recalculation
+- track previous → new directive when change occurs
+
+Do not cause random/directive flickering.
+
+==================================================
+12. DIRECTIVE EXPLAINABILITY
+==================================================
+
+Every Directive must have a human-readable reason.
+
+Example:
+
+RECOVER
+
+"Recovery is the area most out of sync today, so the priority is reducing training stress and completing a recovery action."
+
+FUEL
+
+"Training and recovery are relatively stable, but nutrition is currently the main gap."
+
+CHECK_IN
+
+"Vital Sync needs a little more current information before deciding what deserves priority today."
+
+Reasons must be:
+
+- short
+- non-medical
+- deterministic
+- based on real product evidence
+
+==================================================
+13. MISSION SYSTEM CONNECTION
+==================================================
+
+The Mission system must now be informed by the Directive.
+
+Do NOT delete or rebuild the existing Mission system.
+
+Instead add a compatibility layer.
+
+Example conceptual compatibility:
+
+TRAIN
+→ training mission preferred
+
+RECOVER
+→ recovery mission preferred
+
+FUEL
+→ nutrition/hydration mission preferred
+
+RESET
+→ very achievable consistency/re-entry mission
+
+CHECK_IN
+→ check-in/data-completion mission
+
+MAINTAIN
+→ mission that supports current plan or weakest reasonable pillar
+
+==================================================
+14. PRIMARY VS SUPPORTING MISSION
+==================================================
+
+Where the current product supports multiple daily missions, distinguish:
+
+PRIMARY MISSION
+
+and optionally:
+
+SUPPORTING MISSION
+
+The Primary Mission should directly support the Directive.
+
+Supporting Missions may reinforce other pillars.
+
+Example:
+
+Directive:
+RECOVER
+
+Primary:
+Complete today's recovery action
+
+Supporting:
+Hit hydration target
+
+Do not overwhelm the user with excessive tasks.
+
+==================================================
+15. MISSION COMPATIBILITY METADATA
+==================================================
+
+Audit the current mission definitions.
+
+Add compatibility metadata only where needed.
+
+Possible concepts:
+
+compatible_directives
+
+pillar
+
+difficulty
+
+requires_equipment
+
+beginner_safe
+
+estimated_effort
+
+Do not over-engineer.
+
+The immediate goal is reliable mission selection, not a universal mission ontology.
+
+==================================================
+16. BEGINNER SUITABILITY
+==================================================
+
+Mission selection should avoid obviously unsuitable missions for beginners.
+
+Use existing onboarding/profile data if available.
+
+Possible evidence:
+
+- training experience
+- stated goals
+- available equipment
+- chosen training type
+- activity level
+
+Do NOT invent a detailed fitness assessment system in this stage.
+
+If relevant data is unavailable:
+
+use safe/default beginner-compatible missions.
+
+==================================================
+17. RESET BEHAVIOR
+==================================================
+
+RESET should support re-entry rather than punishment.
+
+Do not create:
+
+- huge comeback tasks
+- negative XP punishment
+- shame copy
+- aggressive streak pressure
+
+The goal is:
+
+"get back into the loop with one achievable promise."
+
+This also prepares the product for the future "Keep the Promise" consistency model.
+
+Do NOT implement the full future streak model yet.
+
+==================================================
+18. CHECK_IN FALLBACK
+==================================================
+
+CHECK_IN is the safe fallback.
+
+Use it whenever:
+
+- required evidence is too incomplete
+- Alignment confidence is insufficient
+- inputs conflict in a way the deterministic model cannot safely resolve
+- current data is stale beyond acceptable product logic
+
+Do not fabricate confidence.
+
+==================================================
+19. TODAY UI
+==================================================
+
+Integrate the result into the existing Today/Home experience.
+
+Preferred hierarchy:
+
+ALIGNMENT
+
+↓
+
+TODAY'S DIRECTIVE
+
+↓
+
+WHY
+
+↓
+
+PRIMARY MISSION
+
+↓
+
+SUPPORTING ACTIONS if applicable
+
+Do NOT perform a major visual redesign.
+
+Use existing Vital Sync design language.
+
+Keep:
+
+- dark UI
+- neon green performance identity
+- premium/simple presentation
+
+Directive should be prominent enough that the user immediately understands:
+
+"What does Vital Sync want me to do today?"
+
+==================================================
+20. DIRECTIVE CARD
+==================================================
+
+The Directive UI should show:
+
+Directive title
+
+short reason
+
+confidence/data state only if useful
+
+Primary Mission
+
+Avoid turning it into a clinical dashboard.
+
+Possible examples:
+
+TODAY'S DIRECTIVE
+
+RECOVER
+
+Recovery is the main limiter today.
+
+PRIMARY MISSION
+Complete your recovery check-in + mobility session
+
+or
+
+TODAY'S DIRECTIVE
+
+FUEL
+
+Nutrition is the clearest gap today.
+
+PRIMARY MISSION
+Hit today's protein target
+
+Use existing copy style.
+
+==================================================
+21. ALIGNMENT HISTORY PREPARATION
+==================================================
+
+Prepare the architecture for future longitudinal analysis.
+
+Do not build a complex historical dashboard yet.
+
+But ensure future analytics can answer:
+
+- what was the user's Alignment state?
+- what Directive was given?
+- what Mission was selected?
+- did the user complete it?
+- what happened to Alignment later?
+
+This is essential for future adaptive intelligence.
+
+==================================================
+22. DIRECTIVE OUTCOME TRACKING
+==================================================
+
+Where practical, persist or link:
+
+directive_id
+
+mission_id
+
+mission completion
+
+date
+
+result/outcome
+
+Do not invent health outcomes.
+
+The current goal is behavioral/product outcome tracking.
+
+Example future question:
+
+"When Vital Sync gives RECOVER, do users complete the recovery mission?"
+
+==================================================
+23. ANALYTICS EVENTS
+==================================================
+
+Use the existing analytics foundation.
+
+Do NOT create a second analytics system.
+
+Add events where appropriate, such as:
+
+directive_generated
+
+directive_viewed
+
+directive_changed
+
+directive_primary_mission_assigned
+
+directive_primary_mission_completed
+
+directive_followed
+
+directive_not_followed
+
+Use existing event conventions.
+
+Avoid duplicate event firing.
+
+==================================================
+24. DIRECTIVE SNAPSHOT DATA
+==================================================
+
+Include enough event/snapshot data to support later analysis.
+
+Useful properties may include:
+
+directive_type
+
+primary_pillar
+
+confidence
+
+alignment_score/reference
+
+mission_type
+
+completion_status
+
+platform
+
+Do not include unnecessary sensitive/raw user data.
+
+==================================================
+25. AI COACH CONNECTION
+==================================================
+
+The existing AI Coach should know the current deterministic Directive.
+
+If the Coach context layer already supports adding current product state:
+
+include:
+
+- current Directive
+- Directive reason
+- current Alignment summary
+- primary Mission
+
+But:
+
+AI DOES NOT CHOOSE THE DIRECTIVE.
+
+AI DOES NOT OVERRIDE IT SILENTLY.
+
+AI may explain it.
+
+Example:
+
+User:
+"Why does it say Recover?"
+
+Coach:
+"Your current Recovery signals are the weakest part of today's Alignment, so Vital Sync is prioritizing a recovery-focused action."
+
+==================================================
+26. AI SAFETY
+==================================================
+
+Do NOT make the AI Coach more medically authoritative.
+
+Avoid:
+
+diagnosis
+injury diagnosis
+treatment
+medical certainty
+
+No new medical capability is part of this stage.
+
+==================================================
+27. DO NOT BUILD PERFORMANCE CONTEXT SERVICE YET
+==================================================
+
+A deeper Performance Context Service is planned later.
+
+Do NOT build the full version now.
+
+Only pass the minimum deterministic current context needed for Directive awareness.
+
+==================================================
+28. STREAK / XP
+==================================================
+
+Preserve current deterministic XP and streak logic unless a direct integration is required.
+
+Mission completion should continue using existing canonical completion logic.
+
+Do not create separate XP calculations inside the Directive service.
+
+Do not implement fatigue-aware streak behavior yet.
+
+==================================================
+29. KEEP THE PROMISE — FUTURE PREPARATION ONLY
+==================================================
+
+Future product direction may redefine consistency as:
+
+"Did you keep today's correct promise?"
+
+Rather than:
+
+"Did you train every day?"
+
+Examples:
+
+TRAIN day completed correctly
+= success
+
+RECOVER day completed correctly
+= success
+
+FUEL day completed correctly
+= success
+
+RESET day completed correctly
+= success
+
+This is NOT being fully implemented in Stage 3.25.
+
+Only ensure the architecture does not block it later.
+
+==================================================
+30. DATE/TIME AUDIT
+==================================================
+
+Audit all date/day behavior touched by this feature.
+
+Vital Sync currently has known date-boundary risk in some systems.
+
+Ensure:
+
+- daily directive respects user/product-local day consistently
+- no accidental UTC rollover bugs
+- same day is used for Alignment, Directive, Mission, and completion relationships
+- web and mobile do not disagree on daily identity
+
+Do not redesign the whole timezone system unless required.
+
+Fix only issues necessary for correctness in this feature.
+
+==================================================
+31. MULTI-USER ISOLATION
+==================================================
+
+Every Directive must belong to the authenticated user.
+
+Test:
+
+User A cannot read User B's Directive.
+
+User A cannot trigger or mutate User B's Directive.
+
+Mission assignment must remain user-scoped.
+
+Do not trust user IDs from clients when authenticated identity already exists server-side.
+
+==================================================
+32. DATABASE HARDENING
+==================================================
+
+For any new Directive persistence:
+
+prefer database-level correctness.
+
+Use:
+
+NOT NULL ownership
+
+foreign keys where appropriate
+
+unique user/day constraint
+
+indexes
+
+timestamps
+
+safe migrations
+
+Avoid relying only on application code for ownership correctness.
+
+==================================================
+33. ERROR HANDLING
+==================================================
+
+Directive failure must not crash the app.
+
+If computation fails safely:
+
+fall back to CHECK_IN where appropriate.
+
+Log the error without exposing sensitive data.
+
+Do not return random/default TRAIN.
+
+==================================================
+34. BACKWARD COMPATIBILITY
+==================================================
+
+Existing users must continue to work.
+
+Existing missions must continue to complete.
+
+Existing XP must continue to calculate.
+
+Existing streaks must continue to operate.
+
+Existing Alignment must remain intact.
+
+Existing Recovery must remain intact.
+
+Existing analytics must remain intact.
+
+Do not require users to recreate accounts or onboarding data.
+
+==================================================
+35. WEB + MOBILE
+==================================================
+
+Audit both clients.
+
+If Today/Directive is shown on both:
+
+ensure both consume the same server-side Directive.
+
+Do not duplicate Directive logic in:
+
+web
+
+and
+
+mobile.
+
+Server remains the source of truth.
+
+==================================================
+36. DO NOT BUILD STAGE 3.5
+==================================================
+
+Do NOT work on:
+
+Squad invites
+
+Squad roles
+
+Squad permissions
+
+Squad challenges
+
+Squad authorization expansion
+
+unless a tiny compatibility fix is strictly required by Stage 3.25.
+
+Squads are a separate stage.
+
+==================================================
+37. DO NOT BUILD APPLE HEALTH
+==================================================
+
+Do NOT implement:
+
+Apple Health
+
+HealthKit
+
+wearable integrations
+
+Garmin
+
+WHOOP
+
+Fitbit
+
+Google Health Connect
+
+Wearables are later stages.
+
+==================================================
+38. DO NOT BUILD TRAINING DEPTH
+==================================================
+
+Do NOT add:
+
+sets/reps tracking overhaul
+
+RPE
+
+training volume engine
+
+PR engine
+
+progressive overload
+
+training load system
+
+These come later.
+
+Use current training evidence only.
+
+==================================================
+39. DO NOT MIGRATE INFRASTRUCTURE
+==================================================
+
+Stay on the current Replit architecture.
+
+Do NOT introduce:
+
+microservices
+
+Kubernetes
+
+Kafka
+
+new external databases
+
+complex queue infrastructure
+
+new deployment platform
+
+This stage is product-loop implementation.
+
+==================================================
+40. TESTING — DIRECTIVE ENGINE
+==================================================
+
+Create deterministic tests for:
+
+TRAIN
+
+RECOVER
+
+FUEL
+
+MAINTAIN
+
+RESET
+
+CHECK_IN
+
+Include:
+
+normal cases
+
+missing data
+
+partial data
+
+conflicting evidence
+
+different users
+
+different dates
+
+recalculation behavior
+
+==================================================
+41. TESTING — MISSION SELECTION
+==================================================
+
+Verify:
+
+TRAIN selects compatible training mission
+
+RECOVER selects compatible recovery mission
+
+FUEL selects compatible nutrition/hydration mission
+
+RESET selects achievable re-entry mission
+
+CHECK_IN selects appropriate check-in mission
+
+MAINTAIN does not produce contradictory mission
+
+==================================================
+42. TESTING — BEGINNER SAFETY
+==================================================
+
+Where beginner/profile data exists:
+
+verify beginner users are not assigned obviously unsuitable missions.
+
+If equipment data exists:
+
+verify equipment-required missions are not assigned without known availability unless the existing system explicitly allows it.
+
+==================================================
+43. TESTING — USER ISOLATION
+==================================================
+
+Add regression tests proving:
+
+User A cannot access User B Directive.
+
+User A cannot receive User B Mission.
+
+User A cannot complete User B Directive-linked Mission.
+
+==================================================
+44. TESTING — IDEMPOTENCY
+==================================================
+
+Verify:
+
+multiple page refreshes do not create duplicate daily Directives.
+
+multiple API calls do not create duplicates.
+
+multiple Mission fetches do not assign repeated primary Missions improperly.
+
+==================================================
+45. TESTING — ANALYTICS
+==================================================
+
+Verify:
+
+Directive events fire once where expected.
+
+No duplicate completion analytics.
+
+User identity is correct.
+
+Environment/platform fields remain consistent.
+
+No sensitive raw data enters event properties.
+
+==================================================
+46. TESTING — REGRESSION
+==================================================
+
+Run existing test suites.
+
+At minimum verify no regressions in:
+
+Alignment
+
+Missions
+
+XP
+
+Streaks
+
+Recovery
+
+AI Coach
+
+Analytics
+
+Auth
+
+Web
+
+Mobile
+
+==================================================
+47. IMPLEMENTATION ORDER
+==================================================
+
+Proceed in this order:
+
+PHASE 1
+Audit existing architecture.
+
+PHASE 2
+Return an implementation plan based on actual files/models/services.
+
+PHASE 3
+Implement Directive domain/service.
+
+PHASE 4
+Implement persistence/migration if required.
+
+PHASE 5
+Connect Mission selection.
+
+PHASE 6
+Expose API/service output.
+
+PHASE 7
+Integrate Today UI.
+
+PHASE 8
+Connect analytics.
+
+PHASE 9
+Connect minimal AI Coach context.
+
+PHASE 10
+Tests and regression validation.
+
+Do not skip the architecture audit.
+
+==================================================
+48. REQUIRED FINAL REPORT
+==================================================
+
+When implementation is complete, return:
+
+VITAL SYNC STAGE 3.25
+ALIGNMENT → DIRECTIVE → MISSION REPORT
+
+Include:
+
+1. Existing systems audited
+
+2. Files changed
+
+3. Database changes
+
+4. Directive types implemented
+
+5. Exact Directive decision rules
+
+6. Alignment inputs used
+
+7. Confidence/data-sufficiency behavior
+
+8. Recalculation behavior
+
+9. Mission compatibility model
+
+10. Beginner suitability behavior
+
+11. Today UI changes
+
+12. Analytics events added
+
+13. AI Coach context changes
+
+14. Date/time behavior
+
+15. Multi-user protections
+
+16. Error/fallback behavior
+
+17. Tests added
+
+18. Regression test results
+
+19. Remaining limitations
+
+20. Deferred work
+
+Then explicitly answer:
+
+A. Does Alignment now deterministically influence Today's Directive?
+
+B. Does Today's Directive now influence the Primary Mission?
+
+C. Can the user understand WHY the Directive was chosen?
+
+D. Is the Directive durable/idempotent for the user's day?
+
+E. Does insufficient evidence safely produce CHECK_IN?
+
+F. Can User A access User B's Directive or assigned Mission?
+
+G. Does the AI Coach merely interpret the Directive rather than decide it?
+
+H. Were XP and streak logic preserved?
+
+I. Were Apple Health, Stage 3.5 Squads, training depth, and infrastructure migration left untouched?
+
+J. Is the core loop now:
+
+Measure → Align → Prescribe → Execute → Assess → Adapt
+
+functionally connected?
+
+==================================================
+49. STOP CONDITION
+==================================================
+
+After Stage 3.25 implementation, tests, and report:
+
+STOP.
+
+Do not begin Stage 3.5.
+
+Do not implement Apple Health.
+
+Do not implement training depth.
+
+Do not build Performance Context Service.
+
+Do not implement fatigue-aware streaks.
+
+Do not migrate infrastructure.
+
+Wait for approval.

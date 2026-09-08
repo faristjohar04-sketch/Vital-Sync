@@ -23,6 +23,7 @@ tags:
   - name: squads
   - name: onboarding
   - name: analytics
+  - name: directives
 
 paths:
   /onboarding:
@@ -138,6 +139,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Mission"
+
+  /directives/today:
+    get:
+      operationId: getTodayDirective
+      tags: [directives]
+      summary: Get or create the authenticated user's canonical UTC daily directive and primary mission
+      responses:
+        "200":
+          description: Today's deterministic directive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TodayDirective"
 
   /missions/{missionId}/complete:
     post:
@@ -909,6 +923,38 @@ components:
           type: string
         category:
           type: string
+        directiveId:
+          type: ["integer", "null"]
+        isPrimary:
+          type: boolean
+
+    TodayDirective:
+      type: object
+      required: [id, date, directive, reason, primaryPillar, confidence, generatedAt, mission]
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+          format: date
+        directive:
+          type: string
+          enum: [TRAIN, RECOVER, FUEL, MAINTAIN, RESET, CHECK_IN]
+        reason:
+          type: string
+        primaryPillar:
+          type: string
+          enum: [training, nutrition, recovery, consistency, check_in]
+        confidence:
+          type: string
+          enum: [HIGH_CONFIDENCE, PARTIAL_DATA, LOW_DATA]
+        primaryMissionId:
+          type: ["integer", "null"]
+        generatedAt:
+          type: string
+          format: date-time
+        mission:
+          $ref: "#/components/schemas/Mission"
 
     MissionResult:
       type: object

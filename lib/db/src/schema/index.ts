@@ -17,3 +17,4 @@ export * from "./push-subscriptions";
 export * from "./expo-push-tokens";
 export * from "./onboarding";
 export * from "./analytics-events";
+export * from "./directives";

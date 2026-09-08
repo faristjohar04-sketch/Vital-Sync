@@ -12,6 +12,7 @@ export const ANALYTICS_EVENT_NAMES = [
   "mission_viewed",
   "mission_started",
   "mission_completed",
+  "directive_viewed",
   "training_logged",
   "nutrition_logged",
   "recovery_checkin_completed",

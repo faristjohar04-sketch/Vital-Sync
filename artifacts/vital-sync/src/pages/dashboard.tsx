@@ -2,6 +2,7 @@ import {
   useGetStats, useGetTodayMission, useCompleteMission,
   useGetDailyReward, useClaimDailyReward, useGetMissions, useGetAlignment, useGetMySquad,
   useActivateStreakFreeze, useGetBossBattles, useCheckInBossBattle,
+  useGetTodayDirective, getGetTodayDirectiveQueryKey,
   getGetStatsQueryKey, getGetTodayMissionQueryKey, getGetProfileQueryKey,
   getGetDailyRewardQueryKey, getGetMissionsQueryKey, getGetBossBattlesQueryKey
 } from "@workspace/api-client-react";
@@ -19,6 +20,7 @@ import { ProGate } from "@/components/pro-gate";
 import { useProStatus } from "@/hooks/use-pro-status";
 import { CATEGORY_COLORS } from "@/lib/category-colors";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
+import { useDirectiveTracking } from "@/hooks/use-directive-tracking";
 import { BellRing } from "lucide-react";
 import { applyMissionCompletionToCache } from "@/lib/mission-completion-cache";
 import { useUser } from "@clerk/react";
@@ -167,6 +169,13 @@ export function DashboardPage() {
   const { user } = useUser();
   const { data: stats, isLoading: statsLoading } = useGetStats();
   const {
+    data: directive,
+    isLoading: directiveLoading,
+    isError: directiveError,
+    isFetching: directiveFetching,
+    refetch: refetchDirective,
+  } = useGetTodayDirective();
+  const {
     data: mission,
     isLoading: missionLoading,
     isError: missionError,
@@ -206,6 +215,7 @@ export function DashboardPage() {
     let id: ReturnType<typeof setTimeout>;
     const refreshDailyData = () => {
       setTodayKey(getLocalDateKey());
+      void queryClient.invalidateQueries({ queryKey: getGetTodayDirectiveQueryKey() });
       void queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
       void queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
       void queryClient.invalidateQueries({ queryKey: getGetMissionsQueryKey() });
@@ -311,6 +321,8 @@ export function DashboardPage() {
   const showPostMissionReminderPrompt =
     pushSupported && pushPermission === "default" && !pushSubscribed && !reminderBannerDismissed;
 
+  useDirectiveTracking(directive);
+
   const showStreakWarning =
     !statsLoading &&
     !missionLoading &&
@@ -381,6 +393,7 @@ export function DashboardPage() {
 
         // Invalidate after captureAndShow so the sheet shows deltas correctly
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetTodayDirectiveQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetMissionsQueryKey() });
@@ -868,16 +881,62 @@ export function DashboardPage() {
             <Shield className="w-32 h-32 text-primary" />
           </div>
           <div className="relative z-10">
-            <div className="inline-flex items-center justify-center px-3 py-1 rounded-full border border-primary/50 bg-primary/20 text-primary text-xs font-bold uppercase tracking-wider mb-4">
-              {mission.category} • +{mission.xpReward} XP
-            </div>
-            <h3 className="text-2xl md:text-3xl font-black uppercase leading-tight mb-2">{mission.title}</h3>
+            {directiveLoading ? (
+              <div className="mb-6 border-b border-primary/10 pb-6 space-y-3">
+                <div className="flex justify-between">
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="h-4 w-20 rounded" />
+                </div>
+                <Skeleton className="h-10 w-48" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
+              </div>
+            ) : directive ? (
+              <div className="mb-6 border-b border-primary/10 pb-6">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <Target className="w-4 h-4 text-primary" />
+                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">
+                      Daily Directive
+                    </span>
+                  </div>
+                  <span className={cn(
+                    "text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border",
+                    directive.confidence === "HIGH_CONFIDENCE" ? "text-primary border-primary/40 bg-primary/10" :
+                    directive.confidence === "PARTIAL_DATA"    ? "text-amber-400 border-amber-400/40 bg-amber-400/10" :
+                    "text-muted-foreground border-border bg-secondary"
+                  )}>
+                    {directive.confidence.replace("_", " ")}
+                  </span>
+                </div>
+                <h2 className="text-4xl md:text-5xl font-black uppercase leading-none tracking-tighter text-white drop-shadow-[0_0_15px_rgba(0,255,0,0.15)] mb-3">
+                  {directive.directive}
+                </h2>
+                <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
+                  {directive.reason}
+                </p>
+              </div>
+            ) : (
+              <div className="inline-flex items-center justify-center px-3 py-1 rounded-full border border-primary/50 bg-primary/20 text-primary text-xs font-bold uppercase tracking-wider mb-4">
+                {mission.category} • +{mission.xpReward} XP
+              </div>
+            )}
 
-            <div className="border-l-2 border-primary/40 pl-4 mb-6">
-              <div className="text-[10px] uppercase tracking-[0.3em] text-primary/70 font-bold mb-1">Vital Sync Command</div>
-              <p className="text-muted-foreground text-sm leading-relaxed italic">
-                {(mission as any).briefing || mission.description}
-              </p>
+            <div className={cn(directive ? "mb-6" : "")}>
+              <div className="text-[10px] uppercase tracking-[0.3em] text-primary/70 font-bold mb-1">
+                {directive ? "Action Plan" : "Vital Sync Command"}
+              </div>
+              <div className="flex items-baseline gap-3 mb-2">
+                <h3 className="text-xl md:text-2xl font-black uppercase leading-tight">{mission.title}</h3>
+                {directive && (
+                  <span className="text-xs font-bold uppercase tracking-wider text-primary">+{mission.xpReward} XP</span>
+                )}
+              </div>
+              <div className="border-l-2 border-primary/40 pl-4 mb-6">
+                <p className="text-muted-foreground text-sm leading-relaxed italic">
+                  {(mission as any).briefing || mission.description}
+                </p>
+              </div>
             </div>
 
             {missionCompleted ? (

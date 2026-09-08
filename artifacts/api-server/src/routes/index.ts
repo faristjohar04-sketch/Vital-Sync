@@ -22,6 +22,7 @@ import stripeRouter from "./stripe";
 import pushRouter from "./push";
 import onboardingRouter from "./onboarding";
 import analyticsRouter from "./analytics";
+import directivesRouter from "./directives";
 
 const router: IRouter = Router();
 
@@ -47,6 +48,7 @@ router.use(goalsRouter);
 router.use(waterRouter);
 router.use(recoveryRouter);
 router.use(alignmentRouter);
+router.use(directivesRouter);
 router.use(squadsRouter);
 router.use(streakFreezeRouter);
 router.use(evidenceRouter);
