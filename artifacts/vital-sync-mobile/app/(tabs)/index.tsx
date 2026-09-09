@@ -692,6 +692,12 @@ export default function MissionScreen() {
 
   const [justCompleted, setJustCompleted] = useState(false);
   const [xpEarned, setXpEarned] = useState(0);
+  const [completionReceipt, setCompletionReceipt] = useState<{
+    xpEarned: number;
+    newStreak?: number;
+    leveledUp?: boolean;
+    newLevel?: number;
+  } | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -950,10 +956,17 @@ export default function MissionScreen() {
     AsyncStorage.getItem(getTodayKey()).then((stored) => {
       if (!stored) return;
       try {
-        const { missionId, xp } = JSON.parse(stored);
-        if (missionId === mission.id) {
+        const parsed = JSON.parse(stored);
+        if (parsed.missionId === mission.id) {
           restoredRef.current = true;
-          setXpEarned(xp ?? mission.xpReward ?? 0);
+          const xp = parsed.xp ?? mission.xpReward ?? 0;
+          setXpEarned(xp);
+          setCompletionReceipt({
+            xpEarned: xp,
+            newStreak: parsed.newStreak,
+            leveledUp: parsed.leveledUp,
+            newLevel: parsed.newLevel,
+          });
           setJustCompleted(true);
         }
       } catch {}
@@ -1036,7 +1049,20 @@ export default function MissionScreen() {
         }, { platform: "mobile", screen: "mission" });
         setJustCompleted(true);
         setIsPending(false);
-        AsyncStorage.setItem(getTodayKey(), JSON.stringify({ missionId: mission.id, xp: earned }));
+        const receiptData = {
+          missionId: mission.id,
+          xp: earned,
+          newStreak: result.newStreak,
+          leveledUp: result.leveledUp,
+          newLevel: result.newLevel,
+        };
+        AsyncStorage.setItem(getTodayKey(), JSON.stringify(receiptData));
+        setCompletionReceipt({
+          xpEarned: earned,
+          newStreak: result.newStreak,
+          leveledUp: result.leveledUp,
+          newLevel: result.newLevel,
+        });
 
         // ── Completion celebration overlay ──
         if (appStateRef.current === "active") {
@@ -1552,19 +1578,33 @@ export default function MissionScreen() {
               <Text style={styles.completeHeadline}>MISSION COMPLETE</Text>
               <Text style={styles.completeObjectives}>1 OF 1 OBJECTIVES COMPLETED</Text>
 
-              <View style={styles.completeRewardsRow}>
-                <View style={styles.completeReward}>
-                  <Feather name="zap" size={14} color={colors.primary} />
-                  <Text style={styles.completeRewardText}>+{xpEarned || mission.xpReward || 0} XP</Text>
+              {/* ── PROGRESS RECEIPT ── */}
+              <View style={styles.receiptContainer}>
+                <View style={styles.receiptRow}>
+                  <Text style={styles.receiptLabel}>XP SECURED</Text>
+                  <Text style={[styles.receiptValue, { color: colors.primary }]}>+{(completionReceipt?.xpEarned ?? xpEarned) || mission.xpReward || 0} XP</Text>
                 </View>
-                {(stats?.streak ?? 0) > 0 && (
-                  <View style={styles.completeReward}>
-                    <MaterialCommunityIcons name="fire" size={14} color="#fb923c" />
-                    <Text style={[styles.completeRewardText, { color: "#fb923c" }]}>
-                      STREAK +1
-                    </Text>
-                  </View>
-                )}
+                <View style={styles.receiptDivider} />
+                <View style={styles.receiptRow}>
+                  <Text style={styles.receiptLabel}>CHAIN STATUS</Text>
+                  <Text style={[styles.receiptValue, { color: "#fb923c" }]}>{(completionReceipt?.newStreak ?? stats?.streak ?? 0)} DAY STREAK</Text>
+                </View>
+                <View style={styles.receiptDivider} />
+                <View style={styles.receiptRow}>
+                  <Text style={styles.receiptLabel}>RANK</Text>
+                  <Text style={styles.receiptValue}>{getLevelName(completionReceipt?.newLevel ?? stats?.level ?? 1).toUpperCase()}</Text>
+                </View>
+                <View style={styles.receiptDivider} />
+                <View style={styles.receiptRow}>
+                  <Text style={styles.receiptLabel}>NEXT RANK</Text>
+                  <Text style={styles.receiptValue}>
+                    {stats
+                      ? (stats.xpToNextLevel ?? 0) > 0
+                        ? `${stats.xpToNextLevel} XP AWAY`
+                        : "MAX RANK"
+                      : "SYNCING"}
+                  </Text>
+                </View>
               </View>
 
               <View style={styles.completeTaglineWrap}>
@@ -2300,11 +2340,42 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.primary,
       letterSpacing: 2,
     },
+    receiptContainer: {
+      width: "100%",
+      backgroundColor: "rgba(0,0,0,0.2)",
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.2)",
+      borderRadius: 12,
+      padding: 14,
+      marginTop: 4,
+      gap: 12,
+    },
+    receiptRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    receiptLabel: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 10,
+      color: colors.mutedForeground,
+      letterSpacing: 2,
+    },
+    receiptValue: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 11,
+      color: colors.foreground,
+      letterSpacing: 1,
+    },
+    receiptDivider: {
+      height: 1,
+      backgroundColor: "rgba(0,230,71,0.1)",
+    },
     completeTaglineWrap: {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
-      marginTop: 4,
+      marginTop: 16,
       width: "100%",
     },
     completeTaglineLine: {

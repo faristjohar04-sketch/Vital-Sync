@@ -1,0 +1,43 @@
+--- artifacts/vital-sync-mobile/app/(tabs)/index.tsx
++++ artifacts/vital-sync-mobile/app/(tabs)/index.tsx
+@@ -1585,19 +1585,25 @@
+               <Text style={styles.completeHeadline}>MISSION COMPLETE</Text>
+               <Text style={styles.completeObjectives}>1 OF 1 OBJECTIVES COMPLETED</Text>
+ 
+-              <View style={styles.completeRewardsRow}>
+-                <View style={styles.completeReward}>
+-                  <Feather name="zap" size={14} color={colors.primary} />
+-                  <Text style={styles.completeRewardText}>+{xpEarned || mission.xpReward || 0} XP</Text>
+-                </View>
+-                {(stats?.streak ?? 0) > 0 && (
+-                  <View style={styles.completeReward}>
+-                    <MaterialCommunityIcons name="fire" size={14} color="#fb923c" />
+-                    <Text style={[styles.completeRewardText, { color: "#fb923c" }]}>
+-                      STREAK +1
+-                    </Text>
+-                  </View>
+-                )}
++              {/* ── PROGRESS RECEIPT ── */}
++              <View style={styles.receiptContainer}>
++                <View style={styles.receiptRow}>
++                  <Text style={styles.receiptLabel}>XP SECURED</Text>
++                  <Text style={[styles.receiptValue, { color: colors.primary }]}>+{completionReceipt?.xpEarned ?? xpEarned || mission.xpReward || 0} XP</Text>
++                </View>
++                <View style={styles.receiptDivider} />
++                <View style={styles.receiptRow}>
++                  <Text style={styles.receiptLabel}>CHAIN STATUS</Text>
++                  <Text style={[styles.receiptValue, { color: "#fb923c" }]}>{(completionReceipt?.newStreak ?? stats?.streak ?? 0)} DAY STREAK</Text>
++                </View>
++                <View style={styles.receiptDivider} />
++                <View style={styles.receiptRow}>
++                  <Text style={styles.receiptLabel}>RANK</Text>
++                  <Text style={styles.receiptValue}>{getLevelName(completionReceipt?.newLevel ?? stats?.level ?? 1).toUpperCase()}</Text>
++                </View>
++                <View style={styles.receiptDivider} />
++                <View style={styles.receiptRow}>
++                  <Text style={styles.receiptLabel}>NEXT RANK</Text>
++                  <Text style={styles.receiptValue}>{completionReceipt?.xpToNextLevel ?? stats?.xpToNextLevel ?? 0} XP AWAY</Text>
++                </View>
+               </View>
+ 
+               <View style={styles.completeTaglineWrap}>
