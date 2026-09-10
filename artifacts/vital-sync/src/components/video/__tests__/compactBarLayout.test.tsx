@@ -86,14 +86,10 @@ beforeEach(() => {
     disconnect() {}
   };
 
-  // Provide fast no-op rAF/cAF to prevent animation loops hanging the tests
+  // Keep rAF completely silent so recursive animation loops cannot exhaust the
+  // worker heap. None of these layout assertions depend on animation frames.
   let rafId = 0;
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-    // Schedule once via microtask so the component can mount, then stop
-    const id = ++rafId;
-    Promise.resolve().then(() => cb(performance.now()));
-    return id;
-  });
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => ++rafId);
   vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
 
   // Clean localStorage between tests
@@ -115,6 +111,17 @@ afterEach(() => {
 async function renderVideoPage() {
   const { default: VideoPage } = await import('../VideoPage');
   return render(React.createElement(VideoPage));
+}
+
+function expectElementReachable(element: Element, label: string) {
+  let node: Element | null = element;
+  while (node && node !== document.body) {
+    const style = window.getComputedStyle(node as HTMLElement);
+    expect(style.display, `${label}: display:none on <${node.tagName.toLowerCase()}>`).not.toBe('none');
+    expect(style.visibility, `${label}: visibility:hidden on <${node.tagName.toLowerCase()}>`).not.toBe('hidden');
+    expect(node.getAttribute('aria-hidden'), `${label}: aria-hidden=true on <${node.tagName.toLowerCase()}>`).not.toBe('true');
+    node = node.parentElement;
+  }
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -300,7 +307,39 @@ describe('320×480 viewport — expanded panel (panelCollapsed=false)', () => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
-// 4. scrubberBottomOffset cap — unit-level check of the formula
+// 4. 320 × 480 — expanded panel with exportState='error'
+// ═════════════════════════════════════════════════════════════════════════════
+describe("320×480 viewport — expanded panel with exportState='error'", () => {
+  beforeEach(() => {
+    localStorage.setItem(LS_KEY, 'false');
+    setViewport(320, 480);
+    vi.mocked(exportPulseVideo).mockRejectedValue(
+      new Error('MediaRecorder is not supported in this browser environment'),
+    );
+  });
+
+  it('keeps the Export button and error message reachable', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await renderVideoPage();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /export pulse animation/i }));
+      await Promise.resolve();
+    });
+
+    const exportButton = screen.getByRole('button', { name: /export pulse animation/i });
+    const errorMessage = await screen.findByText(/mediarecorder is not supported/i);
+
+    expect(exportButton).toBeTruthy();
+    expect(errorMessage).toBeTruthy();
+    expectElementReachable(exportButton, 'Export button');
+    expectElementReachable(errorMessage, 'Error message');
+    consoleSpy.mockRestore();
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 5. scrubberBottomOffset cap — unit-level check of the formula
 //    Regardless of how tall the export panel grows, the offset must never
 //    exceed 60 % of the viewport height so the animation area is never
 //    fully obscured.
@@ -353,7 +392,7 @@ describe('scrubberBottomOffset cap', () => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
-// 5. Stored preference overrides auto-collapse at both viewports
+// 6. Stored preference overrides auto-collapse at both viewports
 // ═════════════════════════════════════════════════════════════════════════════
 describe('stored panelCollapsed preference', () => {
   it('320×480 — stored "false" keeps panel expanded and branding visible', async () => {
@@ -385,6 +424,5 @@ describe('stored panelCollapsed preference', () => {
   });
 });
 
-// exportState='exporting' and 'error' layout regression tests are in
-// exportStateNarrowViewport.test.tsx — DOM render tests with real component
-// state transitions at 320×480 and 375×500.
+// Additional exportState='exporting' and auto-collapsed 'error' layout
+// regression tests are in exportStateNarrowViewport.test.tsx.

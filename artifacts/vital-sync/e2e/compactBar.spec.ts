@@ -89,6 +89,27 @@ async function gotoVideoPageExpanded(page: Page) {
   await page.reload({ waitUntil: 'networkidle' });
 }
 
+async function forceExportFailure(page: Page) {
+  await page.addInitScript(() => {
+    class SupportedMediaRecorder {
+      static isTypeSupported() {
+        return true;
+      }
+    }
+
+    Object.defineProperty(window, 'MediaRecorder', {
+      configurable: true,
+      value: SupportedMediaRecorder,
+    });
+    Object.defineProperty(HTMLCanvasElement.prototype, 'captureStream', {
+      configurable: true,
+      value: () => {
+        throw new Error('Forced export failure');
+      },
+    });
+  });
+}
+
 // ═════════════════════════════════════════════════════════════════════════════
 // Expanded-panel geometry tests — 320×480 with panelCollapsed=false
 //
@@ -154,6 +175,26 @@ test.describe('320×480 — expanded panel (panelCollapsed=false)', () => {
       Math.abs(btnCentreY - chevCentreY),
       'Export button and collapse chevron should be on the same horizontal row',
     ).toBeLessThanOrEqual(8);
+  });
+});
+
+test.describe("320×480 — expanded panel with exportState='error'", () => {
+  test.use({ viewport: { width: 320, height: 480 } });
+
+  test('Export button and error message remain reachable after export fails', async ({ page }) => {
+    await forceExportFailure(page);
+    await gotoVideoPageExpanded(page);
+
+    const exportBtn = page.getByRole('button', { name: /export pulse animation/i });
+    await exportBtn.click();
+
+    const errorMessage = page.getByText('Forced export failure');
+    await expect(errorMessage).toBeVisible();
+    await expect(exportBtn).toContainText(/failed — try again/i);
+
+    await assertWithinViewport(exportBtn, 320, 480, 'Export button after failure');
+    await assertWithinViewport(errorMessage, 320, 480, 'Error message after failure');
+    await exportBtn.click({ trial: true });
   });
 });
 
