@@ -251,7 +251,15 @@ export const CompleteMissionResponse = zod.object({
   "newDisciplineScore": zod.number(),
   "promoted": zod.boolean(),
   "newIdentity": zod.string().nullable(),
-  "streakRecovered": zod.boolean()
+  "streakRecovered": zod.boolean(),
+  "earnedBadges": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "icon": zod.string(),
+  "unlocked": zod.boolean(),
+  "unlockedAt": zod.string().nullish()
+}))
 })
 
 

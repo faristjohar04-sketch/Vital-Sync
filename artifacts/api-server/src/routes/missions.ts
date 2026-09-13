@@ -7,6 +7,8 @@ import { getOrCreateOnboarding } from "./onboarding";
 import { type AuthedRequest } from "../middlewares/requireAuth";
 import { emitDirectiveLifecycleEvent, getOrCreateDailyDirective, type DirectiveType } from "../services/directives";
 import { utcProductDay } from "./alignment";
+import { seedBadgesIfEmpty, syncBadges } from "./badges";
+import { logger } from "../lib/logger";
 
 const router = Router();
 
@@ -338,6 +340,7 @@ router.post("/missions/:missionId/complete", async (req, res) => {
       promoted: false,
       newIdentity: null,
       streakRecovered: false,
+      earnedBadges: [],
     });
     return;
   }
@@ -353,6 +356,13 @@ router.post("/missions/:missionId/complete", async (req, res) => {
   const newIdentityInfo = getIdentityInfo(newLevelInfo.level);
   const newDisciplineScore = calcDisciplineScore(completion.updatedProfile);
   const promoted = newIdentityInfo.identityName !== oldIdentityInfo.identityName;
+  let earnedBadges: Awaited<ReturnType<typeof syncBadges>> = [];
+  try {
+    await seedBadgesIfEmpty(userId);
+    earnedBadges = await syncBadges(completion.updatedProfile.id, userId);
+  } catch (error) {
+    logger.error({ error, userId, missionId }, "Badge synchronization failed after mission completion");
+  }
 
   res.json({
     mission: completion.updatedMission,
@@ -365,6 +375,7 @@ router.post("/missions/:missionId/complete", async (req, res) => {
     promoted,
     newIdentity: promoted ? newIdentityInfo.identityName : null,
     streakRecovered: completion.streakRecovered,
+    earnedBadges,
   });
 });
 

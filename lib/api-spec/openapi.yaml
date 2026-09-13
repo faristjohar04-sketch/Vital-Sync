@@ -958,7 +958,7 @@ components:
 
     MissionResult:
       type: object
-      required: [mission, xpEarned, newXp, newLevel, newStreak, leveledUp, newDisciplineScore, promoted, newIdentity, streakRecovered]
+      required: [mission, xpEarned, newXp, newLevel, newStreak, leveledUp, newDisciplineScore, promoted, newIdentity, streakRecovered, earnedBadges]
       properties:
         mission:
           $ref: "#/components/schemas/Mission"
@@ -980,6 +980,10 @@ components:
           type: ["string", "null"]
         streakRecovered:
           type: boolean
+        earnedBadges:
+          type: array
+          items:
+            $ref: "#/components/schemas/Badge"
 
     Meal:
       type: object

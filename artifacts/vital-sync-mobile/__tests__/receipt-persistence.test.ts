@@ -27,6 +27,7 @@ describe("Receipt Persistence", () => {
     expect(parsed.newStreak).toBeUndefined();
     expect(parsed.leveledUp).toBeUndefined();
     expect(parsed.newLevel).toBeUndefined();
+    expect(parsed.earnedBadge).toBeUndefined();
   });
 
   it("should handle new extended receipt payload", async () => {
@@ -36,6 +37,11 @@ describe("Receipt Persistence", () => {
       newStreak: 5,
       leveledUp: true,
       newLevel: 2,
+      earnedBadge: {
+        name: "First Mission",
+        icon: "target",
+        description: "Complete your very first daily mission.",
+      },
     };
     (AsyncStorage.setItem as jest.Mock).mockResolvedValueOnce(undefined);
     (AsyncStorage.getItem as jest.Mock).mockResolvedValueOnce(JSON.stringify(newPayload));

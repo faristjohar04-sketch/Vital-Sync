@@ -5,6 +5,7 @@
  * Vital Sync V2 API
  * OpenAPI spec version: 0.2.0
  */
+import type { Badge } from './badge';
 import type { Mission } from './mission';
 
 export interface MissionResult {
@@ -19,4 +20,5 @@ export interface MissionResult {
   /** @nullable */
   newIdentity: string | null;
   streakRecovered: boolean;
+  earnedBadges: Badge[];
 }

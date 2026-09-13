@@ -120,6 +120,16 @@ export interface TodayDirective {
   mission: Mission;
 }
 
+export interface Badge {
+  id: number;
+  name: string;
+  description: string;
+  icon: string;
+  unlocked: boolean;
+  /** @nullable */
+  unlockedAt?: string | null;
+}
+
 export interface MissionResult {
   mission: Mission;
   xpEarned: number;
@@ -132,6 +142,7 @@ export interface MissionResult {
   /** @nullable */
   newIdentity: string | null;
   streakRecovered: boolean;
+  earnedBadges: Badge[];
 }
 
 export interface Meal {
@@ -216,16 +227,6 @@ export interface ChallengeDetail {
   completedDays: number;
   totalDays: number;
   days: ChallengeDay[];
-}
-
-export interface Badge {
-  id: number;
-  name: string;
-  description: string;
-  icon: string;
-  unlocked: boolean;
-  /** @nullable */
-  unlockedAt?: string | null;
 }
 
 export interface BossBattle {

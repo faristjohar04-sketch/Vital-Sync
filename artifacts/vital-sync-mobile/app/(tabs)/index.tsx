@@ -697,6 +697,7 @@ export default function MissionScreen() {
     newStreak?: number;
     leveledUp?: boolean;
     newLevel?: number;
+    earnedBadge?: { name: string; icon: string; description: string } | null;
   } | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
@@ -966,6 +967,7 @@ export default function MissionScreen() {
             newStreak: parsed.newStreak,
             leveledUp: parsed.leveledUp,
             newLevel: parsed.newLevel,
+            earnedBadge: parsed.earnedBadge,
           });
           setJustCompleted(true);
         }
@@ -1040,6 +1042,13 @@ export default function MissionScreen() {
         completionNudgeSchedulerRef.current = nudgeScheduler;
         setXpEarned(earned);
         setStreakRecovered(result.streakRecovered ?? false);
+        const earnedBadge = result.earnedBadges?.[0]
+          ? {
+              name: result.earnedBadges[0].name,
+              icon: result.earnedBadges[0].icon,
+              description: result.earnedBadges[0].description,
+            }
+          : null;
         void trackAnalyticsEvent("mission_completed", {
           xpEarned: earned,
           streak: result.newStreak,
@@ -1055,6 +1064,7 @@ export default function MissionScreen() {
           newStreak: result.newStreak,
           leveledUp: result.leveledUp,
           newLevel: result.newLevel,
+          earnedBadge,
         };
         AsyncStorage.setItem(getTodayKey(), JSON.stringify(receiptData));
         setCompletionReceipt({
@@ -1062,6 +1072,7 @@ export default function MissionScreen() {
           newStreak: result.newStreak,
           leveledUp: result.leveledUp,
           newLevel: result.newLevel,
+          earnedBadge,
         });
 
         // ── Completion celebration overlay ──
@@ -1605,6 +1616,28 @@ export default function MissionScreen() {
                       : "SYNCING"}
                   </Text>
                 </View>
+
+                {completionReceipt?.earnedBadge && (
+                  <>
+                    <View style={styles.receiptDivider} />
+                    <Pressable
+                      style={styles.earnedBadgeRow}
+                      onPress={() => router.push("/badges")}
+                      testID="newly-earned-badge"
+                    >
+                      <View style={styles.earnedBadgeLeft}>
+                        <View style={styles.earnedBadgeIconWrap}>
+                          <Feather name={completionReceipt.earnedBadge.icon as any} size={14} color="#00e647" />
+                        </View>
+                        <View>
+                          <Text style={styles.earnedBadgeTitle}>BADGE UNLOCKED</Text>
+                          <Text style={styles.earnedBadgeName}>{completionReceipt.earnedBadge.name.toUpperCase()}</Text>
+                        </View>
+                      </View>
+                      <Feather name="chevron-right" size={14} color={colors.mutedForeground} />
+                    </Pressable>
+                  </>
+                )}
               </View>
 
               <View style={styles.completeTaglineWrap}>
@@ -2370,6 +2403,45 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
     receiptDivider: {
       height: 1,
       backgroundColor: "rgba(0,230,71,0.1)",
+    },
+    earnedBadgeRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      backgroundColor: "rgba(0,230,71,0.05)",
+      borderRadius: 12,
+      padding: 12,
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.2)",
+      marginTop: 4,
+    },
+    earnedBadgeLeft: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    earnedBadgeIconWrap: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: "rgba(0,230,71,0.1)",
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.3)",
+    },
+    earnedBadgeTitle: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: "#00e647",
+      letterSpacing: 2,
+      marginBottom: 2,
+    },
+    earnedBadgeName: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 12,
+      color: colors.foreground,
+      letterSpacing: 1,
     },
     completeTaglineWrap: {
       flexDirection: "row",

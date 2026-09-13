@@ -24,7 +24,7 @@ const ALL_BADGES = [
   { name: "Discipline Score 500", description: "Achieve a Discipline Score of 500.", icon: "trending-up" },
 ];
 
-async function seedBadgesIfEmpty(userId: string) {
+export async function seedBadgesIfEmpty(userId: string) {
   const [existing] = await db
     .select()
     .from(badgesTable)
@@ -36,13 +36,13 @@ async function seedBadgesIfEmpty(userId: string) {
     .values(ALL_BADGES.map(b => ({ ...b, unlocked: false, userId })));
 }
 
-async function syncBadges(profileId: number, userId: string) {
+export async function syncBadges(profileId: number, userId: string) {
   const [profile] = await db
     .select()
     .from(profileTable)
     .where(eq(profileTable.id, profileId))
     .limit(1);
-  if (!profile) return;
+  if (!profile) return [];
 
   const badges = await db
     .select()
@@ -63,12 +63,16 @@ async function syncBadges(profileId: number, userId: string) {
   check("First Challenge", profile.completedChallenges >= 1);
   check("Discipline Score 500", profile.disciplineScore >= 500);
 
+  const unlocked = [];
   for (const { id } of updates) {
-    await db
+    const [badge] = await db
       .update(badgesTable)
       .set({ unlocked: true, unlockedAt: new Date() })
-      .where(and(eq(badgesTable.id, id), eq(badgesTable.userId, userId)));
+      .where(and(eq(badgesTable.id, id), eq(badgesTable.userId, userId)))
+      .returning();
+    if (badge) unlocked.push(badge);
   }
+  return unlocked;
 }
 
 router.get("/badges", async (req, res) => {
