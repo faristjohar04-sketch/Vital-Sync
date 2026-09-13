@@ -44,7 +44,11 @@ vi.mock('framer-motion', () => ({
 }));
 
 vi.mock('../VideoTemplate', () => ({
-  default: () => React.createElement('div', { 'data-testid': 'video-template' }),
+  default: ({ scrubberBottomOffset }: { scrubberBottomOffset: number }) =>
+    React.createElement('div', {
+      'data-testid': 'video-template',
+      'data-scrubber-bottom-offset': scrubberBottomOffset,
+    }),
 }));
 
 vi.mock('@/lib/video/canvasExporter', () => ({
@@ -81,7 +85,18 @@ const LS_KEY = 'vsExportPanelCollapsed';
 beforeEach(() => {
   // Provide a no-op ResizeObserver (not implemented in jsdom)
   window.ResizeObserver = class {
-    observe()    {}
+    private callback: ResizeObserverCallback;
+
+    constructor(callback: ResizeObserverCallback) {
+      this.callback = callback;
+    }
+
+    observe(target: Element) {
+      this.callback(
+        [{ target, contentRect: { height: 700 } } as ResizeObserverEntry],
+        this as unknown as ResizeObserver,
+      );
+    }
     unobserve()  {}
     disconnect() {}
   };
@@ -421,6 +436,28 @@ describe('stored panelCollapsed preference', () => {
     // Export button still present regardless
     const btn = screen.getByRole('button', { name: /export pulse animation/i });
     expect(btn).toBeTruthy();
+  });
+});
+
+describe('expanded panel resized from 320×480 to 600×800', () => {
+  it('recomputes the scrubber cap and keeps the Export button reachable', async () => {
+    setViewport(320, 480);
+    await renderVideoPage();
+
+    fireEvent.click(screen.getByRole('button', { name: /expand export options/i }));
+    expect(screen.queryByText(/app branding/i)).not.toBeNull();
+
+    act(() => setViewport(600, 800));
+
+    const videoTemplate = screen.getByTestId('video-template');
+    const scrubberBottomOffset = Number(
+      videoTemplate.getAttribute('data-scrubber-bottom-offset'),
+    );
+    expect(scrubberBottomOffset).toBeLessThanOrEqual(800 * 0.6);
+
+    const exportButton = screen.getByRole('button', { name: /export pulse animation/i });
+    expect(exportButton).toBeTruthy();
+    expectElementReachable(exportButton, 'Export button after resize');
   });
 });
 
