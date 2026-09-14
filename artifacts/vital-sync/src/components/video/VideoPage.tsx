@@ -357,7 +357,11 @@ export default function VideoPage() {
       </div>
 
       {/* Export overlay — bottom-center */}
-      <div ref={exportPanelRef} className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-3">
+      <div
+        ref={exportPanelRef}
+        data-testid="export-panel"
+        className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-3"
+      >
 
         {/* Branding inputs */}
         {(exportState === 'idle' || exportState === 'done') && !panelCollapsed && (
@@ -501,7 +505,10 @@ export default function VideoPage() {
           </p>
         )}
         {exportState === 'exporting' && (
-          <p className="text-[10px] font-medium text-white/25 tracking-widest uppercase">
+          <p
+            data-testid="export-countdown"
+            className="text-[10px] font-medium text-white/25 tracking-widest uppercase"
+          >
             Rendering {pct < 100 ? `${10 - Math.round(pct / 10)}s remaining…` : 'finishing…'}
           </p>
         )}

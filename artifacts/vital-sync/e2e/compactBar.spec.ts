@@ -211,6 +211,29 @@ for (const vp of VIEWPORTS) {
       await assertWithinViewport(exportBtn, vp.width, vp.height, 'Export button');
     });
 
+    test('countdown keeps the exporting panel and Export button within the short-window budget', async ({ page }) => {
+      await gotoVideoPage(page);
+
+      const exportBtn = page.getByRole('button', { name: /export pulse animation/i });
+      await exportBtn.click();
+
+      const countdown = page.getByTestId('export-countdown');
+      const exportPanel = page.getByTestId('export-panel');
+      await expect(countdown).toContainText(/remaining|finishing/i);
+      await expect(exportBtn).toContainText(/rendering/i);
+
+      const [panelBox] = await Promise.all([
+        assertWithinViewport(exportPanel, vp.width, vp.height, 'Export panel with countdown'),
+        assertWithinViewport(exportBtn, vp.width, vp.height, 'Export button with countdown'),
+        assertWithinViewport(countdown, vp.width, vp.height, 'Export countdown'),
+      ]);
+
+      expect(
+        panelBox.height,
+        `Export panel (${panelBox.height}px) must fit within 60% of the ${vp.height}px viewport`,
+      ).toBeLessThanOrEqual(vp.height * 0.6);
+    });
+
     test('Export button is enabled and not covered by another element', async ({ page }) => {
       await gotoVideoPage(page);
 
