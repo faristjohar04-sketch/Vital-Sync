@@ -3,6 +3,7 @@ import { db } from "@workspace/db";
 import { squadsTable, userSquadTable, missionsTable, workoutsTable } from "@workspace/db";
 import { and, eq, gte, inArray } from "drizzle-orm";
 import { type AuthedRequest } from "../middlewares/requireAuth";
+import { filterVisibleSquads } from "./squad-visibility";
 
 const router = Router();
 
@@ -170,6 +171,14 @@ async function getMembership(userId: string) {
   return membership;
 }
 
+async function getActiveMemberSquadIds(userId: string) {
+  const memberships = await db
+    .select({ squadId: userSquadTable.squadId })
+    .from(userSquadTable)
+    .where(and(eq(userSquadTable.userId, userId), eq(userSquadTable.status, "active")));
+  return new Set(memberships.map((membership) => membership.squadId));
+}
+
 async function getTodayCompletion(userId: string) {
   const [todayMission] = await db
     .select({ completed: missionsTable.completed })
@@ -217,13 +226,15 @@ async function getMySquadPayload(userId: string) {
   };
 }
 
-router.get("/squads", async (_req, res) => {
+router.get("/squads", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   await ensureDefaultSquads();
   const squads = await db
     .select()
     .from(squadsTable)
     .where(eq(squadsTable.status, "active"));
-  const stats = await Promise.all(squads.map(getRealSquadStats));
+  const visibleSquads = filterVisibleSquads(squads, await getActiveMemberSquadIds(userId));
+  const stats = await Promise.all(visibleSquads.map(getRealSquadStats));
   res.json(stats.map(({ weeklyCompletionPct: _weeklyCompletionPct, weeklyXp: _weeklyXp, consistencyDays: _consistencyDays, ...squad }) => squad));
 });
 
@@ -271,14 +282,16 @@ router.post("/squads/join", async (req, res) => {
   res.json(await getMySquadPayload(userId));
 });
 
-router.get("/squads/leaderboard", async (_req, res) => {
+router.get("/squads/leaderboard", async (req, res) => {
+  const { userId } = req as AuthedRequest;
   await ensureDefaultSquads();
   const squads = await db
     .select()
     .from(squadsTable)
     .where(eq(squadsTable.status, "active"));
+  const visibleSquads = filterVisibleSquads(squads, await getActiveMemberSquadIds(userId));
 
-  const entries = await Promise.all(squads.map(async (squad) => {
+  const entries = await Promise.all(visibleSquads.map(async (squad) => {
     const stats = await getRealSquadStats(squad);
     const { weeklyCompletionPct, weeklyXp, consistencyDays, ...squadStats } = stats;
     return { squad: squadStats, weeklyCompletionPct, weeklyXp, consistencyDays };

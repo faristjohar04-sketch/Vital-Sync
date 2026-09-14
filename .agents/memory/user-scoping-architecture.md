@@ -32,10 +32,21 @@ All other tables: `userId TEXT` column = same Clerk user ID directly (no FK to p
 profile (clerkId), workouts, meals, water_logs, meal_checkins, recovery_logs, user_goals, missions, badges, boss_battles, challenges, challenge_days, daily_reward, user_squad, push_subscriptions, coach_messages
 
 ## Migration approach
-Raw SQL via pg pool (drizzle-kit push requires TTY for interactive prompts).
-All columns: `ALTER TABLE x ADD COLUMN IF NOT EXISTS user_id TEXT` (nullable).
-Partial unique indexes used for profile.clerk_id and user_goals.user_id (WHERE NOT NULL) to allow multiple NULL rows for historical data.
+Historical ownership columns remain physically nullable because pre-scoping data
+cannot be assigned to users without evidence. For fields that must be owned on
+new writes, use a `NOT VALID` non-null CHECK: PostgreSQL enforces it for new or
+updated rows without scanning or rewriting legacy NULL rows.
 
-**Why:** Existing rows predate multi-user support. Making the column nullable means zero data loss. NULL rows never match any authenticated userId query, so they're silently isolated.
+Do not add foreign keys from Clerk IDs to `profile.clerk_id` unless the product
+first guarantees that every authenticated identity has a local profile row.
+External Clerk identity is currently authoritative.
 
-**How to apply:** Any future table needing user scoping should follow this pattern. Always add userId nullable, apply partial unique index if it's a singleton-per-user table, update getOrCreate* helpers to take userId, add eq(table.userId, userId) to all queries.
+**Why:** Development and production contain substantial legitimate legacy/global
+NULL rows. A direct `SET NOT NULL` or invented backfill would lose data or assign
+false ownership, while an FK to a non-guaranteed profile row can reject valid
+authenticated writes.
+
+**How to apply:** Scope all routes by authenticated Clerk ID, keep legacy NULL
+rows fail-closed, use `NOT VALID` checks to harden future writes, and add parent
+FKs only after orphan preconditions pass. Validate same-named constraint/index
+definitions on migration reruns instead of trusting names alone.

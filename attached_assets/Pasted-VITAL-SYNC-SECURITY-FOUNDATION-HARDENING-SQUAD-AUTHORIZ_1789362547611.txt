@@ -1,0 +1,606 @@
+VITAL SYNC — SECURITY FOUNDATION HARDENING
+SQUAD AUTHORIZATION + DATABASE OWNERSHIP INTEGRITY
+
+You are modifying the EXISTING Vital Sync product in REPLIT.
+
+This is a SECURITY + DATA-INTEGRITY hardening task.
+
+DO NOT rebuild the app.
+DO NOT redesign the product.
+DO NOT begin Stage 3.25.
+DO NOT build new Squad product features.
+DO NOT implement Apple Health.
+DO NOT modify marketing.
+DO NOT migrate infrastructure.
+
+The purpose of this task is to fix two currently verified product risks before further feature development:
+
+1. Squad authorization/privacy
+2. Database-level ownership integrity
+
+==================================================
+1. VERIFIED CURRENT PROBLEMS
+==================================================
+
+Recent product intelligence re-verified that:
+
+A. GET /squads and GET /squads/leaderboard currently do not enforce authenticated access correctly.
+
+B. Squad privacy is not enforced even though a privacy field exists.
+
+C. Some user ownership columns such as profile.clerkId and workouts.userId remain nullable.
+
+D. Ownership relationships are not protected by database-level foreign-key / NOT NULL constraints.
+
+E. Route-level user scoping exists and should be preserved.
+
+This task must harden the foundation without breaking existing users or data.
+
+==================================================
+2. OBJECTIVES
+==================================================
+
+Implement:
+
+A. Proper authenticated Squad access.
+
+B. Privacy-aware Squad visibility.
+
+C. Server-side authorization based on authenticated identity.
+
+D. Database-level ownership constraints where safe.
+
+E. Safe migration of legacy nullable ownership data.
+
+F. Regression tests proving cross-user isolation.
+
+==================================================
+3. AUDIT FIRST
+==================================================
+
+Before changing anything, inspect:
+
+- auth middleware
+- Clerk/session identity handling
+- Squad routes
+- Squad leaderboard routes
+- Squad storage/service layer
+- Squad privacy field
+- Squad membership model
+- profile table
+- workouts table
+- any other user-owned tables
+- existing migrations
+- legacy/null ownership rows
+- seed/dev data
+- current tests
+
+Return a short implementation plan before editing.
+
+Do not guess table names or route structures.
+
+==================================================
+4. AUTHENTICATED SQUAD ROUTES
+==================================================
+
+Fix all Squad read/write routes so authenticated identity is mandatory where product behavior requires it.
+
+At minimum audit:
+
+GET /squads
+
+GET /squads/leaderboard
+
+and any related:
+
+create
+join
+leave
+member
+stats
+leaderboard
+activity
+update
+delete
+
+routes.
+
+Do not accept client-supplied user IDs as authority when authenticated user identity already exists server-side.
+
+==================================================
+5. SQUAD PRIVACY MODEL
+==================================================
+
+Use the existing privacy field/model.
+
+Do not invent a completely new social/privacy system.
+
+Implement clear access behavior based on current product semantics.
+
+Examples:
+
+PUBLIC squad:
+may be discoverable to authenticated users if that matches intended behavior.
+
+PRIVATE squad:
+must NOT be exposed to unrelated users unless they have valid membership/invite/authorization under existing product rules.
+
+If the existing model has different privacy values, use those.
+
+Do not silently redefine them.
+
+==================================================
+6. LEADERBOARD PRIVACY
+==================================================
+
+The leaderboard must not leak private Squad information.
+
+Audit:
+
+- squad names
+- member names
+- member IDs
+- activity totals
+- completion stats
+- ranking rows
+- aggregate stats
+
+Ensure users only see data they are allowed to see.
+
+Do not return private Squad details just because a leaderboard endpoint is read-only.
+
+==================================================
+7. AUTHORIZATION SERVICE / HELPER
+==================================================
+
+If authorization logic is currently duplicated across routes, create or extend a small reusable helper.
+
+Conceptually:
+
+canViewSquad(userId, squadId)
+canManageSquad(userId, squadId)
+isSquadMember(userId, squadId)
+
+Use names consistent with the codebase.
+
+Do NOT build full Owner/Admin/Member role architecture unless it already exists.
+
+That belongs to Stage 3.5.
+
+==================================================
+8. DO NOT BUILD STAGE 3.5 FEATURES
+==================================================
+
+Do NOT add:
+
+- invite system
+- new roles
+- owner/admin UI
+- Squad challenges
+- social feed
+- moderation system
+- new member-management UX
+
+unless a minimal internal check is strictly required to enforce current access.
+
+This task is security hardening only.
+
+==================================================
+9. DATABASE OWNERSHIP AUDIT
+==================================================
+
+Audit all important user-owned tables.
+
+At minimum inspect:
+
+- profile ownership
+- workout ownership
+
+Also check:
+
+- missions
+- recovery
+- nutrition
+- analytics
+- coach messages
+- directives if any exist
+- squads/memberships
+- challenges
+- push subscriptions
+
+Identify which tables currently rely only on application-level scoping.
+
+==================================================
+10. NOT NULL OWNERSHIP
+==================================================
+
+Where a row must always belong to a user:
+
+migrate ownership columns toward NOT NULL.
+
+Do not blindly apply NOT NULL before checking legacy rows.
+
+First determine:
+
+- how many NULL rows exist
+- whether they are valid legacy rows
+- whether they can be safely backfilled
+- whether they should be archived/deleted
+- whether they belong to seed/demo/test data
+
+Do not fabricate ownership.
+
+==================================================
+11. FOREIGN KEY ENFORCEMENT
+==================================================
+
+Where architecture allows, enforce ownership relationships using database-level foreign keys.
+
+Example conceptually:
+
+workouts.userId
+→ canonical user/profile ownership key
+
+Do not force a foreign key to the wrong identity model.
+
+If Clerk IDs are stored directly and there is no canonical local users table suitable for FK enforcement, document the limitation and use the strongest safe database constraint available.
+
+Do not create a fake local identity model solely to satisfy this task.
+
+==================================================
+12. LEGACY DATA MIGRATION
+==================================================
+
+Handle existing nullable ownership rows safely.
+
+Use one of:
+
+- verified backfill
+- quarantine/archive
+- seed-data cleanup
+- explicit legacy handling
+
+Never assign orphan rows to random/current users.
+
+Migration must be reversible where practical.
+
+==================================================
+13. MIGRATION SAFETY
+==================================================
+
+Use proper migrations.
+
+Do NOT:
+
+- manually mutate production tables ad hoc
+- drop tables
+- reset the database
+- wipe user data
+- recreate schemas from scratch
+
+Include:
+
+- migration file
+- precondition checks
+- clear failure behavior
+- rollback strategy where feasible
+
+==================================================
+14. USER ISOLATION
+==================================================
+
+Verify existing route-level scoping remains intact.
+
+Test that:
+
+User A cannot:
+
+- read User B profile
+- read User B workouts
+- mutate User B workouts
+- access User B private Squad
+- see User B private Squad leaderboard data
+
+User B must have reciprocal protection.
+
+==================================================
+15. SQUAD DISCOVERY
+==================================================
+
+If public Squad discovery exists:
+
+preserve it.
+
+But ensure:
+
+- only public squads appear
+- private squads do not leak
+- membership-only/private data is hidden
+- authenticated access rules are consistent
+
+If current product does not support discovery, do not invent it.
+
+==================================================
+16. SQUAD MEMBER ACCESS
+==================================================
+
+Members should retain access to the Squad data they are legitimately allowed to see.
+
+Do not accidentally lock valid members out while fixing public/private visibility.
+
+Test:
+
+member
+non-member
+private squad
+public squad
+
+combinations.
+
+==================================================
+17. API RESPONSES
+==================================================
+
+For unauthorized access:
+
+use consistent API behavior.
+
+Prefer existing conventions such as:
+
+401 unauthenticated
+403 authenticated but forbidden
+404 where hiding resource existence is more appropriate
+
+Do not leak whether a private Squad exists if the current security model should conceal it.
+
+==================================================
+18. ERROR HANDLING
+==================================================
+
+Authorization failures must:
+
+- not crash the app
+- not leak internal details
+- not log secrets/tokens
+- provide usable client responses
+
+==================================================
+19. WEB + MOBILE REGRESSION
+==================================================
+
+Audit both web and mobile Squad consumers.
+
+Ensure the authorization change does not cause:
+
+- infinite loading
+- crashes
+- broken dashboard state
+- unhandled 401/403
+- stale cached private data
+
+Fix only compatibility issues directly caused by this security change.
+
+Do not redesign Squad UI.
+
+==================================================
+20. TESTS — AUTHENTICATION
+==================================================
+
+Add tests proving:
+
+Unauthenticated:
+
+GET /squads
+→ denied if authentication is required
+
+GET /squads/leaderboard
+→ denied if authentication is required
+
+Authenticated valid user:
+→ permitted according to privacy/membership rules
+
+==================================================
+21. TESTS — PRIVACY
+==================================================
+
+Create cases for:
+
+PUBLIC squad + non-member
+
+PRIVATE squad + member
+
+PRIVATE squad + non-member
+
+PRIVATE squad + unauthenticated user
+
+Verify private data never leaks.
+
+==================================================
+22. TESTS — LEADERBOARD
+==================================================
+
+Verify leaderboard output respects privacy.
+
+Test:
+
+- allowed member
+- unrelated user
+- unauthenticated user
+
+Ensure private rankings/member data cannot be enumerated.
+
+==================================================
+23. TESTS — DATABASE CONSTRAINTS
+==================================================
+
+Verify:
+
+- new invalid NULL ownership writes fail where ownership is required
+- invalid cross-user/invalid FK writes fail where FK applies
+- valid existing write paths still work
+- migration does not break legitimate legacy data
+
+==================================================
+24. TESTS — CROSS-USER ISOLATION
+==================================================
+
+Explicitly test:
+
+User A creates data.
+
+User B cannot:
+
+- fetch it
+- update it
+- delete it
+- attach it to their own account
+- discover it through Squad endpoints where private
+
+==================================================
+25. TESTS — EXISTING PRODUCT
+==================================================
+
+Run regression tests for:
+
+auth
+profiles
+workouts
+missions
+nutrition
+recovery
+Squads
+analytics
+mobile/web API consumers
+
+No regressions should be introduced.
+
+==================================================
+26. SECURITY REVIEW
+==================================================
+
+Before finishing, inspect touched code for:
+
+- trusting client user IDs
+- missing auth middleware
+- missing ownership checks
+- privacy bypasses
+- nullable ownership
+- unsafe raw queries
+- accidental data over-fetch
+- verbose sensitive logs
+
+==================================================
+27. DO NOT TOUCH THESE AREAS
+==================================================
+
+Do NOT implement:
+
+Alignment → Directive → Mission
+
+Apple Health
+
+training depth
+
+AI Coach expansion
+
+fatigue-aware streaks
+
+new marketing copy
+
+new monetization logic
+
+new infrastructure
+
+new social features
+
+==================================================
+28. REQUIRED FINAL REPORT
+==================================================
+
+Return:
+
+VITAL SYNC SECURITY FOUNDATION HARDENING REPORT
+
+Include:
+
+1. Existing architecture audited
+
+2. Files changed
+
+3. Routes secured
+
+4. Squad privacy behavior before
+
+5. Squad privacy behavior after
+
+6. Leaderboard behavior before
+
+7. Leaderboard behavior after
+
+8. Ownership columns audited
+
+9. Nullable ownership rows discovered
+
+10. Legacy data handling
+
+11. DB constraints added
+
+12. Foreign keys added
+
+13. Constraints intentionally NOT added and why
+
+14. Migrations created
+
+15. Auth helper/service changes
+
+16. Web/mobile compatibility changes
+
+17. Tests added
+
+18. Regression test results
+
+19. Remaining security limitations
+
+20. Deferred Stage 3.5 work
+
+Then explicitly answer:
+
+A. Can an unauthenticated user list Squads?
+
+B. Can an unauthenticated user access Squad leaderboard data?
+
+C. Can a non-member view a private Squad?
+
+D. Can a non-member enumerate private Squad member/activity data?
+
+E. Are user-owned rows protected by database constraints where technically safe?
+
+F. Are required ownership fields still nullable anywhere important?
+
+G. Were any legacy rows assigned to users without verified ownership?
+
+H. Can User A read or mutate User B's data?
+
+I. Were Squad invites/roles/challenges intentionally left for Stage 3.5?
+
+J. Was Stage 3.25 left untouched?
+
+==================================================
+29. STOP CONDITION
+==================================================
+
+After implementation, migration validation, security testing, and the report:
+
+STOP.
+
+Do not begin Stage 3.25.
+
+Do not begin Stage 3.5.
+
+Do not implement Apple Health.
+
+Do not modify marketing.
+
+Do not migrate infrastructure.
+
+Wait for approval.
