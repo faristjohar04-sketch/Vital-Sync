@@ -4,15 +4,17 @@ import { Redirect, Tabs } from "expo-router";
 import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import React, { useEffect, useRef, useState } from "react";
-import { Platform, StyleSheet, View, useColorScheme } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { Platform, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
 import { useAuth } from "@clerk/expo";
-import { trackAnalyticsEvent } from "@workspace/api-client-react";
+import {
+  getGetOnboardingQueryKey,
+  trackAnalyticsEvent,
+  useGetOnboarding,
+} from "@workspace/api-client-react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { useColors } from "@/hooks/useColors";
-
-const ONBOARDING_KEY = "vs_onboarding_v1";
 
 function NativeTabLayout() {
   return (
@@ -145,8 +147,18 @@ function ClassicTabLayout() {
 
 export default function TabLayout() {
   const { isSignedIn, isLoaded } = useAuth();
-  const [onboardingChecked, setOnboardingChecked] = useState(false);
-  const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const {
+    data: onboarding,
+    isLoading: onboardingLoading,
+    isError: onboardingError,
+    refetch: retryOnboarding,
+    isFetching: onboardingRetrying,
+  } = useGetOnboarding({
+    query: {
+      queryKey: getGetOnboardingQueryKey(),
+      enabled: isLoaded && !!isSignedIn,
+    },
+  });
   const hasTrackedSession = useRef(false);
 
   useEffect(() => {
@@ -164,21 +176,68 @@ export default function TabLayout() {
     }
   }, [isSignedIn]);
 
-  useEffect(() => {
-    if (!isLoaded || !isSignedIn) return;
-    AsyncStorage.getItem(ONBOARDING_KEY).then((val) => {
-      setNeedsOnboarding(!val);
-      setOnboardingChecked(true);
-    });
-  }, [isLoaded, isSignedIn]);
-
   if (!isLoaded) return null;
   if (!isSignedIn) return <Redirect href="/(auth)/sign-in" />;
-  if (!onboardingChecked) return null;
-  if (needsOnboarding) return <Redirect href="/onboarding" />;
+  if (onboardingLoading) return null;
+  if (onboardingError || !onboarding) {
+    return (
+      <View style={gateStyles.root}>
+        <Feather name="wifi-off" size={24} color="#00e647" />
+        <Text style={gateStyles.title}>COULD NOT LOAD YOUR PROFILE</Text>
+        <Text style={gateStyles.message}>Check your connection, then try again.</Text>
+        <Pressable
+          testID="onboarding-gate-retry"
+          disabled={onboardingRetrying}
+          onPress={() => void retryOnboarding()}
+          style={[gateStyles.button, onboardingRetrying && gateStyles.buttonDisabled]}
+        >
+          <Text style={gateStyles.buttonText}>{onboardingRetrying ? "RETRYING…" : "TRY AGAIN"}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  if (!onboarding.completed) return <Redirect href="/onboarding" />;
 
   if (isLiquidGlassAvailable()) {
     return <NativeTabLayout />;
   }
   return <ClassicTabLayout />;
 }
+
+const gateStyles = StyleSheet.create({
+  root: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 28,
+    backgroundColor: "#050507",
+  },
+  title: {
+    marginTop: 18,
+    color: "#f5f5f8",
+    fontFamily: "Inter_700Bold",
+    fontSize: 16,
+    letterSpacing: 1.2,
+    textAlign: "center",
+  },
+  message: {
+    marginTop: 8,
+    color: "#858795",
+    fontSize: 13,
+    textAlign: "center",
+  },
+  button: {
+    marginTop: 22,
+    borderRadius: 12,
+    backgroundColor: "#00e647",
+    paddingHorizontal: 28,
+    paddingVertical: 14,
+  },
+  buttonDisabled: { opacity: 0.6 },
+  buttonText: {
+    color: "#050507",
+    fontFamily: "Inter_700Bold",
+    fontSize: 11,
+    letterSpacing: 1.5,
+  },
+});
