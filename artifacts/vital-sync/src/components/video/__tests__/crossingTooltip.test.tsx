@@ -416,3 +416,71 @@ describe('crossing tooltip — timer cancelled when scrubbing starts during auto
     expect(screen.queryByText('Tagline in')).toBeNull();
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Suite 3 — Auto-dismiss: each crossing gets one full second of visibility
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('crossing tooltip — auto-dismiss timer', () => {
+  it('dismisses the tooltip 1 second after a crossing without user interaction', () => {
+    const mv = makeAnimTimeMV();
+    render(
+      <VideoTemplate
+        animTime={mv as never}
+        scrubTime={null}
+        onScrub={() => {}}
+      />,
+    );
+
+    act(() => {
+      fireAnimTimeChange(1.9);
+      fireAnimTimeChange(2.05);
+    });
+    expect(screen.queryByText('Title in')).not.toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(screen.queryByText('Title in')).toBeNull();
+  });
+
+  it('resets the 1 second window when a second crossing occurs', () => {
+    const mv = makeAnimTimeMV();
+    render(
+      <VideoTemplate
+        animTime={mv as never}
+        scrubTime={null}
+        onScrub={() => {}}
+      />,
+    );
+
+    // T=0: first crossing starts timer A, due at T=1000.
+    act(() => {
+      fireAnimTimeChange(1.9);
+      fireAnimTimeChange(2.05);
+    });
+    expect(screen.queryByText('Title in')).not.toBeNull();
+
+    // T=500: second crossing clears timer A and starts timer B, due at T=1500.
+    act(() => {
+      vi.advanceTimersByTime(500);
+      fireAnimTimeChange(3.9);
+      fireAnimTimeChange(4.05);
+    });
+    expect(screen.queryByText('Title in')).toBeNull();
+    expect(screen.queryByText('Tagline in')).not.toBeNull();
+
+    // T=1000: timer A's former deadline must not dismiss the second tooltip.
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.queryByText('Tagline in')).not.toBeNull();
+
+    // T=1500: timer B reaches its own full 1-second deadline.
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.queryByText('Tagline in')).toBeNull();
+  });
+});
