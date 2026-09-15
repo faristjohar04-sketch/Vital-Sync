@@ -1,0 +1,810 @@
+VITAL SYNC — SECURITY FOUNDATION
+PRODUCTION PUBLICATION & VERIFICATION
+
+You are working on the EXISTING Vital Sync application in Replit.
+
+This is a narrowly scoped production security publication task.
+
+DO NOT redesign security architecture.
+DO NOT rebuild Squads.
+DO NOT begin Stage 3.5.
+DO NOT modify Stage 3.25.
+DO NOT implement new product features.
+DO NOT modify AI Coach, Alignment, Directive, Missions, XP, Streaks,
+Recovery, Training, Nutrition, or Analytics unless a compatibility issue
+caused directly by this migration is discovered.
+
+The security hardening implementation already exists and has passed
+development validation.
+
+Your job is to safely determine the correct production publication path,
+publish the EXISTING security changes through that path, and verify that
+production behaves correctly.
+
+==================================================
+1. CURRENT VERIFIED STATE
+==================================================
+
+A completed security audit established that:
+
+- Clerk authentication already protects all current Squad routes.
+- GET /squads requires authentication.
+- GET /squads/my requires authentication.
+- GET /squads/leaderboard requires authentication.
+- POST /squads/join requires authentication.
+
+The original claim that these routes were unauthenticated was stale.
+
+The actual confirmed vulnerability was different:
+
+Authenticated users could enumerate private Squad names and aggregate
+performance information even when they were not members.
+
+That vulnerability has now been fixed in development.
+
+Current intended visibility policy:
+
+PUBLIC SQUAD
+→ visible to authenticated users.
+
+PRIVATE SQUAD
+→ visible only to active members.
+
+PRIVATE SQUAD + NON-MEMBER
+→ invisible.
+
+Filtering must occur BEFORE member IDs, mission/workout activity, aggregate
+statistics, XP, completion rates, consistency, or streak information are
+computed.
+
+==================================================
+2. EXISTING SECURITY IMPLEMENTATION
+==================================================
+
+The completed security task changed:
+
+artifacts/api-server/src/routes/squads.ts
+
+artifacts/api-server/src/routes/squad-visibility.ts
+
+lib/db/migrations/0003_security_foundation.sql
+
+Regression tests were also added.
+
+DO NOT recreate these implementations unless verification proves that the
+current source differs from the audited implementation.
+
+Treat the existing code as the starting point.
+
+==================================================
+3. EXISTING MIGRATION
+==================================================
+
+The security migration already exists:
+
+lib/db/migrations/0003_security_foundation.sql
+
+It was designed to be:
+
+- legacy-safe
+- idempotent
+- non-destructive
+- explicit about preconditions
+- safe against orphan relationships
+- safe against unsupported values
+- rerunnable
+- rollback-documented
+
+Development validation already showed:
+
+- transactional dry run passed
+- development application passed
+- idempotent dry rerun passed
+- idempotent real rerun passed
+- new NULL profile write rejected
+- new NULL membership write rejected
+- invalid Squad FK rejected
+- valid owned workout write succeeded
+- zero probe rows remained
+
+DO NOT create migration 0004 merely to duplicate migration 0003.
+
+First determine whether 0003 has actually reached production.
+
+==================================================
+4. CRITICAL RULE — DO NOT GUESS PRODUCTION STATE
+==================================================
+
+Before writing to production, determine:
+
+A. What database production currently uses.
+
+B. What migration mechanism this Replit project actually uses.
+
+C. Whether migration 0003 has already been applied.
+
+D. Whether the production schema already contains any/all of the constraints.
+
+E. Whether the production data still satisfies the migration preconditions.
+
+F. Whether the current deployment contains the Squad privacy fix.
+
+Do not infer deployment from development state.
+
+Do not infer migration state from filenames.
+
+Do not infer production state from Git history alone.
+
+VERIFY.
+
+==================================================
+5. IDENTIFY THE NORMAL PUBLICATION PATH
+==================================================
+
+Audit the current Replit project and determine the established production
+publication mechanism.
+
+Inspect relevant:
+
+- Replit deployment configuration
+- package scripts
+- migration scripts
+- Drizzle configuration
+- database tooling
+- deployment hooks
+- production database configuration
+- existing migration history
+- project documentation
+
+Use the EXISTING supported mechanism.
+
+DO NOT invent a new deployment pipeline.
+
+DO NOT manually execute arbitrary SQL against production if the project has
+an established migration/publication mechanism.
+
+==================================================
+6. PRE-PUBLICATION PRODUCTION AUDIT
+==================================================
+
+Before any production write, perform a READ-ONLY production audit.
+
+Check the tables/relationships affected by migration 0003.
+
+Confirm:
+
+- tables exist
+- expected columns exist
+- constraint names do not conflict
+- current foreign-key relationships are compatible
+- no unexpected orphan rows would cause validated FKs to fail
+- enum/vocabulary values satisfy migration assumptions
+- existing legacy NULL ownership rows remain understood
+- migration preconditions still hold
+
+Produce a concise:
+
+PRODUCTION MIGRATION READINESS
+
+PASS
+
+or
+
+BLOCKED
+
+Do not publish if BLOCKED.
+
+==================================================
+7. LEGACY OWNERSHIP RULE
+==================================================
+
+The existing security design intentionally preserves historical NULL rows.
+
+DO NOT:
+
+- assign legacy rows to the current user
+- assign them to random users
+- infer ownership
+- delete them
+- rewrite them
+- backfill ownership without verified evidence
+
+Historical NULL rows should remain fail-closed.
+
+The migration's purpose is to prevent NEW or UPDATED invalid ownership
+states while preserving unresolved historical data.
+
+==================================================
+8. OWNERSHIP PROTECTION
+==================================================
+
+The existing migration adds legacy-safe ownership checks for new writes to
+important user-owned data including:
+
+- profiles
+- workouts
+- missions
+- recovery logs
+- meals
+- meal check-ins
+- water logs
+- user goals
+- daily rewards
+- badges
+- coach messages
+- Squad memberships
+- web push subscriptions
+
+Preserve this design.
+
+Do not broaden constraints blindly.
+
+==================================================
+9. INTENTIONALLY NULLABLE/GLOBAL DATA
+==================================================
+
+Do not incorrectly force ownership onto data with legitimate anonymous,
+historical, or global semantics.
+
+Existing intentionally excluded areas include:
+
+- anonymous analytics events
+- historical Expo push tokens
+- global Squad ownership fields where appropriate
+- global challenge templates
+- global challenge days
+- global boss-battle templates
+
+Do not change these semantics in this task.
+
+==================================================
+10. CLERK IDENTITY
+==================================================
+
+Do NOT add database foreign keys to Clerk IDs merely for stronger-looking
+schema constraints.
+
+Clerk is the external authoritative identity provider.
+
+The existing audit determined that Vital Sync does not guarantee that every
+authenticated Clerk user has a local profile row before every possible
+owned write.
+
+Preserve this architecture unless independently proven otherwise.
+
+==================================================
+11. PARENT FOREIGN KEYS
+==================================================
+
+The existing migration adds validated parent foreign keys for:
+
+user_squad.squad_id
+→ squads.id
+
+challenge_days.challenge_id
+→ challenges.id
+
+meal_checkins.meal_id
+→ meals.id
+
+missions.directive_id
+→ directives.id
+
+Verify the production preconditions before applying them.
+
+Do not bypass failed FK preconditions.
+
+If unexpected production orphans exist:
+
+STOP.
+
+Report them.
+
+Do not automatically delete or reassign them.
+
+==================================================
+12. SQUAD VOCABULARY CONSTRAINTS
+==================================================
+
+Preserve existing constraints for:
+
+- Squad privacy vocabulary
+- Squad join-method vocabulary
+- Squad status vocabulary
+- membership role/status vocabulary
+- maximum one active membership per non-null user
+
+Before publication, verify current production values are compatible.
+
+If unsupported production values exist:
+
+STOP.
+
+Do not silently normalize them.
+
+==================================================
+13. PUBLICATION DECISION
+==================================================
+
+After the read-only audit:
+
+IF READY:
+
+Publish the existing migration through the normal production publication
+path.
+
+IF ALREADY APPLIED:
+
+Do not reapply unnecessarily.
+
+Verify it instead.
+
+IF BLOCKED:
+
+Do not force migration.
+
+Return the exact blocker.
+
+==================================================
+14. DO NOT MANUALLY MUTATE LEGACY DATA
+==================================================
+
+This is critical.
+
+Do not make production "pass" the migration by changing user data.
+
+Do not:
+
+UPDATE legacy rows
+
+DELETE legacy rows
+
+assign ownership
+
+change Squad membership
+
+change analytics ownership
+
+change user profiles
+
+change challenge data
+
+unless a separate approved remediation explicitly authorizes it.
+
+==================================================
+15. APPLICATION DEPLOYMENT
+==================================================
+
+Verify whether the application-side Squad privacy changes are already part
+of the production deployment.
+
+Specifically verify production is running the behavior represented by:
+
+artifacts/api-server/src/routes/squads.ts
+
+and
+
+artifacts/api-server/src/routes/squad-visibility.ts
+
+If application deployment is required:
+
+use the normal Replit publication/deployment mechanism.
+
+Do not introduce a new hosting strategy.
+
+==================================================
+16. POST-PUBLICATION DATABASE VERIFICATION
+==================================================
+
+After successful migration publication, inspect production READ-ONLY.
+
+Verify the intended constraints exist.
+
+Confirm migration publication did not:
+
+- delete legacy rows
+- invent ownership
+- alter unrelated user data
+- create duplicate constraints
+- create orphan relationships
+- break expected global/anonymous data semantics
+
+Compare relevant pre/post counts where safely available.
+
+==================================================
+17. SAFE NEGATIVE WRITE TESTING
+==================================================
+
+Do NOT create destructive production probe data casually.
+
+Prefer:
+
+- schema inspection
+- transaction rollback tests if supported safely
+- staging-equivalent validation
+- existing production-safe validation mechanisms
+
+If a write probe would persist production data:
+
+DO NOT perform it unless the existing project has an established safe
+production verification mechanism.
+
+The development write probes have already passed.
+
+Production verification should prioritize non-destructive evidence.
+
+==================================================
+18. PRODUCTION SQUAD AUTH VERIFICATION
+==================================================
+
+Verify actual production behavior.
+
+Unauthenticated:
+
+GET /squads
+→ 401
+
+GET /squads/leaderboard
+→ 401
+
+POST /squads/join
+→ 401
+
+and any other current protected Squad endpoint should remain authenticated.
+
+Do not weaken Clerk middleware.
+
+==================================================
+19. PRIVATE SQUAD VERIFICATION
+==================================================
+
+Using safe existing test accounts/data if available, verify:
+
+PUBLIC SQUAD
+→ visible as expected.
+
+PRIVATE SQUAD + ACTIVE MEMBER
+→ visible.
+
+PRIVATE SQUAD + UNRELATED AUTHENTICATED USER
+→ NOT visible.
+
+The unrelated user must not receive:
+
+- Squad name
+- description
+- membership count
+- completion totals
+- completion percentage
+- weekly streak
+- XP
+- aggregate activity information
+
+Do not create fake production users solely for this test unless an existing
+approved testing mechanism supports it.
+
+==================================================
+20. LEADERBOARD PRIVACY
+==================================================
+
+Verify the production leaderboard uses the same visibility policy.
+
+An unrelated authenticated user must not discover private Squad data
+through leaderboard responses.
+
+Privacy filtering must happen before aggregate statistics are exposed.
+
+==================================================
+21. USER ISOLATION REGRESSION
+==================================================
+
+Reverify representative authenticated ownership behavior.
+
+At minimum confirm existing tested behavior remains true for:
+
+- workouts
+- missions
+- recovery
+- nutrition
+- Directives
+
+Do not attempt a massive security rewrite.
+
+This is regression verification.
+
+==================================================
+22. RUN EXISTING TEST SUITE
+==================================================
+
+Run the relevant existing automated tests.
+
+The previous development baseline was:
+
+10 API test files passed
+39 API tests passed
+API production build passed
+shared-library typecheck passed
+web typecheck passed
+mobile typecheck passed
+
+Compare the new result against that baseline.
+
+Any regression must be investigated before declaring success.
+
+==================================================
+23. HEALTH VERIFICATION
+==================================================
+
+After publication/deployment, verify:
+
+- API starts normally
+- health endpoint reports healthy
+- authentication middleware initializes
+- database connectivity works
+- web application loads
+- mobile API compatibility remains intact
+- Squad requests behave correctly
+
+Do not rely only on deployment status.
+
+==================================================
+24. OBSERVABILITY
+==================================================
+
+Review logs immediately after publication for:
+
+- migration errors
+- constraint violations
+- database connection errors
+- authentication errors
+- unexpected 500 responses
+- Squad query failures
+- mission/directive FK failures
+- ownership-check failures from legitimate current writes
+
+Do not log private user data or secrets.
+
+==================================================
+25. ROLLBACK READINESS
+==================================================
+
+Before publication, confirm the rollback guidance already documented in
+migration 0003 is understandable and usable.
+
+Do NOT perform a rollback unless publication actually fails and the
+established production procedure requires it.
+
+Do not improvise destructive rollback SQL.
+
+==================================================
+26. SECURITY STATUS AFTER SUCCESS
+==================================================
+
+If everything passes, the correct security state should become:
+
+SQUAD AUTHENTICATION:
+VERIFIED
+
+PRIVATE SQUAD DISCOVERY:
+PROTECTED
+
+PRIVATE SQUAD LEADERBOARD:
+PROTECTED
+
+AUTHENTICATED USER IDENTITY:
+SERVER-DERIVED VIA CLERK
+
+NEW USER-OWNED WRITES:
+DATABASE-HARDENED WHERE TECHNICALLY SAFE
+
+LEGACY NULL OWNERSHIP:
+PRESERVED / FAIL-CLOSED
+
+PRODUCTION MIGRATION 0003:
+APPLIED AND VERIFIED
+
+Do not mark Stage 3.5 complete.
+
+==================================================
+27. MARKETING/INTELLIGENCE CORRECTION
+==================================================
+
+Do NOT modify Workflow 01 or Workflow 02 from Replit.
+
+However, produce a machine-readable/current-state summary if an existing
+product-state export mechanism already exists.
+
+The eventual intelligence correction should communicate:
+
+OLD/STALE CLAIM:
+
+"Squads are unauthenticated / authorization is broken."
+
+CORRECT CURRENT STATE:
+
+"Squad endpoints are authenticated through Clerk. Private Squad
+enumeration has been fixed through membership-aware visibility filtering.
+Database ownership hardening has been published and verified in production."
+
+Remaining limitations:
+
+- private Squad invite flow not implemented
+- owner/admin management not implemented
+- expanded role architecture not implemented
+- member-management UI not implemented
+- Squad challenges not implemented
+
+These belong to Stage 3.5.
+
+==================================================
+28. DO NOT START STAGE 3.5
+==================================================
+
+Do NOT implement:
+
+- invitations
+- Owner/Admin management
+- role expansion
+- member management
+- Squad challenges
+- social feed
+- moderation
+
+This task only publishes/verifies the existing security foundation.
+
+==================================================
+29. DO NOT MODIFY STAGE 3.25
+==================================================
+
+Do NOT change:
+
+- Alignment
+- Directive Engine
+- Mission compatibility
+- Directive persistence
+- Directive analytics
+- Directive UI
+- AI Coach Directive context
+
+Stage 3.25 is a separate product stage.
+
+==================================================
+30. DO NOT MODIFY OTHER ROADMAP STAGES
+==================================================
+
+Do NOT implement:
+
+- Apple Health
+- HealthKit
+- WHOOP
+- Fitbit
+- Garmin
+- Health Connect
+- training depth
+- progressive overload
+- RPE
+- training load
+- Performance Context Service
+- adaptive intelligence
+- fatigue-aware streaks
+- Keep the Promise
+
+==================================================
+31. NO INFRASTRUCTURE MIGRATION
+==================================================
+
+Remain on the existing Replit architecture.
+
+Do NOT introduce:
+
+- Kubernetes
+- Kafka
+- microservices
+- new databases
+- new hosting providers
+- complex queues
+
+==================================================
+32. REQUIRED FINAL REPORT
+==================================================
+
+When finished, return:
+
+VITAL SYNC
+SECURITY FOUNDATION PRODUCTION PUBLICATION REPORT
+
+Include:
+
+1. Production publication mechanism discovered
+2. Production database/environment identified
+3. Migration state before task
+4. Read-only preflight results
+5. Production orphan checks
+6. Production legacy NULL ownership counts
+7. Vocabulary/precondition checks
+8. Application privacy-fix deployment state
+9. Migration publication action
+10. Deployment action
+11. Constraints verified after publication
+12. Legacy data preservation verification
+13. Squad authentication verification
+14. Private Squad visibility verification
+15. Leaderboard privacy verification
+16. User-isolation regression results
+17. Automated test results
+18. Build/typecheck results
+19. API health result
+20. Production log review
+21. Any rollback action
+22. Remaining security limitations
+23. Deferred Stage 3.5 work
+24. Exact files changed, if any
+
+Then explicitly answer:
+
+A. Is migration 0003 now applied to production?
+
+B. Were any legacy rows deleted, reassigned, or given invented ownership?
+
+C. Are new invalid/unowned writes now rejected in production where the
+migration intends them to be?
+
+D. Can an unauthenticated user access Squad discovery or leaderboard data?
+
+E. Can an authenticated non-member enumerate a private Squad or its
+aggregate performance data?
+
+F. Can an active private-Squad member still access their Squad?
+
+G. Is Clerk still the authoritative server-side identity source?
+
+H. Did any legitimate production behavior regress?
+
+I. Were Stage 3.25 and Stage 3.5 left untouched?
+
+J. Is the security foundation now VERIFIED IN PRODUCTION rather than only
+VERIFIED IN DEVELOPMENT?
+
+==================================================
+33. FAILURE CONDITION
+==================================================
+
+If any production precondition fails:
+
+STOP.
+
+Do not force the migration.
+
+Do not alter production data to make it pass.
+
+Do not invent ownership.
+
+Return:
+
+PRODUCTION PUBLICATION BLOCKED
+
+with:
+
+- exact failed precondition
+- affected table/constraint
+- non-sensitive row counts
+- why publication would be unsafe
+- safest remediation options
+
+Wait for approval.
+
+==================================================
+34. SUCCESS STOP CONDITION
+==================================================
+
+If publication and verification succeed:
+
+STOP.
+
+Do not begin Stage 3.25 automatically.
+
+Do not begin Stage 3.5.
+
+Do not implement another roadmap stage.
+
+Return the required report and wait for approval.
