@@ -95,17 +95,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 import { MissionNudgeBanner } from '../components/MissionNudgeBanner';
+import { getMissionCompletionStorageKey } from '../lib/productDay';
 
 // ─── Helpers (mirror the component's internal logic) ─────────────────────────
 
 /**
- * Replicates `getTodayKey()` from MissionNudgeBanner.tsx.
- * Returns the key for "today" as YYYY-MM-DD — evaluated at call time so it
- * always reflects the current clock, even after midnight.
+ * Uses the same UTC product-day helper as the completion writer and nudge.
  */
 function getTodayKey(): string {
-  const d = new Date();
-  return `completed_mission_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return getMissionCompletionStorageKey();
 }
 
 /**
@@ -113,7 +111,7 @@ function getTodayKey(): string {
  * Used by midnight-rollover tests to build explicit date keys.
  */
 function keyForDate(date: Date): string {
-  return `completed_mission_${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return getMissionCompletionStorageKey(date);
 }
 
 /**
@@ -292,7 +290,7 @@ describe('MissionNudgeBanner — midnight rollover', () => {
     jest.useRealTimers();
   });
 
-  it('uses the current calendar date each time a check runs, not the mount date', async () => {
+  it('uses the current UTC product day each time a check runs, not the mount date', async () => {
     // Pin the clock to 23:59 on day 1
     const day1 = new Date('2026-08-12T23:59:00.000Z');
     jest.setSystemTime(day1);
@@ -307,6 +305,14 @@ describe('MissionNudgeBanner — midnight rollover', () => {
     expect(keyDay1).not.toBe(keyDay2);
     expect(keyDay1).toContain('2026-08-12');
     expect(keyDay2).toContain('2026-08-13');
+  });
+
+  it('does not roll over at local midnight before the API UTC product day changes', () => {
+    const beforeLocalMidnight = new Date('2026-08-12T19:59:00.000Z');
+    const afterLocalMidnight = new Date('2026-08-12T20:01:00.000Z');
+
+    expect(keyForDate(beforeLocalMidnight)).toBe('completed_mission_2026-08-12');
+    expect(keyForDate(afterLocalMidnight)).toBe('completed_mission_2026-08-12');
   });
 
   it('shows the banner after midnight even though yesterday\'s mission was completed', async () => {

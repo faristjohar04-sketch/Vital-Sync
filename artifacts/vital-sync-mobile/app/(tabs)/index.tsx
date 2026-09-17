@@ -65,11 +65,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
 import { LoopingHeartbeat } from "@/components/LoopingHeartbeat";
-
-function getTodayKey() {
-  const d = new Date();
-  return `completed_mission_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+import { getMissionCompletionStorageKey } from "@/lib/productDay";
 
 function getLocalDateKey() {
   const d = new Date();
@@ -971,7 +967,7 @@ export default function MissionScreen() {
 
   useEffect(() => {
     if (!mission || justCompleted) return;
-    AsyncStorage.getItem(getTodayKey()).then((stored) => {
+    AsyncStorage.getItem(getMissionCompletionStorageKey()).then((stored) => {
       if (!stored) return;
       try {
         const parsed = JSON.parse(stored);
@@ -1083,7 +1079,7 @@ export default function MissionScreen() {
           newLevel: result.newLevel,
           earnedBadge,
         };
-        AsyncStorage.setItem(getTodayKey(), JSON.stringify(receiptData));
+        AsyncStorage.setItem(getMissionCompletionStorageKey(), JSON.stringify(receiptData));
         setCompletionReceipt({
           xpEarned: earned,
           newStreak: result.newStreak,

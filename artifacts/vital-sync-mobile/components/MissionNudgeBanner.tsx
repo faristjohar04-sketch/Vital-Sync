@@ -14,11 +14,7 @@ import { Feather } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useGetStats } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
-
-function getTodayKey() {
-  const d = new Date();
-  return `completed_mission_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+import { getMissionCompletionStorageKey } from "@/lib/productDay";
 
 export function MissionNudgeBanner() {
   const colors = useColors();
@@ -26,10 +22,10 @@ export function MissionNudgeBanner() {
   const [completed, setCompleted] = useState<boolean | null>(null);
 
   // Extracted so both useFocusEffect and the AppState listener share the same
-  // logic. getTodayKey() is called at invocation time — not at mount — so the
-  // key always reflects the current calendar date even after midnight.
+  // logic. The key is evaluated at invocation time — not at mount — so it
+  // always reflects the API's current UTC product day.
   const checkCompletion = useCallback(() => {
-    AsyncStorage.getItem(getTodayKey()).then((val) => {
+    AsyncStorage.getItem(getMissionCompletionStorageKey()).then((val) => {
       setCompleted(val !== null);
     });
   }, []);
@@ -39,7 +35,7 @@ export function MissionNudgeBanner() {
   useFocusEffect(checkCompletion);
 
   // Re-check whenever the app returns to the foreground. This handles the
-  // midnight-rollover case: if the device clock crosses midnight while the
+  // product-day rollover case: if the device clock crosses UTC midnight while the
   // tab is still visible, the AppState "active" transition (e.g. the user
   // locks/unlocks their phone) causes a fresh key evaluation for the new day.
   useEffect(() => {
