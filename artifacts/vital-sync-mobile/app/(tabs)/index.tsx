@@ -3,6 +3,7 @@ import {
   useCompleteMission,
   useGetStats,
   useGetProfile,
+  useGetOnboarding,
   useActivateStreakFreeze,
   getGetTodayMissionQueryKey,
   getGetStatsQueryKey,
@@ -114,6 +115,20 @@ const CATEGORY_COLORS: Record<string, { color: string; border: string; bg: strin
   DISCIPLINE: { color: "#f87171", border: "rgba(239,68,68,0.4)",   bg: "rgba(239,68,68,0.07)"  },
 };
 const DEFAULT_CAT = { color: "#00e647", border: "rgba(0,230,71,0.4)", bg: "rgba(0,230,71,0.07)" };
+
+const PRIMARY_GOAL_MATCHES: Record<string, { label: string; categories: string[] }> = {
+  lose_weight: { label: "Lose Weight", categories: ["MOVEMENT", "NUTRITION", "FITNESS"] },
+  build_muscle: { label: "Build Muscle", categories: ["STRENGTH", "NUTRITION", "FITNESS"] },
+  improve_endurance: { label: "Improve Endurance", categories: ["FITNESS", "MOVEMENT"] },
+  improve_flexibility: { label: "Improve Flexibility", categories: ["RECOVERY", "MOVEMENT"] },
+  athletic_performance: { label: "Athletic Performance", categories: ["FITNESS", "STRENGTH", "NUTRITION"] },
+};
+
+function getMissionGoalMatch(primaryGoal?: string | null, category?: string | null) {
+  if (!primaryGoal || !category) return null;
+  const match = PRIMARY_GOAL_MATCHES[primaryGoal];
+  return match?.categories.includes(category.toUpperCase()) ? match.label : null;
+}
 
 const TOMORROW_DIRECTIVE_POOL = [
   { category: "MOVEMENT",   title: "████ PROTOCOL",    xp: 60 },
@@ -685,6 +700,7 @@ export default function MissionScreen() {
   } = useGetTodayDirective();
   const { data: stats } = useGetStats();
   const { data: profile } = useGetProfile();
+  const { data: onboarding } = useGetOnboarding();
   const completeMission = useCompleteMission();
   const activateFreeze = useActivateStreakFreeze();
   const claimDailyReward = useClaimDailyReward();
@@ -937,6 +953,7 @@ export default function MissionScreen() {
   const missionCat = mission?.category
     ? (CATEGORY_COLORS[mission.category] ?? DEFAULT_CAT)
     : DEFAULT_CAT;
+  const missionGoalMatch = getMissionGoalMatch(onboarding?.primaryGoal, mission?.category);
 
   const countdownTotalSeconds = countdown.hours * 3600 + countdown.minutes * 60 + countdown.seconds;
   const countdownIsFinal = countdownTotalSeconds <= 10 && countdownTotalSeconds > 0;
@@ -1244,6 +1261,19 @@ export default function MissionScreen() {
           <Text style={styles.heroMissionDesc}>
             {mission.briefing ?? mission.description}
           </Text>
+
+          {missionGoalMatch && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Matched to your ${missionGoalMatch} goal. Edit mission profile.`}
+              onPress={() => router.push("/onboarding")}
+              style={({ pressed }) => [styles.profileMatchChip, pressed && styles.profileMatchChipPressed]}
+            >
+              <Feather name="target" size={12} color={colors.primary} />
+              <Text style={styles.profileMatchText}>MATCHED TO: {missionGoalMatch.toUpperCase()}</Text>
+              <Text style={styles.profileMatchEdit}>EDIT</Text>
+            </Pressable>
+          )}
 
           <View style={styles.heroXpRow}>
             <View style={[styles.heroXpChip, { backgroundColor: missionCat.bg, borderColor: missionCat.border }]}>
@@ -2235,6 +2265,35 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       color: colors.mutedForeground,
       lineHeight: 21,
       marginBottom: 18,
+    },
+    profileMatchChip: {
+      alignSelf: "flex-start",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      marginBottom: 14,
+      borderWidth: 1,
+      borderColor: "rgba(0,230,71,0.2)",
+      borderRadius: 7,
+      backgroundColor: "rgba(0,230,71,0.06)",
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+    },
+    profileMatchChipPressed: {
+      opacity: 0.65,
+    },
+    profileMatchText: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 9,
+      color: colors.primary,
+      letterSpacing: 1,
+    },
+    profileMatchEdit: {
+      fontFamily: "Inter_700Bold",
+      fontSize: 8,
+      color: colors.primary,
+      letterSpacing: 1,
+      opacity: 0.5,
     },
     heroXpRow: {
       flexDirection: "row",

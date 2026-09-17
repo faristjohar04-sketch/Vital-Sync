@@ -2,6 +2,7 @@ import {
   useGetStats, useGetTodayMission, useCompleteMission,
   useGetDailyReward, useClaimDailyReward, useGetMissions, useGetAlignment, useGetMySquad,
   useActivateStreakFreeze, useGetBossBattles, useCheckInBossBattle,
+  useGetOnboarding,
   useGetTodayDirective, getGetTodayDirectiveQueryKey,
   getGetStatsQueryKey, getGetTodayMissionQueryKey, getGetProfileQueryKey,
   getGetDailyRewardQueryKey, getGetMissionsQueryKey, getGetBossBattlesQueryKey
@@ -44,6 +45,20 @@ const LEVEL_NAMES: Record<number, string> = {
   7: "Warrior", 8: "Warrior II", 9: "Warrior III",
   10: "Elite", 20: "Elite II", 50: "Champion",
 };
+
+const PRIMARY_GOAL_MATCHES: Record<string, { label: string; categories: string[] }> = {
+  lose_weight: { label: "Lose Weight", categories: ["MOVEMENT", "NUTRITION", "FITNESS"] },
+  build_muscle: { label: "Build Muscle", categories: ["STRENGTH", "NUTRITION", "FITNESS"] },
+  improve_endurance: { label: "Improve Endurance", categories: ["FITNESS", "MOVEMENT"] },
+  improve_flexibility: { label: "Improve Flexibility", categories: ["RECOVERY", "MOVEMENT"] },
+  athletic_performance: { label: "Athletic Performance", categories: ["FITNESS", "STRENGTH", "NUTRITION"] },
+};
+
+function getMissionGoalMatch(primaryGoal?: string | null, category?: string | null) {
+  if (!primaryGoal || !category) return null;
+  const match = PRIMARY_GOAL_MATCHES[primaryGoal];
+  return match?.categories.includes(category.toUpperCase()) ? match.label : null;
+}
 
 const STREAK_MILESTONES: Record<number, { headline: string; subline: string }> = {
   3:   { headline: "3-Day Streak", subline: "Most people quit by now. You didn't." },
@@ -186,6 +201,7 @@ export function DashboardPage() {
   const { data: dailyReward } = useGetDailyReward();
   const { data: alignment } = useGetAlignment();
   const { data: mySquad } = useGetMySquad();
+  const { data: onboarding } = useGetOnboarding();
   const completeMission = useCompleteMission();
   const claimReward = useClaimDailyReward();
   const activateFreeze = useActivateStreakFreeze();
@@ -304,6 +320,7 @@ export function DashboardPage() {
 
   const missionCompleted = justCompleted || mission?.completed === true;
   const todayCompleted = missionCompleted || stats?.todayCompleted === true;
+  const missionGoalMatch = getMissionGoalMatch(onboarding?.primaryGoal, mission?.category);
 
   const { supported: pushSupported, permission: pushPermission, isSubscribed: pushSubscribed, isLoading: pushLoading, subscribe: subscribeToPush } = usePushNotifications();
   const [reminderBannerDismissed, setReminderBannerDismissed] = useState<boolean>(() => {
@@ -937,6 +954,17 @@ export function DashboardPage() {
                   {(mission as any).briefing || mission.description}
                 </p>
               </div>
+              {missionGoalMatch && (
+                <Link
+                  href="/onboarding"
+                  aria-label={`Matched to your ${missionGoalMatch} goal. Edit mission profile.`}
+                  className="mb-6 inline-flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/[0.06] px-3 py-2 text-[10px] font-black uppercase tracking-[0.16em] text-primary/80 transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
+                >
+                  <Target className="h-3.5 w-3.5" />
+                  Matched to: {missionGoalMatch}
+                  <span className="text-primary/50">Edit</span>
+                </Link>
+              )}
             </div>
 
             {missionCompleted ? (
