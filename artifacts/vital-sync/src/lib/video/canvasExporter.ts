@@ -117,6 +117,27 @@ export function taglineSizeMultiplier(text: string): number {
   return floor; // floor: no further shrinkage past 28 chars (1.5 vw)
 }
 
+/**
+ * Returns the exact dimensions used by the manually letter-spaced tagline
+ * renderer. Exported so the supported maximum length can be checked against
+ * every export canvas without duplicating the charX calculation in tests.
+ */
+export function getTaglineLayout(text: string, W: number, H: number) {
+  const portrait = H > W;
+  const fontSize = portrait
+    ? Math.round(W * 0.028 * taglineSizeMultiplier(text))
+    : Math.round(W * 0.02 * taglineSizeMultiplier(text));
+  const spacing = fontSize * 0.55;
+  const advance = fontSize * 0.6 + spacing;
+
+  return {
+    fontSize,
+    spacing,
+    advance,
+    totalWidth: text.length * advance,
+  };
+}
+
 // ── per-frame renderer ────────────────────────────────────────────────────────
 
 /**
@@ -263,24 +284,19 @@ export function renderFrame(
     if (t >= 3) {
       const tagAlpha    = Math.min(1, (t - 3) / 0.8) * fadeOut;
       ctx.globalAlpha   = tagAlpha;
-      const tagMult     = taglineSizeMultiplier(resolvedTagline);
-      const tagFontSize = portrait
-        ? Math.round(W * 0.028 * tagMult)
-        : Math.round(W * 0.02 * tagMult);  // base = 2vw, matches Scene1.tsx and TAGLINE_BASE_VW
+      const tagText     = resolvedTagline.toUpperCase();
+      const tagLayout   = getTaglineLayout(tagText, W, H);
+      const tagFontSize = tagLayout.fontSize; // landscape base = 2vw, matching Scene1.tsx
       ctx.font          = `500 ${tagFontSize}px Outfit, sans-serif`;
       ctx.fillStyle     = 'rgba(87,245,66,0.7)';
 
       const tagY = portrait ? titleY + titleSize * 1.6 : H * 0.8;
 
       // Manually space tagline text since letterSpacing support varies
-      const tagText   = resolvedTagline.toUpperCase();
-      const tagSize   = tagFontSize;
-      const spacing   = tagSize * 0.55;
-      const totalTagW = tagText.length * (tagSize * 0.6 + spacing);
-      let charX       = W / 2 - totalTagW / 2;
+      let charX = W / 2 - tagLayout.totalWidth / 2;
       for (const ch of tagText) {
         ctx.fillText(ch, charX, tagY);
-        charX += tagSize * 0.6 + spacing;
+        charX += tagLayout.advance;
       }
     }
 

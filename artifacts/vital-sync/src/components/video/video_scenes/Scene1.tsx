@@ -92,7 +92,10 @@ export function Scene1({ animTime, titleWords, tagline }: Scene1Props) {
   // Ambient glow pulse still uses a framer-motion loop; it's decorative and
   // doesn't need to be seekable.
   return (
-    <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-[#080A0D] overflow-hidden">
+    <div
+      data-testid="scene1-frame"
+      className="absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-[#080A0D] overflow-hidden"
+    >
 
       {/* Background ambient glow */}
       <motion.div
@@ -130,7 +133,8 @@ export function Scene1({ animTime, titleWords, tagline }: Scene1Props) {
           </h1>
 
           <motion.p
-            className="text-[#57F542]/70 font-medium tracking-[0.3em] uppercase mt-4"
+            data-testid="scene1-tagline"
+            className="max-w-full overflow-hidden whitespace-nowrap text-[#57F542]/70 font-medium tracking-[0.3em] uppercase mt-4"
             style={{ opacity: tagOpacity, y: tagY, fontSize: taglineFontSize(taglineText) }}
           >
             {taglineText}
