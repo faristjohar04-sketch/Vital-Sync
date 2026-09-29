@@ -14,24 +14,14 @@
  * would require patching a large surface of the react-native mock that
  * jest-expo ships.
  *
- * The persistence branches are simulated directly, while the timing behavior
- * imports the production scheduler used by the component. This keeps native
- * mocks small while protecting the user-visible animation sequencing.
+ * The mount branch calls the same production restoration function as the
+ * screen, while the timing behavior imports the production scheduler. This
+ * keeps native mocks small while protecting the user-visible behavior.
  *
  * Code paths under test (from `app/(tabs)/index.tsx`):
  *
  *   ── mount useEffect ──────────────────────────────────────────────────────
- *   Promise.all([
- *     getNotificationPermissionStatus(),
- *     AsyncStorage.getItem(REMINDER_BANNER_DISMISSED_KEY),
- *     AsyncStorage.getItem(NOTIF_NUDGE_SHOWN_KEY),
- *     AsyncStorage.getItem(NOTIF_NUDGE_DENIED_SHOWN_KEY),
- *   ]).then(([status, dismissed, nudgeShown, deniedNudgeShown]) => {
- *     setReminderStatus(status);
- *     setReminderDismissed(!!dismissed);
- *     nudgeShownRef.current       = !!nudgeShown;       // ← tested
- *     deniedNudgeShownRef.current = !!deniedNudgeShown; // ← tested
- *   });
+ *   restoreNotificationNudgeState(setters, refs) // ← tested
  *
  *   ── handleComplete → onSuccess ───────────────────────────────────────────
  *   getNotificationPermissionStatus().then((status) => {
@@ -81,7 +71,11 @@ import {
   scheduleStreakNotification,
   scheduleMorningBriefing,
 } from '@/hooks/useStreakNotifications';
-import { runNudgeEnable, REMINDER_BANNER_DISMISSED_KEY as LIB_BANNER_KEY } from '@/lib/nudgeEnable';
+import {
+  runNudgeEnable,
+  restoreNotificationNudgeState,
+  REMINDER_BANNER_DISMISSED_KEY as LIB_BANNER_KEY,
+} from '@/lib/nudgeEnable';
 import {
   createMissionCompleteNudgeScheduler,
   type MissionCompleteNudgeScheduler,
@@ -98,19 +92,13 @@ import {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const REMINDER_BANNER_DISMISSED_KEY = 'reminder_banner_dismissed';
-
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-async function simulateMount(refs: NudgeRefs) {
-  const [, , nudgeShown, deniedNudgeShown] = await Promise.all([
-    getNotificationPermissionStatus(),
-    AsyncStorage.getItem(REMINDER_BANNER_DISMISSED_KEY),
-    AsyncStorage.getItem(NOTIF_NUDGE_SHOWN_KEY),
-    AsyncStorage.getItem(NOTIF_NUDGE_DENIED_SHOWN_KEY),
-  ]);
-  refs.nudgeShownRef.current       = !!nudgeShown;
-  refs.deniedNudgeShownRef.current = !!deniedNudgeShown;
+async function simulateMount(
+  refs: NudgeRefs,
+  setters = { setReminderStatus: jest.fn(), setReminderDismissed: jest.fn() },
+) {
+  await restoreNotificationNudgeState(setters, refs);
 }
 
 /**
@@ -672,4 +660,58 @@ describe('Enable button — runNudgeEnable schedules notifications, hides modal,
     expect(inFlight.current).toBe(false);
   });
 
+});
+
+describe('Enable button — state survives a fresh mount', () => {
+  const ctx = { streak: 5, missionTitle: 'IRON PROTOCOL', missionCategory: 'STRENGTH' };
+
+  function persistWrites() {
+    const storage = new Map<string, string>();
+    (AsyncStorage.getItem as jest.Mock).mockImplementation(
+      (key: string) => Promise.resolve(storage.get(key) ?? null),
+    );
+    (AsyncStorage.setItem as jest.Mock).mockImplementation(
+      (key: string, value: string) => {
+        storage.set(key, value);
+        return Promise.resolve();
+      },
+    );
+    return storage;
+  }
+
+  it('does not schedule already enabled alerts again from the home screen mount', async () => {
+    const storage = persistWrites();
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('granted');
+    await enableNudge(ctx, makeSetterSpies());
+    expect(storage.get(LIB_BANNER_KEY)).toBe('1');
+    expect(scheduleStreakNotification).toHaveBeenCalledTimes(1);
+    expect(scheduleMorningBriefing).toHaveBeenCalledTimes(1);
+
+    // Remount the home screen with persisted storage and existing OS alerts.
+    jest.clearAllMocks();
+    await simulateMount(makeRefs());
+
+    expect(AsyncStorage.getItem).toHaveBeenCalledWith(LIB_BANNER_KEY);
+    expect(scheduleStreakNotification).not.toHaveBeenCalled();
+    expect(scheduleMorningBriefing).not.toHaveBeenCalled();
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('restores reminderDismissed so the banner stays hidden after restart', async () => {
+    persistWrites();
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('granted');
+    await enableNudge(ctx, makeSetterSpies());
+
+    // Even if permission is later reported as undetermined, dismissal wins.
+    (getNotificationPermissionStatus as jest.Mock).mockResolvedValue('undetermined');
+    let reminderStatus = 'granted';
+    let reminderDismissed = false;
+    await simulateMount(makeRefs(), {
+      setReminderStatus: (status) => { reminderStatus = status; },
+      setReminderDismissed: (dismissed) => { reminderDismissed = dismissed; },
+    });
+
+    expect(reminderDismissed).toBe(true);
+    expect(reminderStatus === 'undetermined' && !reminderDismissed).toBe(false);
+  });
 });

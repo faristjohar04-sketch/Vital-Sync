@@ -21,8 +21,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import {
-  scheduleStreakNotification,
-  scheduleMorningBriefing,
+  refreshScheduledMissionAlerts,
   getNotificationPermissionStatus,
   getMissionAlertsEnabled,
   registerExpoPushToken,
@@ -83,10 +82,7 @@ function AnalyticsBridge({ children }: { children: React.ReactNode }) {
         }
 
         if (status === "granted") {
-          await Promise.all([
-            scheduleStreakNotification(),
-            scheduleMorningBriefing(),
-          ]);
+          await refreshScheduledMissionAlerts();
           try {
             await registerExpoPushToken(authToken);
           } catch {

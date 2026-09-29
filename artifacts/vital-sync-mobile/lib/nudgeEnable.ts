@@ -13,6 +13,11 @@ import {
   getNotificationPermissionStatus,
   type NotificationPermissionStatus,
 } from "@/hooks/useStreakNotifications";
+import {
+  NOTIF_NUDGE_SHOWN_KEY,
+  NOTIF_NUDGE_DENIED_SHOWN_KEY,
+  type NudgeRefs,
+} from "@/lib/notificationNudge";
 
 export const REMINDER_BANNER_DISMISSED_KEY = "reminder_banner_dismissed";
 
@@ -28,6 +33,23 @@ export type NudgeEnableSetters = {
   setShowNotifNudge: (v: boolean) => void;
   setReminderDismissed: (v: boolean) => void;
 };
+
+/** Restore the banner and nudge flags without touching OS-scheduled alerts. */
+export async function restoreNotificationNudgeState(
+  setters: Pick<NudgeEnableSetters, "setReminderStatus" | "setReminderDismissed">,
+  refs: NudgeRefs,
+): Promise<void> {
+  const [status, dismissed, nudgeShown, deniedNudgeShown] = await Promise.all([
+    getNotificationPermissionStatus(),
+    AsyncStorage.getItem(REMINDER_BANNER_DISMISSED_KEY),
+    AsyncStorage.getItem(NOTIF_NUDGE_SHOWN_KEY),
+    AsyncStorage.getItem(NOTIF_NUDGE_DENIED_SHOWN_KEY),
+  ]);
+  setters.setReminderStatus(status);
+  setters.setReminderDismissed(!!dismissed);
+  refs.nudgeShownRef.current = !!nudgeShown;
+  refs.deniedNudgeShownRef.current = !!deniedNudgeShown;
+}
 
 /**
  * Schedules both the streak alert and the 7am morning briefing,

@@ -246,6 +246,14 @@ export async function scheduleMorningBriefing(ctx?: StreakNotifContext): Promise
   await AsyncStorage.setItem(MORNING_NOTIF_ID_KEY, id);
 }
 
+/** Refresh the two OS schedules when the app launches with permission granted. */
+export async function refreshScheduledMissionAlerts(): Promise<void> {
+  await Promise.all([
+    scheduleStreakNotification(),
+    scheduleMorningBriefing(),
+  ]);
+}
+
 export async function cancelMorningBriefing(ctx?: StreakNotifContext): Promise<void> {
   if (Platform.OS === "web") return;
   if (!(await getMissionAlertsEnabled())) return;

@@ -27,7 +27,7 @@ import {
   getNotificationPermissionStatus,
   type NotificationPermissionStatus,
 } from "@/hooks/useStreakNotifications";
-import { runNudgeEnable } from "@/lib/nudgeEnable";
+import { runNudgeEnable, restoreNotificationNudgeState } from "@/lib/nudgeEnable";
 import {
   createMissionCompleteNudgeScheduler,
   type MissionCompleteNudgeScheduler,
@@ -38,8 +38,6 @@ import {
 } from "@/lib/missionCelebration";
 import {
   getNotificationNudgeContent,
-  NOTIF_NUDGE_DENIED_SHOWN_KEY,
-  NOTIF_NUDGE_SHOWN_KEY,
   dismissNotificationNudge,
   openNotificationNudgeSettings,
   requestMissionCompleteNudge,
@@ -855,17 +853,10 @@ export default function MissionScreen() {
   }, [queryClient]);
 
   useEffect(() => {
-    Promise.all([
-      getNotificationPermissionStatus(),
-      AsyncStorage.getItem(REMINDER_BANNER_DISMISSED_KEY),
-      AsyncStorage.getItem(NOTIF_NUDGE_SHOWN_KEY),
-      AsyncStorage.getItem(NOTIF_NUDGE_DENIED_SHOWN_KEY),
-    ]).then(([status, dismissed, nudgeShown, deniedNudgeShown]) => {
-      setReminderStatus(status);
-      setReminderDismissed(!!dismissed);
-      nudgeShownRef.current = !!nudgeShown;
-      deniedNudgeShownRef.current = !!deniedNudgeShown;
-    });
+    void restoreNotificationNudgeState(
+      { setReminderStatus, setReminderDismissed },
+      { nudgeShownRef, deniedNudgeShownRef },
+    );
   }, []);
 
   const handleEnableReminders = () => {
