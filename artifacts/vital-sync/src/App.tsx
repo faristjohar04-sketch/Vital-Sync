@@ -8,6 +8,7 @@ import { shadcn } from "@clerk/themes";
 import { Switch, Route, useLocation, Router as WouterRouter, Redirect, Link } from "wouter";
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { useGetOnboarding, getGetOnboardingQueryKey, trackAnalyticsEvent } from "@workspace/api-client-react";
+import { trackProjectEvent } from "@/lib/project-analytics";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -230,6 +231,7 @@ function AnalyticsRouteTracker() {
         } catch {
           // Session analytics remains non-blocking when browser storage is unavailable.
         }
+        trackProjectEvent("session_started", { is_returning: isReturning });
         await trackAnalyticsEvent("session_started", { isReturning });
       })();
     }
@@ -250,6 +252,7 @@ function AnalyticsRouteTracker() {
       // Continue with the event; collection remains non-blocking.
     }
     void trackAnalyticsEvent("signup_completed", {});
+    trackProjectEvent("signup_completed");
   }, [isSignedIn, user]);
 
   return null;

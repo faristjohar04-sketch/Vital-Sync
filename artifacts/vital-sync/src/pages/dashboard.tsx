@@ -26,6 +26,7 @@ import { BellRing } from "lucide-react";
 import { applyMissionCompletionToCache } from "@/lib/mission-completion-cache";
 import { useUser } from "@clerk/react";
 import { useUtcDateKey } from "@/hooks/use-utc-date-key";
+import { trackProjectEvent } from "@/lib/project-analytics";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -384,6 +385,16 @@ export function DashboardPage() {
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
         const earnedXp = result.xpEarned ?? 0;
+        if (earnedXp > 0) {
+          trackProjectEvent("mission_completed", {
+            xp_earned: earnedXp,
+            streak: result.newStreak,
+            location: "dashboard",
+          });
+          if (result.leveledUp) {
+            trackProjectEvent("level_up", { level: result.newLevel, location: "dashboard" });
+          }
+        }
         const newStreak = Math.max(1, result.newStreak ?? 0);
         setJustCompleted(true);
         setStreakRecovered(result.streakRecovered ?? false);
@@ -450,8 +461,16 @@ export function DashboardPage() {
   };
 
   const handleClaimReward = () => {
+    const wasClaimable = dailyReward?.canClaim === true;
     claimReward.mutate(undefined, {
       onSuccess: (reward) => {
+        if (wasClaimable) {
+          trackProjectEvent("daily_reward_claimed", {
+            login_day: reward.loginDay,
+            xp_bonus: reward.xpBonus,
+            crate: Boolean(reward.crateType),
+          });
+        }
         captureAndShow({
           action: reward.crateType ? `${reward.crateType} Secured` : "Daily Reward",
           actionType: "mission",

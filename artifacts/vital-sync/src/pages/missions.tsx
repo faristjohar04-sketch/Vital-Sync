@@ -4,6 +4,7 @@ import {
   getGetMissionsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey,
 } from "@workspace/api-client-react";
 import { trackAnalyticsEvent } from "@workspace/api-client-react";
+import { trackProjectEvent } from "@/lib/project-analytics";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -267,6 +268,16 @@ export function MissionsPage() {
           xpEarned: result.xpEarned ?? xpReward,
           streak: result.newStreak ?? stats?.streak ?? 0,
         });
+        if (result.xpEarned > 0) {
+          trackProjectEvent("mission_completed", {
+            xp_earned: result.xpEarned,
+            streak: result.newStreak,
+            location: "missions",
+          });
+          if (result.leveledUp) {
+            trackProjectEvent("level_up", { level: result.newLevel, location: "missions" });
+          }
+        }
         void trackAnalyticsEvent("activation_completed", { milestone: "mission_completed" });
         applyMissionCompletionToCache(queryClient, result, user?.id);
 
