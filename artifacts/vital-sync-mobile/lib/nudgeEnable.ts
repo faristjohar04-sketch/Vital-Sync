@@ -40,18 +40,25 @@ export type NudgeEnableSetters = {
 export async function runNudgeEnable(
   ctx: NudgeCtx,
   setters: NudgeEnableSetters,
-): Promise<NotificationPermissionStatus> {
+  inFlight: { current: boolean },
+): Promise<NotificationPermissionStatus | undefined> {
+  if (inFlight.current) return;
+  inFlight.current = true;
   setters.setReminderEnabling(true);
-  await Promise.all([
-    scheduleStreakNotification(ctx),
-    scheduleMorningBriefing(ctx),
-  ]);
-  const status = await getNotificationPermissionStatus();
-  setters.setReminderStatus(status);
-  setters.setReminderEnabling(false);
-  setters.setShowNotifNudge(false);
-  // Also mark the persistent banner as dismissed since the user already acted
-  setters.setReminderDismissed(true);
-  AsyncStorage.setItem(REMINDER_BANNER_DISMISSED_KEY, "1"); // fire-and-forget
-  return status;
+  try {
+    await Promise.all([
+      scheduleStreakNotification(ctx),
+      scheduleMorningBriefing(ctx),
+    ]);
+    const status = await getNotificationPermissionStatus();
+    setters.setReminderStatus(status);
+    setters.setShowNotifNudge(false);
+    // Also mark the persistent banner as dismissed since the user already acted
+    setters.setReminderDismissed(true);
+    AsyncStorage.setItem(REMINDER_BANNER_DISMISSED_KEY, "1"); // fire-and-forget
+    return status;
+  } finally {
+    inFlight.current = false;
+    setters.setReminderEnabling(false);
+  }
 }

@@ -561,6 +561,14 @@ function makeSetterSpies() {
   };
 }
 
+function enableNudge(
+  ctx: Parameters<typeof runNudgeEnable>[0],
+  setters: Parameters<typeof runNudgeEnable>[1],
+  inFlight = { current: false },
+) {
+  return runNudgeEnable(ctx, setters, inFlight);
+}
+
 describe('Enable button — runNudgeEnable schedules notifications, hides modal, dismisses banner', () => {
 
   const ctx = { streak: 5, missionTitle: 'IRON PROTOCOL', missionCategory: 'STRENGTH' };
@@ -572,40 +580,40 @@ describe('Enable button — runNudgeEnable schedules notifications, hides modal,
 
   it('calls scheduleStreakNotification with the mission context when Enable is tapped', async () => {
     const setters = makeSetterSpies();
-    await runNudgeEnable(ctx, setters);
+    await enableNudge(ctx, setters);
     expect(scheduleStreakNotification).toHaveBeenCalledTimes(1);
     expect(scheduleStreakNotification).toHaveBeenCalledWith(ctx);
   });
 
   it('calls scheduleMorningBriefing with the mission context when Enable is tapped', async () => {
     const setters = makeSetterSpies();
-    await runNudgeEnable(ctx, setters);
+    await enableNudge(ctx, setters);
     expect(scheduleMorningBriefing).toHaveBeenCalledTimes(1);
     expect(scheduleMorningBriefing).toHaveBeenCalledWith(ctx);
   });
 
   it('calls both scheduleStreakNotification and scheduleMorningBriefing together', async () => {
     const setters = makeSetterSpies();
-    await runNudgeEnable(ctx, setters);
+    await enableNudge(ctx, setters);
     expect(scheduleStreakNotification).toHaveBeenCalledTimes(1);
     expect(scheduleMorningBriefing).toHaveBeenCalledTimes(1);
   });
 
   it('calls setShowNotifNudge(false) — hides the nudge modal — after Enable is tapped', async () => {
     const setters = makeSetterSpies();
-    await runNudgeEnable(ctx, setters);
+    await enableNudge(ctx, setters);
     expect(setters.setShowNotifNudge).toHaveBeenCalledWith(false);
   });
 
   it('calls setReminderDismissed(true) so the in-memory banner flag is cleared', async () => {
     const setters = makeSetterSpies();
-    await runNudgeEnable(ctx, setters);
+    await enableNudge(ctx, setters);
     expect(setters.setReminderDismissed).toHaveBeenCalledWith(true);
   });
 
   it('writes REMINDER_BANNER_DISMISSED_KEY to AsyncStorage so the banner never resurfaces', async () => {
     const setters = makeSetterSpies();
-    await runNudgeEnable(ctx, setters);
+    await enableNudge(ctx, setters);
     // Let the fire-and-forget setItem settle
     await Promise.resolve();
     expect(AsyncStorage.setItem).toHaveBeenCalledWith(LIB_BANNER_KEY, '1');
@@ -619,16 +627,49 @@ describe('Enable button — runNudgeEnable schedules notifications, hides modal,
       setShowNotifNudge:    jest.fn().mockImplementation(() => order.push('modal')),
       setReminderDismissed: jest.fn().mockImplementation(() => order.push('banner')),
     };
-    await runNudgeEnable(ctx, setters);
+    await enableNudge(ctx, setters);
     expect(order).toEqual(['modal', 'banner']);
   });
 
   it('works with streak 0 and no mission (fallback context)', async () => {
     const setters = makeSetterSpies();
-    await runNudgeEnable({ streak: 0 }, setters);
+    await enableNudge({ streak: 0 }, setters);
     expect(scheduleStreakNotification).toHaveBeenCalledWith({ streak: 0 });
     expect(scheduleMorningBriefing).toHaveBeenCalledWith({ streak: 0 });
     expect(setters.setShowNotifNudge).toHaveBeenCalledWith(false);
+  });
+
+  it('ignores a second Enable tap while the first scheduling call is pending', async () => {
+    let finishStreak!: () => void;
+    let finishMorning!: () => void;
+    (scheduleStreakNotification as jest.Mock).mockImplementationOnce(
+      () => new Promise<void>((resolve) => { finishStreak = resolve; }),
+    );
+    (scheduleMorningBriefing as jest.Mock).mockImplementationOnce(
+      () => new Promise<void>((resolve) => { finishMorning = resolve; }),
+    );
+    const setters = makeSetterSpies();
+    const inFlight = { current: false };
+
+    const firstTap = enableNudge(ctx, setters, inFlight);
+    expect(inFlight.current).toBe(true);
+    const secondTap = enableNudge(ctx, setters, inFlight);
+    await secondTap;
+
+    expect(scheduleStreakNotification).toHaveBeenCalledTimes(1);
+    expect(scheduleMorningBriefing).toHaveBeenCalledTimes(1);
+    expect(getNotificationPermissionStatus).not.toHaveBeenCalled();
+    expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+
+    finishStreak();
+    finishMorning();
+    await firstTap;
+
+    expect(scheduleStreakNotification).toHaveBeenCalledTimes(1);
+    expect(scheduleMorningBriefing).toHaveBeenCalledTimes(1);
+    expect(AsyncStorage.setItem).toHaveBeenCalledTimes(1);
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(LIB_BANNER_KEY, '1');
+    expect(inFlight.current).toBe(false);
   });
 
 });

@@ -798,6 +798,7 @@ export default function MissionScreen() {
   const [reminderStatus, setReminderStatus] = useState<NotificationPermissionStatus | null>(null);
   const [reminderDismissed, setReminderDismissed] = useState(true);
   const [reminderEnabling, setReminderEnabling] = useState(false);
+  const nudgeEnableInFlight = useRef(false);
   const [showNotifNudge, setShowNotifNudge] = useState(false);
   const [nudgeVariant, setNudgeVariant] = useState<NotificationNudgeVariant>("undetermined");
   const nudgeShownRef = useRef(false);
@@ -905,7 +906,7 @@ export default function MissionScreen() {
   };
 
   const handleNudgeEnable = () => {
-    runNudgeEnable(
+    void runNudgeEnable(
       {
         streak: stats?.streak ?? 0,
         missionTitle: mission?.title,
@@ -917,6 +918,7 @@ export default function MissionScreen() {
         setShowNotifNudge,
         setReminderDismissed,
       },
+      nudgeEnableInFlight,
     );
   };
 
