@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   useGetMissions, useCompleteMission, useGetStats,
   getGetMissionsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey,
@@ -14,6 +14,8 @@ import { applyMissionCompletionToCache } from "@/lib/mission-completion-cache";
 import { CATEGORY_COLORS } from "@/lib/category-colors";
 import { Link } from "wouter";
 import { useUser } from "@clerk/react";
+import { useUtcDateKey } from "@/hooks/use-utc-date-key";
+import { missionsForDay } from "@/lib/mission-day";
 
 function getTimeUntilMidnight() {
   const now = new Date();
@@ -240,15 +242,24 @@ const LEVEL_NAMES: Record<number, string> = {
 export function MissionsPage() {
   const { user } = useUser();
   const { data: missions, isLoading } = useGetMissions();
+  const todayKey = useUtcDateKey();
   const { data: stats } = useGetStats();
   const completeMission = useCompleteMission();
   const queryClient = useQueryClient();
+  const previousDay = useRef(todayKey);
   const { captureAndShow } = useActionReward();
 
   const [promotionData, setPromotionData] = useState<{ identity: string } | null>(null);
   const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
   const [completingId, setCompletingId] = useState<number | null>(null);
   const [justCompletedId, setJustCompletedId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (previousDay.current !== todayKey) {
+      previousDay.current = todayKey;
+      void queryClient.invalidateQueries({ queryKey: getGetMissionsQueryKey() });
+    }
+  }, [todayKey, queryClient]);
 
   const handleComplete = (id: number, xpReward: number) => {
     setCompletingId(id);
@@ -306,8 +317,9 @@ export function MissionsPage() {
     });
   };
 
-  const pending = missions?.filter(m => !m.completed) ?? [];
-  const done = missions?.filter(m => m.completed) ?? [];
+  const todayMissions = missionsForDay(missions ?? [], todayKey);
+  const pending = todayMissions.filter(m => !m.completed);
+  const done = todayMissions.filter(m => m.completed);
 
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-5 animate-in fade-in duration-500 pb-28">
@@ -359,7 +371,7 @@ export function MissionsPage() {
         </p>
 
         {/* Summary strip */}
-        {!isLoading && missions && missions.length > 0 && (
+        {!isLoading && todayMissions.length > 0 && (
           <div className="flex items-center gap-2.5 mt-4">
             <div className="flex items-center gap-1.5 bg-white/[0.04] border border-white/[0.08] rounded-2xl px-3 py-2">
               <Circle className="w-3.5 h-3.5 text-muted-foreground" />
@@ -416,7 +428,7 @@ export function MissionsPage() {
         <div className="space-y-4">
           {[1, 2, 3].map(i => <Skeleton key={i} className="h-32 rounded-2xl" />)}
         </div>
-      ) : missions && missions.length > 0 ? (
+      ) : todayMissions.length > 0 ? (
         <div className="space-y-3">
           {/* ALL MISSIONS COMPLETE — victory banner */}
           {pending.length === 0 && done.length > 0 && (
