@@ -21,3 +21,4 @@
 - [First-party product analytics](analytics-foundation.md) — server-owned, privacy-bounded telemetry with non-blocking web and mobile collection.
 - [Daily Directive policy](daily-directive-policy.md) — one deterministic UTC-day Directive links Alignment to the primary mission; AI explains but never selects it.
 - [Expo browser Clerk limitation](expo-browser-clerk-limitation.md) — legacy development cookies can prevent Clerk loading in browser previews; never fabricate a signed-in session.
+- [Mission confirmation feedback](mission-confirmation-policy.md) — request failure does not prove work was lost; offer a retry and reserve success cues for confirmation.

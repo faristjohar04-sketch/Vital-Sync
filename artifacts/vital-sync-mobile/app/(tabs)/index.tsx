@@ -62,6 +62,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useColors } from "@/hooks/useColors";
+import { useMissionCompletionFeedback } from "@/hooks/useMissionCompletionFeedback";
 import { LoopingHeartbeat } from "@/components/LoopingHeartbeat";
 import { getMissionCompletionStorageKey } from "@/lib/productDay";
 
@@ -709,7 +710,14 @@ export default function MissionScreen() {
     newLevel?: number;
     earnedBadge?: { name: string; icon: string; description: string } | null;
   } | null>(null);
-  const [isPending, setIsPending] = useState(false);
+  const {
+    isPending,
+    errorMessage: completionError,
+    begin: beginCompletion,
+    confirm: confirmCompletion,
+    fail: failCompletion,
+    reset: resetCompletion,
+  } = useMissionCompletionFeedback(mission?.id);
   const [levelUpData, setLevelUpData] = useState<{ level: number; levelName: string } | null>(null);
   const [showCelebration, setShowCelebration] = useState(false);
   const [celebStreakCount, setCelebStreakCount] = useState(0);
@@ -828,7 +836,7 @@ export default function MissionScreen() {
         setJustCompleted(false);
         setXpEarned(0);
         setStreakRecovered(false);
-        setIsPending(false);
+        resetCompletion();
       }
       void queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
       void queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
@@ -1039,10 +1047,11 @@ export default function MissionScreen() {
 
   const handleComplete = () => {
     if (!mission || completed || isPending) return;
-    setIsPending(true);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (!beginCompletion()) return;
     completeMission.mutate({ missionId: mission.id }, {
       onSuccess: (result) => {
+        confirmCompletion();
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         const earned = result.xpEarned ?? 0;
         const nudgeScheduler = createMissionCompleteNudgeScheduler(setShowNotifNudge);
         completionNudgeSchedulerRef.current = nudgeScheduler;
@@ -1063,7 +1072,6 @@ export default function MissionScreen() {
           milestone: "mission_completed",
         }, { platform: "mobile", screen: "mission" });
         setJustCompleted(true);
-        setIsPending(false);
         const receiptData = {
           missionId: mission.id,
           xp: earned,
@@ -1159,8 +1167,8 @@ export default function MissionScreen() {
         }
       },
       onError: () => {
-        setIsPending(false);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        failCompletion();
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       },
     });
   };
@@ -1305,6 +1313,8 @@ export default function MissionScreen() {
 
           <Pressable
             testID="accept-mission-btn"
+            accessibilityRole="button"
+            accessibilityLabel={completionError ? "Retry mission confirmation" : "Complete mission"}
             style={({ pressed }) => [
               styles.beginBtn,
               pressed && styles.beginBtnPressed,
@@ -1317,11 +1327,21 @@ export default function MissionScreen() {
               <ActivityIndicator color="#000000" size="small" />
             ) : (
               <>
-                <Feather name="check" size={16} color="#000000" />
-                <Text style={styles.beginBtnText}>COMPLETE MISSION</Text>
+                <Feather name={completionError ? "refresh-cw" : "check"} size={16} color="#000000" />
+                <Text style={styles.beginBtnText}>{completionError ? "RETRY CONFIRMATION" : "COMPLETE MISSION"}</Text>
               </>
             )}
           </Pressable>
+          {completionError && (
+            <Text
+              testID="mission-completion-error"
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+              style={styles.missionErrorBody}
+            >
+              {completionError}
+            </Text>
+          )}
         </View>
       )}
     </>
