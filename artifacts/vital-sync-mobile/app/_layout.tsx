@@ -19,6 +19,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AnimatedSplash } from "@/components/AnimatedSplash";
+import { ClerkLoadingObserver, ClerkLoadingScreen, ClerkPreviewFallback, useClerkPreviewState } from "@/components/ClerkPreviewFallback";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import {
   refreshScheduledMissionAlerts,
@@ -49,6 +50,13 @@ const proxyUrl = process.env.EXPO_PUBLIC_CLERK_PROXY_URL || undefined;
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
+
+function ClerkReady({ onReady, children }: { onReady: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    onReady();
+  }, [onReady]);
+  return <>{children}</>;
+}
 
 function AnalyticsBridge({ children }: { children: React.ReactNode }) {
   const { getToken } = useAuth();
@@ -110,6 +118,8 @@ export default function RootLayout() {
 
   // Show the custom animated splash until it signals completion
   const [showAnimatedSplash, setShowAnimatedSplash] = useState(true);
+  const { ready: clerkReady, failed: clerkFailed, slow: clerkSlow, onReady: handleClerkReady, onLoadingEnd: handleClerkLoadingEnd } =
+    useClerkPreviewState(Platform.OS === "web");
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
@@ -127,36 +137,46 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
-        <ClerkProvider
-          publishableKey={publishableKey}
-          tokenCache={tokenCache}
-          proxyUrl={proxyUrl}
-        >
-          <ClerkLoaded>
-            <AnalyticsBridge>
-              <QueryClientProvider client={queryClient}>
-                <GestureHandlerRootView>
-                  <KeyboardProvider>
-                    <Stack screenOptions={{ headerBackTitle: "Back" }}>
-                      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-                      <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
-                      <Stack.Screen name="profile" options={{ headerShown: false }} />
-                      <Stack.Screen name="badges" options={{ headerShown: false }} />
-                      <Stack.Screen name="squad" options={{ headerShown: false }} />
-                      <Stack.Screen name="evidence" options={{ headerShown: false }} />
-                      <Stack.Screen name="recovery" options={{ headerShown: false }} />
-                      <Stack.Screen name="challenges" options={{ headerShown: false }} />
-                    </Stack>
-                    {showAnimatedSplash && (
-                      <AnimatedSplash onComplete={handleSplashComplete} />
-                    )}
-                  </KeyboardProvider>
-                </GestureHandlerRootView>
-              </QueryClientProvider>
-            </AnalyticsBridge>
-          </ClerkLoaded>
-        </ClerkProvider>
+        {clerkFailed ? (
+          <ClerkPreviewFallback />
+        ) : (
+          <ClerkProvider
+            publishableKey={publishableKey}
+            tokenCache={tokenCache}
+            proxyUrl={proxyUrl}
+          >
+            <ClerkLoadingObserver onLoadingEnd={handleClerkLoadingEnd} />
+            <ClerkLoaded>
+              <ClerkReady onReady={handleClerkReady}>
+                <AnalyticsBridge>
+                  <QueryClientProvider client={queryClient}>
+                    <GestureHandlerRootView>
+                      <KeyboardProvider>
+                        <Stack screenOptions={{ headerBackTitle: "Back" }}>
+                          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                          <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+                          <Stack.Screen name="profile" options={{ headerShown: false }} />
+                          <Stack.Screen name="badges" options={{ headerShown: false }} />
+                          <Stack.Screen name="squad" options={{ headerShown: false }} />
+                          <Stack.Screen name="evidence" options={{ headerShown: false }} />
+                          <Stack.Screen name="recovery" options={{ headerShown: false }} />
+                          <Stack.Screen name="challenges" options={{ headerShown: false }} />
+                        </Stack>
+                        {showAnimatedSplash && (
+                          <AnimatedSplash onComplete={handleSplashComplete} />
+                        )}
+                      </KeyboardProvider>
+                    </GestureHandlerRootView>
+                  </QueryClientProvider>
+                </AnalyticsBridge>
+              </ClerkReady>
+            </ClerkLoaded>
+          </ClerkProvider>
+        )}
+        {!clerkReady && !clerkFailed && (
+          clerkSlow ? <ClerkPreviewFallback stillConnecting /> : <ClerkLoadingScreen />
+        )}
       </ErrorBoundary>
     </SafeAreaProvider>
   );
