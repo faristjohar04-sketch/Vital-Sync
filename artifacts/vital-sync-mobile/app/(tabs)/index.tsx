@@ -64,6 +64,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useMissionCompletionFeedback } from "@/hooks/useMissionCompletionFeedback";
 import { LoopingHeartbeat } from "@/components/LoopingHeartbeat";
+import { MissionXpReceipt } from "@/components/MissionXpReceipt";
 import { getMissionCompletionStorageKey } from "@/lib/productDay";
 
 function getLocalDateKey() {
@@ -1631,8 +1632,11 @@ export default function MissionScreen() {
               {/* ── PROGRESS RECEIPT ── */}
               <View style={styles.receiptContainer}>
                 <View style={styles.receiptRow}>
-                  <Text style={styles.receiptLabel}>XP SECURED</Text>
-                  <Text style={[styles.receiptValue, { color: colors.primary }]}>+{(completionReceipt?.xpEarned ?? xpEarned) || mission.xpReward || 0} XP</Text>
+                  <MissionXpReceipt
+                    xpEarned={completionReceipt?.xpEarned ?? xpEarned}
+                    labelStyle={styles.receiptLabel}
+                    valueStyle={[styles.receiptValue, { color: colors.primary }]}
+                  />
                 </View>
                 <View style={styles.receiptDivider} />
                 <View style={styles.receiptRow}>
