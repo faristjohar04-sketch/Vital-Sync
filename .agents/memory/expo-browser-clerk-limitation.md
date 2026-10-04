@@ -1,9 +1,11 @@
 ---
 name: Expo browser Clerk limitation
-description: Why a mobile browser preview may not initialize Clerk development auth
+description: Why browser previews may not initialize Clerk development auth
 ---
 
 Clerk development instances relying on legacy third-party cookies can reject initialization in the Expo web preview even though the native app and the separate web app have valid authentication wiring. A pending auth-ready gate then looks like a blank app.
+
+The same initialization rejection can also affect the separate web app in the screenshot browser; it is not limited to Expo.
 
 **Why:** The preview is hosted on an Expo development origin outside the Clerk development origin; a browser that blocks the cookie flow may receive a development-browser rejection. No amount of waiting for the auth-ready component makes that session usable.
 

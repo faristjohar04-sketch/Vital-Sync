@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import {
   useGetMissions, useCompleteMission, useGetStats,
   getGetMissionsQueryKey, getGetStatsQueryKey, getGetProfileQueryKey,
+  getGetTodayMissionQueryKey,
 } from "@workspace/api-client-react";
 import { trackAnalyticsEvent } from "@workspace/api-client-react";
 import { trackProjectEvent } from "@/lib/project-analytics";
@@ -293,6 +294,7 @@ export function MissionsPage() {
         applyMissionCompletionToCache(queryClient, result, user?.id);
 
         queryClient.invalidateQueries({ queryKey: getGetMissionsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetTodayMissionQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetProfileQueryKey() });
 

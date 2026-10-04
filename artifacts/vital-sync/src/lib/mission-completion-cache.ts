@@ -7,6 +7,7 @@ import {
   type MissionResult,
   type Stats,
 } from "@workspace/api-client-react";
+import { getMissionLevelProgress } from "./mission-level-progress";
 
 const CONFIRMED_MISSION_DATE_KEY = "vs_confirmedMissionDate";
 
@@ -65,6 +66,15 @@ export function applyMissionCompletionToCache(
   result: MissionResult,
   userId?: string,
 ) {
+  // Cancel before writing: a GET started before the completion POST must not
+  // overwrite the confirmed result. Cancellation reverts synchronously.
+  for (const queryKey of [
+    getGetTodayMissionQueryKey(),
+    getGetMissionsQueryKey(),
+    getGetStatsQueryKey(),
+  ]) {
+    void queryClient.cancelQueries({ queryKey });
+  }
   rememberConfirmedMissionCompletion(result.mission.id, userId);
   const completedMission: Mission = { ...result.mission, completed: true };
 
@@ -91,6 +101,10 @@ export function applyMissionCompletionToCache(
       if (!current) return current;
       return {
         ...current,
+        ...getMissionLevelProgress(result.newXp, result.newLevel),
+        xp: result.newXp,
+        level: result.newLevel,
+        disciplineScore: result.newDisciplineScore,
         todayCompleted: true,
         streak: result.newStreak,
         longestStreak: Math.max(current.longestStreak ?? 0, result.newStreak),
