@@ -25,9 +25,17 @@ export function MissionNudgeBanner() {
   // logic. The key is evaluated at invocation time — not at mount — so it
   // always reflects the API's current UTC product day.
   const checkCompletion = useCallback(() => {
-    AsyncStorage.getItem(getMissionCompletionStorageKey()).then((val) => {
-      setCompleted(val !== null);
-    });
+    AsyncStorage.getItem(getMissionCompletionStorageKey())
+      .then((val) => {
+        setCompleted(val !== null);
+      })
+      .catch((error) => {
+        console.warn("Unable to read mission completion state", error);
+        // Keep a known state on transient failures. On the initial failure,
+        // allow the nudge instead of leaving it unresolved forever; the next
+        // focus/foreground check will retry storage.
+        setCompleted((previous) => previous ?? false);
+      });
   }, []);
 
   // Re-check every time this tab gains focus so the banner disappears

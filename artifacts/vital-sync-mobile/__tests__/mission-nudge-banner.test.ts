@@ -5,27 +5,16 @@
  *  - The banner is hidden when the today-keyed AsyncStorage flag is present
  *  - The banner is shown when the flag is absent
  *  - The banner stays hidden while the initial AsyncStorage read is pending
+ *  - A rejected initial read reveals a fallback nudge and later checks recover
+ *  - Failed re-checks preserve an already known completion state
  *  - The focus callback re-evaluates the key each time it fires
  *  - The rendered banner re-checks the date-keyed flag after an AppState
  *    background → active cycle
  *
  * ## Approach
- * Most tests exercise the exact storage predicate used by the component.
- * The midnight rollover test additionally renders MissionNudgeBanner and
- * drives its AppState listener through a small event-backed test double.
- *
- * Logic under test (from `components/MissionNudgeBanner.tsx`):
- *
- *   useFocusEffect(
- *     useCallback(() => {
- *       AsyncStorage.getItem(getTodayKey()).then((val) => {
- *         setCompleted(val !== null);   // ← the predicate under test
- *       });
- *     }, [])
- *   );
- *
- *   // Don't render until we know the completion state
- *   if (completed === null || completed === true) return null;
+ * Predicate tests exercise the storage/date helpers. Recovery and foreground
+ * tests render the production component, running its focus callback or driving
+ * its AppState listener through a small event-backed test double.
  */
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
@@ -94,6 +83,7 @@ import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { AppState } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { MissionNudgeBanner } from '../components/MissionNudgeBanner';
 import { getMissionCompletionStorageKey } from '../lib/productDay';
 
@@ -147,6 +137,85 @@ beforeEach(() => {
   (AsyncStorage.removeItem as jest.Mock).mockResolvedValue(undefined);
   // Default: no completion flag set
   (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
+});
+
+describe('MissionNudgeBanner — storage failure recovery', () => {
+  let warn: jest.SpyInstance;
+  let focusCheck: () => void;
+
+  beforeEach(() => {
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    // Run the actual focus callback after mount, as Expo Router does.
+    (useFocusEffect as jest.Mock).mockImplementation((callback: () => void) => {
+      focusCheck = callback;
+      React.useEffect(callback, [callback]);
+    });
+  });
+
+  afterEach(() => {
+    warn.mockRestore();
+    (useFocusEffect as jest.Mock).mockReset();
+  });
+
+  it('stays hidden while the initial read is pending, then shows on rejection', async () => {
+    let rejectStorage!: (error: Error) => void;
+    (AsyncStorage.getItem as jest.Mock).mockReturnValue(
+      new Promise<string | null>((_resolve, reject) => {
+        rejectStorage = reject;
+      }),
+    );
+
+    await render(React.createElement(MissionNudgeBanner));
+    expect(screen.queryByText("TODAY'S MISSION PENDING")).toBeNull();
+
+    const error = new Error('Storage unavailable');
+    await act(async () => {
+      rejectStorage(error);
+    });
+
+    expect(screen.getByText("TODAY'S MISSION PENDING")).toBeTruthy();
+    expect(warn).toHaveBeenCalledWith(
+      'Unable to read mission completion state',
+      error,
+    );
+  });
+
+  it('retries on focus and hides the fallback nudge when completion is found', async () => {
+    (AsyncStorage.getItem as jest.Mock)
+      .mockRejectedValueOnce(new Error('Storage unavailable'))
+      .mockResolvedValueOnce('1');
+
+    await render(React.createElement(MissionNudgeBanner));
+    expect(screen.getByText("TODAY'S MISSION PENDING")).toBeTruthy();
+
+    await act(async () => {
+      focusCheck();
+    });
+
+    expect(screen.queryByText("TODAY'S MISSION PENDING")).toBeNull();
+    expect(AsyncStorage.getItem).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries on foreground after failure without losing a known completed state', async () => {
+    (AsyncStorage.getItem as jest.Mock)
+      .mockRejectedValueOnce(new Error('Storage unavailable'))
+      .mockResolvedValueOnce('1')
+      .mockRejectedValueOnce(new Error('Storage unavailable again'));
+
+    await render(React.createElement(MissionNudgeBanner));
+    expect(screen.getByText("TODAY'S MISSION PENDING")).toBeTruthy();
+
+    await act(async () => {
+      appState.emit('change', 'active');
+    });
+    expect(screen.queryByText("TODAY'S MISSION PENDING")).toBeNull();
+
+    await act(async () => {
+      appState.emit('change', 'active');
+    });
+    expect(screen.queryByText("TODAY'S MISSION PENDING")).toBeNull();
+    expect(AsyncStorage.getItem).toHaveBeenCalledTimes(3);
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
