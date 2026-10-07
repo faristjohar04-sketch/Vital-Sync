@@ -65,6 +65,7 @@ import { useColors } from "@/hooks/useColors";
 import { useMissionCompletionFeedback } from "@/hooks/useMissionCompletionFeedback";
 import { LoopingHeartbeat } from "@/components/LoopingHeartbeat";
 import { MissionXpReceipt } from "@/components/MissionXpReceipt";
+import { MissionReturnCue } from "@/components/MissionReturnCue";
 import { getMissionCompletionStorageKey } from "@/lib/productDay";
 
 function getLocalDateKey() {
@@ -124,27 +125,6 @@ function getMissionGoalMatch(primaryGoal?: string | null, category?: string | nu
   if (!primaryGoal || !category) return null;
   const match = PRIMARY_GOAL_MATCHES[primaryGoal];
   return match?.categories.includes(category.toUpperCase()) ? match.label : null;
-}
-
-const TOMORROW_DIRECTIVE_POOL = [
-  { category: "MOVEMENT",   title: "████ PROTOCOL",    xp: 60 },
-  { category: "MOVEMENT",   title: "SHADOW ██████",    xp: 50 },
-  { category: "STRENGTH",   title: "IRON ████ DRILL",  xp: 75 },
-  { category: "STRENGTH",   title: "████ FORGE OPS",   xp: 80 },
-  { category: "STRENGTH",   title: "CLASSIFIED DRILL", xp: 70 },
-  { category: "NUTRITION",  title: "FUEL ████ INIT",   xp: 45 },
-  { category: "NUTRITION",  title: "████ LOAD ORDER",  xp: 55 },
-  { category: "FITNESS",    title: "APEX ████ TEST",   xp: 65 },
-  { category: "FITNESS",    title: "████ THRESHOLD",   xp: 70 },
-  { category: "RECOVERY",   title: "DELTA ████ REST",  xp: 40 },
-  { category: "RECOVERY",   title: "████ RESET OPS",   xp: 35 },
-  { category: "DISCIPLINE", title: "ZERO ████ CODE",   xp: 80 },
-  { category: "DISCIPLINE", title: "████ LOCKDOWN",    xp: 75 },
-  { category: "DISCIPLINE", title: "CLASSIFIED ████",  xp: 85 },
-];
-
-function getTomorrowDirective(seed: number) {
-  return TOMORROW_DIRECTIVE_POOL[seed % TOMORROW_DIRECTIVE_POOL.length];
 }
 
 function getTimeUntilMidnight() {
@@ -945,16 +925,10 @@ export default function MissionScreen() {
   const showComebackCard =
     !missionLoading && stats?.streak === 0 && !completed && previousStreak > 0;
 
-  const tomorrowSeed = Math.floor(Date.now() / 86400000) + 1;
-  const tomorrowDirective = getTomorrowDirective(tomorrowSeed);
-  const dirCat = CATEGORY_COLORS[tomorrowDirective.category] ?? DEFAULT_CAT;
   const missionCat = mission?.category
     ? (CATEGORY_COLORS[mission.category] ?? DEFAULT_CAT)
     : DEFAULT_CAT;
   const missionGoalMatch = getMissionGoalMatch(onboarding?.primaryGoal, mission?.category);
-
-  const countdownTotalSeconds = countdown.hours * 3600 + countdown.minutes * 60 + countdown.seconds;
-  const countdownIsFinal = countdownTotalSeconds <= 10 && countdownTotalSeconds > 0;
 
   useEffect(() => {
     const xpProgress = stats?.xpProgress ?? 0;
@@ -1696,63 +1670,9 @@ export default function MissionScreen() {
         )}
 
         {/* ── RETURN TOMORROW CUE ── */}
-        {completed && (
+        {completed && mission && (
           <Animated.View style={{ opacity: fadeAnim }}>
-            <View style={styles.tomorrowSection}>
-              <Text style={styles.tomorrowEyebrow}>INTEL RECEIVED</Text>
-              <Text style={styles.tomorrowTitle}>TOMORROW'S DIRECTIVE</Text>
-            </View>
-
-            <Animated.View
-              style={[
-                styles.directiveCard,
-                {
-                  backgroundColor: dirCat.bg,
-                  borderColor: glowAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [dirCat.border, dirCat.color],
-                  }),
-                },
-              ]}
-            >
-              <View style={styles.directiveTopRow}>
-                <View style={[styles.catBadge, { borderColor: dirCat.border }]}>
-                  <Text style={[styles.catBadgeText, { color: dirCat.color }]}>{tomorrowDirective.category}</Text>
-                </View>
-                <View style={styles.heroXpRow}>
-                  <Feather name="lock" size={10} color={dirCat.color} />
-                  <Text style={[styles.heroXpText, { color: dirCat.color }]}>{tomorrowDirective.xp} XP</Text>
-                </View>
-              </View>
-
-              <Text style={[styles.directiveTitle, { color: dirCat.color }]}>{tomorrowDirective.title}</Text>
-
-              <View style={styles.classifiedRow}>
-                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
-                <Text style={[styles.classifiedText, { color: dirCat.color }]}>DETAILS UNLOCK AT MIDNIGHT</Text>
-                <View style={[styles.classifiedLine, { backgroundColor: dirCat.color + "30" }]} />
-              </View>
-            </Animated.View>
-
-            <View style={styles.returnTomorrowCard}>
-              <Feather
-                name="clock"
-                size={16}
-                color={countdownIsFinal ? colors.primary : colors.mutedForeground}
-              />
-              <View style={styles.returnTomorrowCopy}>
-                <Text style={styles.returnTomorrowEyebrow}>NEXT STEP</Text>
-                <Text style={styles.returnTomorrowTitle}>RETURN TOMORROW</Text>
-              </View>
-              <Text
-                style={[
-                  styles.returnTomorrowTimer,
-                  countdownIsFinal && { color: colors.primary },
-                ]}
-              >
-                {pad(countdown.hours)}:{pad(countdown.minutes)}:{pad(countdown.seconds)}
-              </Text>
-            </View>
+            <MissionReturnCue missionDay={mission.date} />
           </Animated.View>
         )}
 
@@ -2653,105 +2573,6 @@ function makeStyles(colors: ReturnType<typeof useColors>) {
       shadowOffset: { width: 0, height: 0 },
       shadowOpacity: 0.6,
       shadowRadius: 6,
-    },
-
-    // ── Tomorrow directive ──
-    tomorrowSection: {
-      paddingHorizontal: 20,
-      marginBottom: 14,
-    },
-    tomorrowEyebrow: {
-      fontFamily: "Inter_700Bold",
-      fontSize: 9,
-      color: colors.mutedForeground,
-      letterSpacing: 4,
-      marginBottom: 4,
-    },
-    tomorrowTitle: {
-      fontFamily: "Inter_700Bold",
-      fontSize: 18,
-      color: colors.foreground,
-      letterSpacing: 3,
-    },
-    directiveCard: {
-      marginHorizontal: 20,
-      borderWidth: 1,
-      borderRadius: 16,
-      padding: 20,
-      marginBottom: 10,
-      gap: 12,
-    },
-    directiveTopRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-    },
-    directiveTitle: {
-      fontFamily: "Inter_700Bold",
-      fontSize: 22,
-      letterSpacing: 2,
-      textTransform: "uppercase",
-    },
-    classifiedRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-    },
-    classifiedLine: {
-      flex: 1,
-      height: 1,
-    },
-    classifiedText: {
-      fontFamily: "Inter_700Bold",
-      fontSize: 8,
-      letterSpacing: 2,
-    },
-    countdownRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      paddingHorizontal: 20,
-      marginBottom: 10,
-    },
-    countdownText: {
-      fontFamily: "Inter_700Bold",
-      fontSize: 9,
-      color: colors.mutedForeground,
-      letterSpacing: 2,
-    },
-    returnTomorrowCard: {
-      marginHorizontal: 20,
-      marginBottom: 18,
-      padding: 14,
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: colors.primary + "55",
-      backgroundColor: colors.primary + "0D",
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-    },
-    returnTomorrowCopy: {
-      flex: 1,
-      gap: 3,
-    },
-    returnTomorrowEyebrow: {
-      fontFamily: "Inter_700Bold",
-      fontSize: 8,
-      color: colors.mutedForeground,
-      letterSpacing: 2,
-    },
-    returnTomorrowTitle: {
-      fontFamily: "Inter_700Bold",
-      fontSize: 14,
-      color: colors.foreground,
-      letterSpacing: 1.5,
-    },
-    returnTomorrowTimer: {
-      fontFamily: "Inter_700Bold",
-      fontSize: 15,
-      color: colors.mutedForeground,
-      letterSpacing: 1,
     },
 
     // ── Window countdown (pre-completion) ──

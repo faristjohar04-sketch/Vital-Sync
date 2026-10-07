@@ -10,3 +10,14 @@ export function getProductDayKey(now = new Date()): string {
 export function getMissionCompletionStorageKey(now = new Date()): string {
   return `completed_mission_${getProductDayKey(now)}`;
 }
+
+/** The next mission becomes eligible at the UTC boundary after its assigned day. */
+export function getNextMissionUnlockAt(missionDay: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(missionDay)) return null;
+  const dayStart = new Date(`${missionDay}T00:00:00.000Z`);
+  if (!Number.isFinite(dayStart.getTime()) || getProductDayKey(dayStart) !== missionDay) {
+    return null;
+  }
+  dayStart.setUTCDate(dayStart.getUTCDate() + 1);
+  return dayStart;
+}
