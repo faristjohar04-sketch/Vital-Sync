@@ -11,7 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, TrendingUp, Heart, Droplets, Users, Utensils, Lock, Trophy, Skull, RefreshCw } from "lucide-react";
+import { Shield, Target, Zap, ChevronRight, CheckCircle2, Award, Gift, Flame, AlertTriangle, TrendingUp, Heart, Droplets, Users, Utensils, Trophy, Skull, RefreshCw } from "lucide-react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useActionReward } from "@/hooks/use-action-reward";
@@ -27,6 +27,7 @@ import { applyMissionCompletionToCache } from "@/lib/mission-completion-cache";
 import { useUser } from "@clerk/react";
 import { useUtcDateKey } from "@/hooks/use-utc-date-key";
 import { trackProjectEvent } from "@/lib/project-analytics";
+import { MissionReturnCue } from "@/components/mission-return-cue";
 
 function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(" ");
@@ -88,27 +89,6 @@ function useTimeUntilMidnight() {
     return () => clearInterval(id);
   }, []);
   return time;
-}
-
-const TOMORROW_DIRECTIVE_POOL = [
-  { category: "MOVEMENT",   ...CATEGORY_COLORS.MOVEMENT,   title: "████ PROTOCOL",   xp: 60 },
-  { category: "MOVEMENT",   ...CATEGORY_COLORS.MOVEMENT,   title: "SHADOW ██████",   xp: 50 },
-  { category: "STRENGTH",   ...CATEGORY_COLORS.STRENGTH,   title: "IRON ████ DRILL", xp: 75 },
-  { category: "STRENGTH",   ...CATEGORY_COLORS.STRENGTH,   title: "████ FORGE OPS",  xp: 80 },
-  { category: "STRENGTH",   ...CATEGORY_COLORS.STRENGTH,   title: "CLASSIFIED DRILL", xp: 70 },
-  { category: "NUTRITION",  ...CATEGORY_COLORS.NUTRITION,  title: "FUEL ████ INIT",  xp: 45 },
-  { category: "NUTRITION",  ...CATEGORY_COLORS.NUTRITION,  title: "████ LOAD ORDER", xp: 55 },
-  { category: "FITNESS",    ...CATEGORY_COLORS.FITNESS,    title: "APEX ████ TEST",  xp: 65 },
-  { category: "FITNESS",    ...CATEGORY_COLORS.FITNESS,    title: "████ THRESHOLD",  xp: 70 },
-  { category: "RECOVERY",   ...CATEGORY_COLORS.RECOVERY,   title: "DELTA ████ REST", xp: 40 },
-  { category: "RECOVERY",   ...CATEGORY_COLORS.RECOVERY,   title: "████ RESET OPS",  xp: 35 },
-  { category: "DISCIPLINE", ...CATEGORY_COLORS.DISCIPLINE, title: "ZERO ████ CODE",  xp: 80 },
-  { category: "DISCIPLINE", ...CATEGORY_COLORS.DISCIPLINE, title: "████ LOCKDOWN",   xp: 75 },
-  { category: "DISCIPLINE", ...CATEGORY_COLORS.DISCIPLINE, title: "CLASSIFIED ████", xp: 85 },
-];
-
-function getTomorrowDirective(seed: number) {
-  return TOMORROW_DIRECTIVE_POOL[seed % TOMORROW_DIRECTIVE_POOL.length];
 }
 
 function StreakAtRiskBanner({
@@ -257,27 +237,6 @@ export function DashboardPage() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [queryClient]);
-
-  // Midnight unlock — persist to localStorage so a refresh within the same day keeps the card revealed
-  const [isMidnightUnlocked, setIsMidnightUnlocked] = useState<boolean>(() => {
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      return localStorage.getItem("vs_directiveUnlocked") === today;
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    const midnight = new Date();
-    midnight.setHours(24, 0, 0, 0);
-    const msUntilMidnight = midnight.getTime() - Date.now();
-    const id = setTimeout(() => {
-      const today = new Date().toISOString().slice(0, 10);
-      try { localStorage.setItem("vs_directiveUnlocked", today); } catch { /* ignore */ }
-      setIsMidnightUnlocked(true);
-    }, msUntilMidnight);
-    return () => clearTimeout(id);
-  }, []);
 
   // Comeback card — track last known streak in localStorage so we can detect a reset
   const [previousStreak, setPreviousStreak] = useState<number>(() => {
@@ -1155,16 +1114,6 @@ export function DashboardPage() {
                     );
                   })()}
 
-                  {/* Live countdown */}
-                  <div className="flex items-center justify-between border-t border-white/5 pt-3">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                      Next mission drops in
-                    </span>
-                    <span className="font-mono text-base font-black text-white tabular-nums tracking-wider">
-                      {String(missionCountdown.hours).padStart(2, "0")}:{String(missionCountdown.minutes).padStart(2, "0")}:{String(missionCountdown.seconds).padStart(2, "0")}
-                    </span>
-                  </div>
-
                   {/* IDENTITY UPGRADE COUNTDOWN */}
                   {stats?.nextIdentityName && IDENTITY_XP_MIN[stats.nextIdentityName] && (() => {
                     const xpNeeded = IDENTITY_XP_MIN[stats.nextIdentityName!];
@@ -1196,118 +1145,28 @@ export function DashboardPage() {
                   })()}
                 </div>
 
-                {/* Tomorrow's Directive Preview */}
-                {(() => {
-                  const seed = Math.floor(Date.now() / 86400000) + 1;
-                  const directive = getTomorrowDirective(seed);
-                  return isMidnightUnlocked ? (
-                    <div className="directive-unlocked-card bg-black/60 border border-primary/60 rounded-xl p-4 space-y-3">
-                      {/* Header row — unlocked state */}
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1.5">
-                          <CheckCircle2 className="w-3 h-3 text-primary" />
-                          <span className="text-[10px] font-black text-primary uppercase tracking-widest">New Directive Ready</span>
-                        </div>
-                        <span className={cn("text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border", directive.color, directive.border, directive.bg)}>
-                          {directive.category}
-                        </span>
-                      </div>
-
-                      {/* Unlocked title */}
-                      <div className="text-center py-2">
-                        <span
-                          className="directive-unlocked-text font-mono text-lg font-black uppercase"
-                          style={{ color: "rgba(74,222,128,1)", textShadow: "0 0 20px rgba(74,222,128,0.6)", display: "inline-block" }}
-                        >
-                          UNLOCKED
-                        </span>
-                      </div>
-
-                      {/* CTA to refresh */}
-                      <div className="flex items-center justify-between border-t border-primary/20 pt-2.5">
-                        <span className="text-xs font-black text-primary">+{directive.xp} XP</span>
-                        <button
-                          onClick={() => {
-                            try { localStorage.removeItem("vs_directiveUnlocked"); } catch { /* ignore */ }
-                            window.location.reload();
-                          }}
-                          className="font-mono text-[10px] font-bold text-primary uppercase tracking-widest bg-primary/10 border border-primary/40 rounded-md px-2.5 py-1 hover:bg-primary/20 transition-colors animate-pulse"
-                        >
-                          Start Mission →
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="bg-black/60 border border-dashed border-primary/15 rounded-xl p-4 space-y-3">
-                      {/* Header row */}
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1.5">
-                          <Lock className="w-3 h-3 text-primary/60" />
-                          <span className="text-[10px] font-black text-primary/60 uppercase tracking-widest">Tomorrow's Directive</span>
-                        </div>
-                        <span className={cn("text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border", directive.color, directive.border, directive.bg)}>
-                          {directive.category}
-                        </span>
-                      </div>
-
-                      {/* Redacted title with drip-reveal in final 60 s */}
-                      <div className="text-center py-2">
-                        {(() => {
-                          const totalSeconds = missionCountdown.hours * 3600 + missionCountdown.minutes * 60 + missionCountdown.seconds;
-                          const isTeaser = totalSeconds <= 60 && missionCountdown.totalMs > 0;
-                          const revealCount = isTeaser ? Math.floor((60 - totalSeconds) / 6) : 0;
-                          let revealed = 0;
-                          const displayTitle = directive.title.split("").map((char) => {
-                            if (char === " ") return " ";
-                            if (revealed < revealCount) { revealed++; return char; }
-                            return "█";
-                          }).join("");
-                          return (
-                            <span
-                              className="font-mono text-lg font-black tracking-[0.2em] uppercase"
-                              style={{ color: "rgba(74,222,128,0.55)", textShadow: "0 0 12px rgba(74,222,128,0.25)" }}
-                            >
-                              {displayTitle}
-                            </span>
-                          );
-                        })()}
-                      </div>
-
-                      {/* Footer row */}
-                      {(() => {
-                        const totalSeconds = missionCountdown.hours * 3600 + missionCountdown.minutes * 60 + missionCountdown.seconds;
-                        const isFinal = totalSeconds <= 10 && missionCountdown.totalMs > 0;
-                        const intensity = isFinal ? Math.max(0, (10 - totalSeconds) / 10) : 0;
-                        const glowAlpha = 0.25 + intensity * 0.75;
-                        const glowRadius = 6 + intensity * 18;
-                        const scaleFactor = 1 + intensity * 0.22;
-                        return (
-                          <div className="flex items-center justify-between border-t border-white/5 pt-2.5">
-                            <span className="text-xs font-black text-primary">+{directive.xp} XP</span>
-                            <span
-                              className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
-                              style={{
-                                color: isFinal
-                                  ? `rgba(74,222,128,${0.55 + intensity * 0.45})`
-                                  : undefined,
-                                textShadow: isFinal
-                                  ? `0 0 ${glowRadius}px rgba(74,222,128,${glowAlpha}), 0 0 ${glowRadius * 2}px rgba(74,222,128,${glowAlpha * 0.4})`
-                                  : undefined,
-                                transform: isFinal ? `scale(${scaleFactor})` : undefined,
-                                transformOrigin: "right center",
-                                transition: "color 0.9s ease-out, text-shadow 0.9s ease-out, transform 0.9s ease-out",
-                                animation: isFinal && intensity > 0.4 ? "pulse 0.8s ease-in-out infinite" : undefined,
-                              }}
-                            >
-                              {isFinal ? "DROPS IN " : "Drops in "}
-                              {String(missionCountdown.hours).padStart(2, "0")}:{String(missionCountdown.minutes).padStart(2, "0")}:{String(missionCountdown.seconds).padStart(2, "0")}
-                            </span>
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  );
-                })()}
+                <MissionReturnCue
+                  missionDay={mission.date}
+                  onLoadNextMission={async () => {
+                    const nextMission = await refetchMission({ throwOnError: true });
+                    const loadedMission = nextMission.data;
+                    if (loadedMission && loadedMission.id !== mission.id) {
+                      setJustCompleted(false);
+                      setLastXpEarned(0);
+                      setCompletedStreak(null);
+                      setStreakRecovered(false);
+                      // The loaded primary mission is authoritative while the
+                      // stats refresh catches up; yesterday must not hide it.
+                      queryClient.setQueryData<typeof stats>(getGetStatsQueryKey(), (cached) =>
+                        cached ? { ...cached, todayCompleted: loadedMission.completed } : cached,
+                      );
+                    }
+                    void queryClient.invalidateQueries({ queryKey: getGetTodayDirectiveQueryKey() });
+                    void queryClient.invalidateQueries({ queryKey: getGetStatsQueryKey() });
+                    void queryClient.invalidateQueries({ queryKey: getGetMissionsQueryKey() });
+                    void queryClient.invalidateQueries({ queryKey: getGetDailyRewardQueryKey() });
+                  }}
+                />
 
                 {/* ── MISSION ALERT — notification ask at peak engagement ── */}
                 {showPostMissionReminderPrompt && (
@@ -1316,9 +1175,9 @@ export function DashboardPage() {
                       <BellRing className="w-3.5 h-3.5 text-primary" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-[10px] font-black uppercase tracking-widest text-primary">Alert me when it drops</div>
+                      <div className="text-[10px] font-black uppercase tracking-widest text-primary">Daily mission reminders</div>
                       <div className="text-[10px] text-muted-foreground mt-0.5 leading-relaxed">
-                        Get pinged the moment tomorrow's directive unlocks.
+                        Get daily reminders to help you keep your streak going.
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
