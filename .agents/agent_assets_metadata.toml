@@ -33,3 +33,45 @@ mtime_ms = 1792478395398
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:8c6133a9-1e92-44c9-9e1d-81a96da1d9ab/24fa0fd0-8757-445d-bd3f-ec6340b33be7/fd20e532-362d-4d27-b497-d5ed5cde6f4c"
 storage_version_token = "1792478425899271"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "Okn46lrlHL2zovDPDl374"
+uri = "file://.local/outputs/workflow01-reconciliation/Vital_Sync_Weekly_Intelligence_2026-10-20.pdf"
+type = "pdf"
+title = "Vital Sync — Brief 11"
+description = "October 20 product-state reconciliation and current competitor review. Source implementation and production verification are kept separate."
+logical_id = "18c66efe-f706-458a-aaf4-b8391d51e58b"
+content_hash = "sha256:51f9b73ec2d8953e2eb86536110138b69e385b0b58d3d5ad683de5cf67e9ec9a"
+size = 54109
+mtime_ms = 1792480649692
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:8c6133a9-1e92-44c9-9e1d-81a96da1d9ab/18c66efe-f706-458a-aaf4-b8391d51e58b/3111387a-cb73-4401-9782-ed4c5cdff935"
+storage_version_token = "1792480661900663"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "d80b4F_4QK4-ASHAoXfC2"
+uri = "file://.local/outputs/workflow01-reconciliation/Workflow_01_Reconciliation_Brief_11_2026-10-20.zip"
+type = "unspecified"
+title = "Workflow 01 reconciliation package"
+description = "Tested uncommitted patch, application instructions, full reconciliation report, evidence inputs, research and validation. Nothing committed or pushed."
+logical_id = "eed072e2-ca0e-4958-8297-702c8fe46a33"
+content_hash = "sha256:007ed297d3a3f363995947a68df6ab587156962b07b502e70a9fe21f7176a178"
+size = 317408
+mtime_ms = 1792480649689
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:8c6133a9-1e92-44c9-9e1d-81a96da1d9ab/eed072e2-ca0e-4958-8297-702c8fe46a33/f14acacc-f1a0-4bd9-96a3-54a4ab45cc53"
+storage_version_token = "1792480663442513"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "FOnL_s3qGq1fiCyaOETM6"
+uri = "file://.local/outputs/workflow01-reconciliation/Workflow_01_Intelligence_2026-10-20.json"
+type = "unspecified"
+title = "Workflow 01 — machine-readable intelligence"
+description = "Reconciled source-scoped registry. Ready for scope-aware review; not approved for automatic Workflow 02 campaign use."
+logical_id = "8e3e08bb-6e0d-459c-ad36-afaada88df10"
+content_hash = "sha256:5932ad44f5d27a34d66fc0d90541312dda286d4ca5ec9a9d8351b6be55f23ad9"
+size = 216078
+mtime_ms = 1792480649693
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:8c6133a9-1e92-44c9-9e1d-81a96da1d9ab/8e3e08bb-6e0d-459c-ad36-afaada88df10/55c39a25-42a8-4a5f-87c0-7e6911a2e8a3"
+storage_version_token = "1792480665017369"
+content_type = "application/octet-stream"
