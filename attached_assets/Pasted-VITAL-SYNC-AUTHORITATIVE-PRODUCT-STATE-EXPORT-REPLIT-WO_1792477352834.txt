@@ -1,0 +1,1598 @@
+VITAL SYNC — AUTHORITATIVE PRODUCT STATE EXPORT
+REPLIT → WORKFLOW INTELLIGENCE BRIDGE
+
+You are working inside the EXISTING Vital Sync Replit project.
+
+This task creates a reliable, machine-readable bridge between:
+
+REPLIT
+CURRENT PRODUCT REALITY
+
+↓
+
+WORKFLOW 01
+PRODUCT + COMPETITION INTELLIGENCE
+
+↓
+
+WORKFLOW 02
+MARKETING INTELLIGENCE
+
+↓
+
+WORKFLOW 03
+ANALYTICS + FUNNEL INTELLIGENCE
+
+This is NOT a product-feature implementation task.
+
+DO NOT redesign Vital Sync.
+DO NOT modify product behavior merely to improve statuses.
+DO NOT begin Stage 3.25.
+DO NOT begin Stage 3.5.
+DO NOT implement Apple Health.
+DO NOT change marketing.
+DO NOT modify VS Code workflows.
+DO NOT alter production data.
+
+The objective is to make CURRENT REPLIT PRODUCT REALITY exportable,
+traceable, freshness-aware, and usable by the external intelligence
+workflows.
+
+==================================================
+1. PROBLEM
+==================================================
+
+Workflow 01 and Workflow 02 currently lack a sufficiently fresh,
+authoritative representation of the actual Replit product.
+
+The October 15 Marketing Intelligence report was forced to use a
+September 21 product snapshot.
+
+It correctly classified that source as:
+
+STALE
+
+but therefore continued to surface old findings such as:
+
+- Squad authorization/privacy BROKEN
+- database integrity BROKEN
+- Directive Engine MISSING
+- Directive → Mission MISSING
+
+Some of these findings may no longer represent current Replit reality.
+
+The intelligence workflows are behaving correctly by refusing to trust
+stale information.
+
+The missing component is:
+
+A CURRENT AUTHORITATIVE REPLIT PRODUCT STATE EXPORT.
+
+==================================================
+2. OBJECTIVE
+==================================================
+
+Create a deterministic product-state exporter that audits the CURRENT
+Replit source and emits:
+
+vital_sync_product_state.json
+
+This file will become the authoritative handoff from Replit into Workflow
+01.
+
+The export must answer:
+
+"What is actually implemented in Vital Sync RIGHT NOW?"
+
+It must distinguish:
+
+IMPLEMENTED
+
+PARTIAL
+
+MISSING
+
+BROKEN
+
+PROTOTYPE
+
+BLOCKED
+
+UNKNOWN
+
+and where appropriate:
+
+IMPLEMENTED_NOT_PRODUCTION_VERIFIED
+
+Do not force every product area into LIVE/MISSING.
+
+==================================================
+3. IMPORTANT — SOURCE OF TRUTH
+==================================================
+
+The exporter must inspect the actual current Replit project.
+
+It must NOT derive current state from:
+
+- old Workflow 01 reports
+- old Workflow 02 reports
+- previous competition reports
+- old GitHub mirror state
+- marketing copy
+- roadmap documents
+- previous JSON exports alone
+
+Those may be useful comparison inputs later.
+
+They are NOT current product truth.
+
+CURRENT REPLIT SOURCE
+is the primary evidence.
+
+==================================================
+4. CURRENT SOURCE IDENTITY
+==================================================
+
+Every export must identify exactly what it inspected.
+
+Include:
+
+generated_at
+
+source_type
+
+source_environment
+
+git_commit if available
+
+git_branch if available
+
+replit_deployment identifier if available
+
+application version if available
+
+schema/migration state if available
+
+exporter version
+
+verification method
+
+Example concept:
+
+{
+  "generated_at": "...",
+  "source": {
+    "type": "replit_current_source",
+    "environment": "development",
+    "git_commit": "...",
+    "branch": "...",
+    "deployment": "...",
+    "verification_method": "direct_source_audit"
+  }
+}
+
+Use actual available metadata.
+
+Do not fabricate missing values.
+
+==================================================
+5. FRESHNESS
+==================================================
+
+The export must contain explicit freshness metadata.
+
+Example:
+
+"freshness": {
+  "status": "CURRENT_VERIFIED",
+  "verified_at": "...",
+  "source_age_hours": 0,
+  "confidence": "HIGH"
+}
+
+Preferred statuses:
+
+CURRENT_VERIFIED
+
+LIKELY_CURRENT
+
+STALE
+
+UNKNOWN
+
+CONFLICTING
+
+Because this exporter is running directly against current Replit source,
+a successful complete audit should normally be CURRENT_VERIFIED for
+SOURCE STATE.
+
+But:
+
+do not claim PRODUCTION VERIFIED merely because source code contains a
+feature.
+
+==================================================
+6. CRITICAL DISTINCTION:
+SOURCE STATE VS PRODUCTION STATE
+==================================================
+
+This is essential.
+
+For each area, distinguish:
+
+SOURCE IMPLEMENTATION
+
+from
+
+PRODUCTION VERIFICATION
+
+Example:
+
+Squad privacy filtering:
+
+source_status:
+IMPLEMENTED
+
+production_status:
+UNKNOWN
+
+or:
+
+IMPLEMENTED_NOT_PRODUCTION_VERIFIED
+
+if deployment has not been verified.
+
+Likewise database migration 0003:
+
+development/source:
+IMPLEMENTED / VERIFIED
+
+production:
+NOT_APPLIED or BLOCKED
+
+if that remains true.
+
+Do not collapse these states into one misleading label.
+
+==================================================
+7. EVIDENCE MODEL
+==================================================
+
+Every important product-state claim must carry evidence.
+
+Conceptually:
+
+{
+  "area": "squad_privacy",
+  "status": "IMPLEMENTED",
+  "production_status": "NOT_VERIFIED",
+  "confidence": "HIGH",
+  "evidence": [
+    {
+      "type": "source_file",
+      "path": "...",
+      "symbol": "...",
+      "reason": "..."
+    },
+    {
+      "type": "test",
+      "path": "...",
+      "result": "..."
+    }
+  ]
+}
+
+Do not simply write:
+
+"Squads fixed."
+
+Show WHY the exporter believes that.
+
+==================================================
+8. NO SELF-REPORTED STATUS WITHOUT EVIDENCE
+==================================================
+
+Do not classify something as IMPLEMENTED because:
+
+- a README says it exists
+- a roadmap says it exists
+- a report says it exists
+- a comment says it exists
+- a variable has the feature's name
+
+Implementation requires actual code/evidence.
+
+Where possible inspect:
+
+routes
+services
+models
+database schema
+UI consumers
+tests
+analytics events
+mobile consumers
+web consumers
+
+==================================================
+9. PRODUCT AREAS TO AUDIT
+==================================================
+
+At minimum audit:
+
+AUTH
+
+MULTI-USER / DATA SCOPING
+
+DATABASE OWNERSHIP INTEGRITY
+
+TRAINING
+
+NUTRITION
+
+RECOVERY
+
+ALIGNMENT
+
+DIRECTIVE ENGINE
+
+DIRECTIVE → MISSION CONNECTION
+
+MISSIONS
+
+XP
+
+STREAKS
+
+CHALLENGES
+
+BOSS BATTLES
+
+SQUADS — REAL ACTIVITY
+
+SQUADS — AUTHENTICATION
+
+SQUADS — PRIVACY
+
+SQUADS — INVITES
+
+SQUADS — ROLES / MANAGEMENT
+
+SQUADS — CHALLENGES
+
+AI COACH
+
+AI COACH CONTEXT DEPTH
+
+ANALYTICS
+
+MONETIZATION / STRIPE
+
+WEB PUSH
+
+MOBILE PUSH
+
+MOBILE APP
+
+APPLE HEALTH / HEALTHKIT
+
+OTHER WEARABLES
+
+TRAINING DEPTH
+
+TRAINING LOAD
+
+PROGRESSIVE OVERLOAD
+
+PERFORMANCE CONTEXT
+
+ADAPTIVE INTELLIGENCE
+
+AMBIENT AI BRIEF if it actually exists
+
+==================================================
+10. CROSS-SYSTEM CONNECTIONS
+==================================================
+
+Do not audit only features.
+
+Audit whether the systems actually connect.
+
+Explicitly inspect:
+
+Training → Alignment
+
+Nutrition → Alignment
+
+Recovery → Alignment
+
+Training ↔ Recovery
+
+Nutrition ↔ Recovery
+
+Sleep → Performance/Recovery
+
+Alignment → Directive
+
+Directive → Mission
+
+Mission → XP
+
+Mission → Streak
+
+Directive → Analytics
+
+Directive → AI Coach
+
+Training → AI Coach
+
+Nutrition → AI Coach
+
+Recovery → AI Coach
+
+Alignment → AI Coach
+
+Squad activity → real user actions
+
+Progress → program adjustment
+
+Recovery → workout recommendation
+
+Training load → fatigue/recovery
+
+==================================================
+11. CONNECTION STATUS
+==================================================
+
+For each important connection classify:
+
+CONNECTED
+
+PARTIAL
+
+MISSING
+
+BROKEN
+
+UNKNOWN
+
+Example:
+
+{
+  "from": "alignment",
+  "to": "directive",
+  "status": "CONNECTED",
+  "evidence": [...]
+}
+
+Do not infer connection because two features independently exist.
+
+There must be actual data/control flow.
+
+==================================================
+12. ALIGNMENT AUDIT
+==================================================
+
+Determine current Alignment reality.
+
+Inspect:
+
+- V2 calculation
+- pillars
+- weighting
+- missing-data behavior
+- confidence/sufficiency
+- persistence
+- web usage
+- mobile usage
+- analytics
+- downstream consumers
+
+Answer separately:
+
+Does Alignment exist?
+
+Does it use Training?
+
+Does it use Nutrition?
+
+Does it use Recovery?
+
+Does it determine Directive?
+
+Does it affect Mission?
+
+Does AI Coach receive it?
+
+Do not assume answers from the roadmap.
+
+==================================================
+13. DIRECTIVE AUDIT
+==================================================
+
+This is particularly important because the stale Workflow reports currently
+classify Directive as missing.
+
+Search the actual current Replit source for:
+
+- directives table
+- Directive model/schema
+- Directive routes
+- Directive service
+- daily Directive generation
+- Directive persistence
+- Directive UI
+- mission.directive_id
+- mission selection based on Directive
+- analytics events
+- AI Coach Directive context
+- tests
+
+Classify the actual current state.
+
+Possible result:
+
+SOURCE:
+IMPLEMENTED
+
+PRODUCTION:
+NOT VERIFIED
+
+is valid.
+
+Do not mark it MISSING if the code actually exists.
+
+==================================================
+14. SQUAD SECURITY AUDIT
+==================================================
+
+Re-evaluate current Squad state from source.
+
+Verify:
+
+AUTHENTICATION
+
+Are routes behind Clerk?
+
+PRIVATE VISIBILITY
+
+Can non-members enumerate private Squads?
+
+LEADERBOARD PRIVACY
+
+Are private Squads filtered before aggregate calculations?
+
+REAL ACTIVITY
+
+Are real member actions used?
+
+INVITES
+
+Do real invite flows exist?
+
+ROLES
+
+Do Owner/Admin/Member authorization flows exist?
+
+CHALLENGES
+
+Do Squad-specific challenges exist?
+
+Keep these separate.
+
+Do NOT classify all of "Squads" as either COMPLETE or BROKEN.
+
+==================================================
+15. DATABASE SECURITY STATE
+==================================================
+
+Inspect migration:
+
+lib/db/migrations/0003_security_foundation.sql
+
+and current schema declarations.
+
+Record separately:
+
+development/source migration:
+EXISTS
+
+development validation:
+if evidence exists
+
+production migration:
+APPLIED / NOT_APPLIED / UNKNOWN / BLOCKED
+
+If production publication remains blocked by Replit schema-diff behavior,
+represent that accurately.
+
+Example:
+
+{
+  "database_integrity": {
+    "source_status": "HARDENED",
+    "production_status": "PUBLICATION_BLOCKED",
+    "blocker": "..."
+  }
+}
+
+Do not say database integrity is simply BROKEN without this distinction.
+
+==================================================
+16. MIGRATION 0002
+==================================================
+
+Inspect the Directive-related migration 0002.
+
+Determine:
+
+source existence
+
+schema represented
+
+dependencies
+
+development state
+
+production state if verifiable
+
+Do not apply it.
+
+This task is read/audit/export only.
+
+==================================================
+17. AI COACH
+==================================================
+
+Separate:
+
+AI CHAT EXISTS
+
+from:
+
+AI CONTEXT DEPTH
+
+from:
+
+ADAPTIVE COACHING
+
+Audit exactly what current Coach context includes.
+
+Examples:
+
+profile
+onboarding
+XP
+level
+rank
+streak
+missions
+Alignment
+Directive
+training
+nutrition
+recovery
+PRs
+history
+
+Mark each:
+
+CONNECTED
+
+PARTIAL
+
+MISSING
+
+Do not call the Coach fully context-aware unless the evidence supports it.
+
+==================================================
+18. TRAINING
+==================================================
+
+Separate:
+
+basic workout tracking
+
+from:
+
+substantive training model
+
+from:
+
+training load
+
+from:
+
+progressive overload
+
+from:
+
+PR tracking
+
+from:
+
+RPE
+
+from:
+
+program adaptation
+
+This prevents Workflow 02 from incorrectly treating all "Training" as one
+binary feature.
+
+==================================================
+19. NUTRITION
+==================================================
+
+Audit separately:
+
+meal logging
+
+calories
+
+protein
+
+carbs
+
+fat
+
+hydration
+
+targets
+
+goal adherence
+
+Alignment integration
+
+AI Coach integration
+
+trend/history intelligence
+
+Do not overstate "nutrition guidance" if the product mainly tracks data.
+
+==================================================
+20. RECOVERY
+==================================================
+
+Audit:
+
+Recovery calculation
+
+check-ins
+
+sleep
+
+readiness/recovery presentation
+
+history/trends
+
+Alignment integration
+
+mission integration
+
+Directive integration
+
+workout adaptation
+
+AI Coach context
+
+Again, distinguish tracking from recommendation.
+
+==================================================
+21. ANALYTICS
+==================================================
+
+Audit the actual analytics foundation.
+
+Determine whether the current product has:
+
+event schema
+
+validation
+
+allowlisted props
+
+anonymous identity
+
+authenticated identity
+
+session identity
+
+dedupe
+
+product events
+
+acquisition events
+
+Alignment events
+
+Directive events
+
+Mission events
+
+Squad events
+
+Coach events
+
+export
+
+aggregation
+
+retention/cohort logic
+
+privacy/retention policy
+
+shared rate limiting
+
+Do not use the old binary:
+
+ANALYTICS MISSING
+
+if a foundation exists.
+
+==================================================
+22. MARKETING CLAIM SAFETY EXPORT
+==================================================
+
+Include a small machine-readable claim-safety section.
+
+Do NOT write campaigns.
+
+Only classify what the current product evidence supports.
+
+Example:
+
+{
+  "claim_safety": {
+    "safe": [],
+    "qualifier_required": [],
+    "unsafe": []
+  }
+}
+
+Examples of claim categories to evaluate:
+
+"Gamified consistency"
+
+"Track training, nutrition and recovery"
+
+"See how training, nutrition and recovery line up"
+
+"Get a daily Directive based on Alignment"
+
+"AI Coach knows your fitness context"
+
+"Adaptive workout programming"
+
+"Real Squad accountability"
+
+"Wearable-based readiness"
+
+Do not invent marketing copy beyond what is necessary for classification.
+
+Workflow 02 remains responsible for marketing intelligence.
+
+==================================================
+23. ROADMAP STATUS
+==================================================
+
+Include a roadmap-state section.
+
+Possible states:
+
+NOT_STARTED
+
+IN_PROGRESS
+
+IMPLEMENTED
+
+VERIFIED
+
+BLOCKED
+
+DEFERRED
+
+For:
+
+Analytics Hardening
+
+Stage 3.25 — Alignment → Directive → Mission
+
+Stage 3.5 — Squads
+
+Stage 4 — Apple Health
+
+Stage 5 — Training Depth
+
+Stage 6 — Performance Context
+
+Stage 7 — Adaptive Intelligence
+
+Stage 8 — Keep the Promise / fatigue-aware consistency
+
+Determine status from actual source evidence.
+
+Do not mark a roadmap stage complete because one component exists.
+
+==================================================
+24. KNOWN PRODUCTION PUBLICATION BLOCKER
+==================================================
+
+The current project previously identified a production publication blocker:
+
+Replit Publish generated malformed SQL for legacy-safe:
+
+CHECK (...) NOT VALID
+
+constraints in migration 0003.
+
+Audit whether this remains true.
+
+Do NOT attempt to fix it in this task.
+
+Do NOT publish.
+
+Simply export:
+
+blocker_active:
+true / false / unknown
+
+with evidence.
+
+==================================================
+25. SECURITY STATE MODEL
+==================================================
+
+Security should not be one binary field.
+
+Export separately:
+
+auth
+
+route ownership
+
+cross-user isolation
+
+Squad authentication
+
+Squad privacy
+
+database ownership constraints
+
+foreign keys
+
+legacy ownership handling
+
+production migration status
+
+secret exposure status if verifiable
+
+Do not expose actual secrets in the export.
+
+==================================================
+26. PRODUCTION VERIFICATION RULE
+==================================================
+
+Only mark something:
+
+PRODUCTION_VERIFIED
+
+if this task has legitimate evidence from production.
+
+Source code alone is NOT enough.
+
+Tests against development are NOT production verification.
+
+A successful build is NOT production verification.
+
+If uncertain:
+
+UNKNOWN
+
+or:
+
+NOT_VERIFIED
+
+is correct.
+
+==================================================
+27. OUTPUT LOCATION
+==================================================
+
+Create/update:
+
+reports/vital_sync/vital_sync_product_state.json
+
+If this repository already has a canonical location for this file, use that
+existing canonical location instead.
+
+Do not create multiple competing product-state files.
+
+==================================================
+28. OPTIONAL HUMAN-READABLE REPORT
+==================================================
+
+Also create:
+
+reports/vital_sync/Vital_Sync_Current_Product_State.md
+
+or use the existing equivalent if one already exists.
+
+This should summarize:
+
+- source identity
+- freshness
+- strongest current systems
+- partial systems
+- missing systems
+- production-only blockers
+- important cross-system connections
+- current roadmap state
+
+Keep the JSON authoritative for machines.
+
+==================================================
+29. JSON TOP-LEVEL CONTRACT
+==================================================
+
+Use a structure conceptually similar to:
+
+{
+  "schema_version": "...",
+  "generated_at": "...",
+
+  "source": {},
+
+  "freshness": {},
+
+  "product": {},
+
+  "connections": [],
+
+  "security": {},
+
+  "production": {},
+
+  "roadmap": {},
+
+  "claim_safety": {},
+
+  "blockers": [],
+
+  "evidence_summary": {}
+}
+
+Adapt to existing architecture where appropriate.
+
+==================================================
+30. STATUS DEFINITIONS
+==================================================
+
+Document status semantics inside the schema or adjacent documentation.
+
+IMPLEMENTED
+Code exists and is functionally connected.
+
+PARTIAL
+Meaningful implementation exists but required capability is incomplete.
+
+MISSING
+No meaningful implementation found.
+
+BROKEN
+Implementation exists but current evidence shows it fails its intended
+behavior.
+
+PROTOTYPE
+Experimental/non-production implementation exists.
+
+BLOCKED
+Implementation/progression cannot safely continue because of a known
+dependency/blocker.
+
+UNKNOWN
+Insufficient evidence.
+
+Do not use BROKEN simply because a feature is incomplete.
+
+==================================================
+31. CONFIDENCE
+==================================================
+
+Every major status should carry:
+
+HIGH
+
+MEDIUM
+
+LOW
+
+confidence.
+
+HIGH should generally require direct source/test/schema evidence.
+
+Do not assign HIGH merely because an old report said something.
+
+==================================================
+32. EVIDENCE REFERENCES
+==================================================
+
+Evidence should reference stable internal identifiers where possible:
+
+file path
+
+symbol/function/service
+
+route
+
+migration
+
+test
+
+schema/table
+
+Do not dump entire source files into JSON.
+
+Keep evidence concise.
+
+==================================================
+33. CHANGE DETECTION
+==================================================
+
+If an older product-state export exists, compare against it.
+
+Produce:
+
+state_delta
+
+with:
+
+NEW
+
+IMPROVED
+
+REGRESSED
+
+RESOLVED
+
+UNCHANGED_VERIFIED
+
+UNKNOWN
+
+Do not use:
+
+UNCHANGED
+
+when the area was not actually reverified.
+
+==================================================
+34. STALE FINDING CORRECTION
+==================================================
+
+Specifically check historical findings currently contaminating Workflow
+reports:
+
+"Squad routes unauthenticated"
+
+"Private Squad privacy broken"
+
+"Database integrity entirely broken"
+
+"Directive Engine missing"
+
+"Directive → Mission missing"
+
+"Analytics missing"
+
+"Per-user scoping missing"
+
+For EACH one:
+
+REVERIFY FROM CURRENT REPLIT SOURCE.
+
+Then classify:
+
+CONFIRMED
+
+RESOLVED
+
+PARTIAL
+
+SUPERSEDED
+
+UNKNOWN
+
+Do not automatically flip them to resolved.
+
+Evidence decides.
+
+==================================================
+35. EXPORT VALIDATION
+==================================================
+
+Validate the generated JSON.
+
+Verify:
+
+- valid JSON
+- deterministic field naming
+- no secrets
+- no raw private user data
+- no access tokens
+- no database credentials
+- no personal health records
+- no unnecessary user identifiers
+- timestamps parse correctly
+- statuses belong to known vocabulary
+- evidence references are populated for important claims
+
+==================================================
+36. SECRET SCAN
+==================================================
+
+Before finalizing, scan the export for:
+
+API keys
+
+tokens
+
+passwords
+
+private keys
+
+database URLs
+
+VAPID private keys
+
+Stripe secrets
+
+Clerk secrets
+
+OpenAI secrets
+
+Anthropic secrets
+
+Do not print secret values.
+
+If any are found:
+
+remove them from the export and report the exposure separately without
+revealing the value.
+
+==================================================
+37. TEST THE EXPORTER
+==================================================
+
+Run the exporter at least twice.
+
+Verify:
+
+RUN 1
+creates valid product state.
+
+RUN 2
+does not create meaningless status churn when source has not changed.
+
+The output timestamp may change.
+
+Product statuses should not randomly change.
+
+==================================================
+38. WORKFLOW HANDOFF CONTRACT
+==================================================
+
+Create a small documented handoff contract for Workflow 01.
+
+Workflow 01 should be able to read the JSON and know:
+
+WHEN generated
+
+WHAT source was inspected
+
+HOW fresh it is
+
+WHAT is implemented
+
+WHAT is only development-verified
+
+WHAT is production-verified
+
+WHAT is blocked
+
+WHAT changed
+
+WHAT evidence supports each important status
+
+This task does NOT modify Workflow 01 itself.
+
+==================================================
+39. PRIORITY RULE FOR WORKFLOW 01
+==================================================
+
+Document the intended consumer rule:
+
+If:
+
+Replit Product State Export
+=
+CURRENT_VERIFIED
+
+and
+
+older GitHub mirror
+=
+STALE
+
+then:
+
+REPLIT PRODUCT STATE EXPORT WINS.
+
+The GitHub mirror may still provide historical comparison.
+
+It must not override newer verified Replit truth.
+
+==================================================
+40. WORKFLOW 02 RELATIONSHIP
+==================================================
+
+Workflow 02 should NOT consume Replit implementation directly.
+
+Preferred chain:
+
+REPLIT PRODUCT STATE
+
+↓
+
+WORKFLOW 01
+
+↓
+
+WORKFLOW 02
+
+This preserves Workflow 01 as the product-intelligence reconciliation
+layer.
+
+Do not create a second direct Replit → Workflow 02 architecture.
+
+==================================================
+41. WORKFLOW 03 RELATIONSHIP
+==================================================
+
+Workflow 03 remains separate.
+
+Product-state export may describe whether analytics infrastructure exists.
+
+It should NOT perform:
+
+funnel analysis
+
+retention analysis
+
+cohort analysis
+
+conversion analysis
+
+campaign analysis
+
+Those remain Workflow 03 responsibilities.
+
+==================================================
+42. NO AUTOMATIC SYNC YET
+==================================================
+
+Do NOT build:
+
+webhooks
+
+GitHub Actions
+
+cron synchronization
+
+external APIs
+
+cloud storage pipelines
+
+automatic VS Code synchronization
+
+in this task.
+
+First establish a trustworthy export artifact.
+
+Automation can be considered after the contract is proven.
+
+==================================================
+43. NO PRODUCT IMPLEMENTATION
+==================================================
+
+This audit may discover missing or broken capabilities.
+
+DO NOT FIX THEM.
+
+Examples:
+
+If Directive → Mission is missing:
+REPORT IT.
+
+If Squad invites are missing:
+REPORT IT.
+
+If training depth is missing:
+REPORT IT.
+
+If production migration is blocked:
+REPORT IT.
+
+The purpose is truth, not improving the score.
+
+==================================================
+44. DO NOT MODIFY DATABASE
+==================================================
+
+No database migrations.
+
+No production writes.
+
+No legacy cleanup.
+
+No schema publication.
+
+No backfills.
+
+No ownership reassignment.
+
+This task is read/audit/export only.
+
+==================================================
+45. REQUIRED FINAL REPORT
+==================================================
+
+Return:
+
+VITAL SYNC
+AUTHORITATIVE PRODUCT STATE EXPORT REPORT
+
+Include:
+
+1. Exporter location
+
+2. Product-state JSON location
+
+3. Human-readable report location
+
+4. Current source identity
+
+5. Freshness classification
+
+6. Git commit/branch if available
+
+7. Product areas audited
+
+8. Cross-system connections audited
+
+9. Current IMPLEMENTED areas
+
+10. Current PARTIAL areas
+
+11. Current MISSING areas
+
+12. Current BROKEN areas
+
+13. Current BLOCKED areas
+
+14. Development-vs-production differences
+
+15. Current security state
+
+16. Current Directive state
+
+17. Current Squad state
+
+18. Current analytics state
+
+19. Current AI Coach state
+
+20. Current training depth
+
+21. Current wearable state
+
+22. Current roadmap status
+
+23. Historical stale findings corrected
+
+24. State delta from previous export
+
+25. Claim-safety summary
+
+26. Active production blockers
+
+27. JSON validation result
+
+28. Secret scan result
+
+29. Repeat-run determinism result
+
+30. Files created
+
+31. Files changed
+
+32. Product code modified — YES/NO
+
+33. Database modified — YES/NO
+
+Then explicitly answer:
+
+A. Is this export based on the CURRENT Replit source rather than an old
+Workflow/GitHub snapshot?
+
+B. Can Workflow 01 determine exactly when this product state was verified?
+
+C. Can Workflow 01 distinguish source implementation from production
+verification?
+
+D. Are important statuses backed by direct evidence?
+
+E. Were the old Squad authentication/privacy findings reverified?
+
+F. Was the Directive Engine reverified rather than assumed missing?
+
+G. Was Directive → Mission reverified rather than assumed missing?
+
+H. Was database security represented separately for development and
+production?
+
+I. Can an older stale GitHub mirror override this export when this export is
+CURRENT_VERIFIED?
+
+J. Were any product features changed to improve the report?
+
+K. Was any database or production data modified?
+
+L. Is the artifact safe to hand to Workflow 01?
+
+==================================================
+46. SUCCESS CRITERIA
+==================================================
+
+Success means:
+
+We can hand:
+
+vital_sync_product_state.json
+
+to Workflow 01 and confidently say:
+
+"This represents the current audited Replit product state as of the
+timestamp inside the file."
+
+Workflow 01 should no longer need to guess current Vital Sync product state
+from an old GitHub mirror.
+
+==================================================
+47. STOP CONDITION
+==================================================
+
+After:
+
+- auditing current Replit source
+- generating the authoritative JSON
+- generating the optional readable report
+- validating the export
+- scanning for secrets
+- testing repeat-run determinism
+- returning the final report
+
+STOP.
+
+Do not fix discovered product gaps.
+
+Do not publish production schema.
+
+Do not begin Stage 3.25.
+
+Do not begin Stage 3.5.
+
+Do not implement Apple Health.
+
+Do not modify Workflow 01, 02, or 03.
+
+Wait for approval.

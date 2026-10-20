@@ -1,0 +1,364 @@
+{
+  "observed_at": "2026-10-20T06:26:13Z",
+  "method": "Replit executeSql read-only catalog SELECT; no application rows queried",
+  "deployment": {
+    "additionalUrls": [
+      "https://vital-sync.replit.app"
+    ],
+    "deploymentType": "autoscale",
+    "hasSuccessfulBuild": true,
+    "isDeployed": true,
+    "primaryUrl": "https://vitalsyncify.com",
+    "success": true,
+    "visibility": "public",
+    "deployment_id": null,
+    "source_commit": null
+  },
+  "schemas": [
+    {
+      "environment": "development",
+      "status": "VERIFIED_SCHEMA_ONLY",
+      "tables": [
+        "analytics_events",
+        "badges",
+        "boss_battles",
+        "challenge_days",
+        "challenges",
+        "coach_messages",
+        "daily_reward",
+        "directives",
+        "expo_push_tokens",
+        "meal_checkins",
+        "meals",
+        "missions",
+        "onboarding",
+        "profile",
+        "push_subscriptions",
+        "recovery_logs",
+        "squads",
+        "user_goals",
+        "user_squad",
+        "water_logs",
+        "workouts"
+      ],
+      "columns": [
+        {
+          "table": "directives",
+          "column": "primary_mission_id",
+          "nullable": "YES"
+        },
+        {
+          "table": "directives",
+          "column": "user_id",
+          "nullable": "NO"
+        },
+        {
+          "table": "missions",
+          "column": "directive_id",
+          "nullable": "YES"
+        },
+        {
+          "table": "missions",
+          "column": "is_primary",
+          "nullable": "NO"
+        },
+        {
+          "table": "missions",
+          "column": "user_id",
+          "nullable": "YES"
+        },
+        {
+          "table": "profile",
+          "column": "clerk_id",
+          "nullable": "YES"
+        },
+        {
+          "table": "squads",
+          "column": "privacy",
+          "nullable": "NO"
+        },
+        {
+          "table": "user_squad",
+          "column": "role",
+          "nullable": "NO"
+        },
+        {
+          "table": "user_squad",
+          "column": "user_id",
+          "nullable": "YES"
+        }
+      ],
+      "indexes": [
+        {
+          "name": "directives_user_date_unique",
+          "definition": "CREATE UNIQUE INDEX directives_user_date_unique ON public.directives USING btree (user_id, date)"
+        },
+        {
+          "name": "missions_primary_user_date_unique",
+          "definition": "CREATE UNIQUE INDEX missions_primary_user_date_unique ON public.missions USING btree (user_id, date) WHERE ((user_id IS NOT NULL) AND (is_primary = true))"
+        },
+        {
+          "name": "user_squad_one_active_per_user_idx",
+          "definition": "CREATE UNIQUE INDEX user_squad_one_active_per_user_idx ON public.user_squad USING btree (user_id) WHERE ((user_id IS NOT NULL) AND (status = 'active'::text))"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "badges_user_id_not_null_ck",
+          "table": "badges",
+          "validated": false,
+          "definition": "CHECK ((user_id IS NOT NULL)) NOT VALID"
+        },
+        {
+          "name": "challenge_days_challenge_id_fkey",
+          "table": "challenge_days",
+          "validated": true,
+          "definition": "FOREIGN KEY (challenge_id) REFERENCES challenges(id)"
+        },
+        {
+          "name": "coach_messages_user_id_not_null_ck",
+          "table": "coach_messages",
+          "validated": false,
+          "definition": "CHECK ((user_id IS NOT NULL)) NOT VALID"
+        },
+        {
+          "name": "daily_reward_user_id_not_null_ck",
+          "table": "daily_reward",
+          "validated": false,
+          "definition": "CHECK ((user_id IS NOT NULL)) NOT VALID"
+        },
+        {
+          "name": "meal_checkins_meal_id_fkey",
+          "table": "meal_checkins",
+          "validated": true,
+          "definition": "FOREIGN KEY (meal_id) REFERENCES meals(id)"
+        },
+        {
+          "name": "meal_checkins_user_id_not_null_ck",
+          "table": "meal_checkins",
+          "validated": false,
+          "definition": "CHECK ((user_id IS NOT NULL)) NOT VALID"
+        },
+        {
+          "name": "meals_user_id_not_null_ck",
+          "table": "meals",
+          "validated": false,
+          "definition": "CHECK ((user_id IS NOT NULL)) NOT VALID"
+        },
+        {
+          "name": "missions_directive_id_fkey",
+          "table": "missions",
+          "validated": true,
+          "definition": "FOREIGN KEY (directive_id) REFERENCES directives(id)"
+        },
+        {
+          "name": "missions_user_id_not_null_ck",
+          "table": "missions",
+          "validated": false,
+          "definition": "CHECK ((user_id IS NOT NULL)) NOT VALID"
+        },
+        {
+          "name": "profile_clerk_id_not_null_ck",
+          "table": "profile",
+          "validated": false,
+          "definition": "CHECK ((clerk_id IS NOT NULL)) NOT VALID"
+        },
+        {
+          "name": "push_subscriptions_user_id_not_null_ck",
+          "table": "push_subscriptions",
+          "validated": false,
+          "definition": "CHECK ((user_id IS NOT NULL)) NOT VALID"
+        },
+        {
+          "name": "recovery_logs_user_id_not_null_ck",
+          "table": "recovery_logs",
+          "validated": false,
+          "definition": "CHECK ((user_id IS NOT NULL)) NOT VALID"
+        },
+        {
+          "name": "squads_join_method_allowed_ck",
+          "table": "squads",
+          "validated": true,
+          "definition": "CHECK ((join_method = ANY (ARRAY['open'::text, 'invite'::text, 'code'::text])))"
+        },
+        {
+          "name": "squads_privacy_allowed_ck",
+          "table": "squads",
+          "validated": true,
+          "definition": "CHECK ((privacy = ANY (ARRAY['public'::text, 'private'::text])))"
+        },
+        {
+          "name": "squads_status_allowed_ck",
+          "table": "squads",
+          "validated": true,
+          "definition": "CHECK ((status = ANY (ARRAY['active'::text, 'archived'::text])))"
+        },
+        {
+          "name": "user_goals_user_id_not_null_ck",
+          "table": "user_goals",
+          "validated": false,
+          "definition": "CHECK ((user_id IS NOT NULL)) NOT VALID"
+        },
+        {
+          "name": "user_squad_role_allowed_ck",
+          "table": "user_squad",
+          "validated": true,
+          "definition": "CHECK ((role = ANY (ARRAY['owner'::text, 'admin'::text, 'member'::text])))"
+        },
+        {
+          "name": "user_squad_squad_id_fkey",
+          "table": "user_squad",
+          "validated": true,
+          "definition": "FOREIGN KEY (squad_id) REFERENCES squads(id)"
+        },
+        {
+          "name": "user_squad_status_allowed_ck",
+          "table": "user_squad",
+          "validated": true,
+          "definition": "CHECK ((status = ANY (ARRAY['active'::text, 'inactive'::text])))"
+        },
+        {
+          "name": "user_squad_user_id_not_null_ck",
+          "table": "user_squad",
+          "validated": false,
+          "definition": "CHECK ((user_id IS NOT NULL)) NOT VALID"
+        },
+        {
+          "name": "water_logs_user_id_not_null_ck",
+          "table": "water_logs",
+          "validated": false,
+          "definition": "CHECK ((user_id IS NOT NULL)) NOT VALID"
+        },
+        {
+          "name": "workouts_user_id_not_null_ck",
+          "table": "workouts",
+          "validated": false,
+          "definition": "CHECK ((user_id IS NOT NULL)) NOT VALID"
+        }
+      ]
+    },
+    {
+      "environment": "production",
+      "status": "VERIFIED_SCHEMA_ONLY",
+      "tables": [
+        "analytics_events",
+        "badges",
+        "boss_battles",
+        "challenge_days",
+        "challenges",
+        "coach_messages",
+        "daily_reward",
+        "expo_push_tokens",
+        "meal_checkins",
+        "meals",
+        "missions",
+        "onboarding",
+        "profile",
+        "push_subscriptions",
+        "recovery_logs",
+        "squads",
+        "user_goals",
+        "user_squad",
+        "water_logs",
+        "workouts"
+      ],
+      "columns": [
+        {
+          "table": "missions",
+          "column": "user_id",
+          "nullable": "YES"
+        },
+        {
+          "table": "profile",
+          "column": "clerk_id",
+          "nullable": "YES"
+        },
+        {
+          "table": "squads",
+          "column": "privacy",
+          "nullable": "NO"
+        },
+        {
+          "table": "user_squad",
+          "column": "role",
+          "nullable": "NO"
+        },
+        {
+          "table": "user_squad",
+          "column": "user_id",
+          "nullable": "YES"
+        }
+      ],
+      "indexes": null,
+      "constraints": null
+    }
+  ],
+  "tests": {
+    "verified_at": "2026-10-20T06:27:15.490Z",
+    "passed": 44,
+    "failed": 0,
+    "source_inventory_sha256": "8c11a9a002ace101a3139207f209c6533f0ec98031b463ed243268296ffba86c",
+    "suites": [
+      {
+        "path": "artifacts/api-server/src/lib/__tests__/reminderScheduler.test.ts",
+        "status": "passed",
+        "tests": 8
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/analytics.test.ts",
+        "status": "passed",
+        "tests": 3
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/daily-reward.test.ts",
+        "status": "passed",
+        "tests": 4
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/missions.test.ts",
+        "status": "passed",
+        "tests": 1
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/push.test.ts",
+        "status": "passed",
+        "tests": 3
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/router-auth.test.ts",
+        "status": "passed",
+        "tests": 4
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/squad-visibility.test.ts",
+        "status": "passed",
+        "tests": 5
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/squads.test.ts",
+        "status": "passed",
+        "tests": 4
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/workouts.test.ts",
+        "status": "passed",
+        "tests": 3
+      },
+      {
+        "path": "artifacts/api-server/src/middlewares/__tests__/requireAuth.test.ts",
+        "status": "passed",
+        "tests": 4
+      },
+      {
+        "path": "artifacts/api-server/src/services/__tests__/directives-service.test.ts",
+        "status": "passed",
+        "tests": 1
+      },
+      {
+        "path": "artifacts/api-server/src/services/__tests__/directives.test.ts",
+        "status": "passed",
+        "tests": 4
+      }
+    ]
+  }
+}

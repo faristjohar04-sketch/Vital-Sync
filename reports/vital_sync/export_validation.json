@@ -1,0 +1,122 @@
+{
+  "verified_at": "2026-10-20T06:39:55.410Z",
+  "status": "PASSED",
+  "schema_validation": "PASSED",
+  "evidence_validation": "PASSED",
+  "output_secret_scan": {
+    "status": "PASSED_SCOPED_PATTERNS",
+    "inspected_files": [
+      "vital_sync_current_product_state.json",
+      "reports/vital_sync/Vital_Sync_Current_Product_State.md",
+      "scripts/product-state/observations.json",
+      "scripts/product-state/reviewed-evidence.json",
+      "scripts/product-state/historical-baseline.json"
+    ],
+    "limitation": "Output-only pattern scan; not proof of application-wide absence of credentials."
+  },
+  "repeat_runs": 2,
+  "identical_semantic_digest": true,
+  "identical_product_connection_roadmap_claim_statuses": true,
+  "byte_identical_expected": false,
+  "timestamp_note": "Clock fields change; semantic digest excludes clock-only fields and the pinned historical delta.",
+  "semantic_sha256": "1f1a6f537b67f8e0f5b0c68e42aaf3354a579a4915ebd5998a570004955e63ce",
+  "source_inventory_sha256": "8c11a9a002ace101a3139207f209c6533f0ec98031b463ed243268296ffba86c",
+  "exporter_unit_tests": {
+    "passed": 17,
+    "failed": 0
+  },
+  "product_unit_tests": {
+    "verified_at": "2026-10-20T06:27:15.490Z",
+    "passed": 44,
+    "failed": 0,
+    "source_inventory_sha256": "8c11a9a002ace101a3139207f209c6533f0ec98031b463ed243268296ffba86c",
+    "suites": [
+      {
+        "path": "artifacts/api-server/src/lib/__tests__/reminderScheduler.test.ts",
+        "status": "passed",
+        "tests": 8
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/analytics.test.ts",
+        "status": "passed",
+        "tests": 3
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/daily-reward.test.ts",
+        "status": "passed",
+        "tests": 4
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/missions.test.ts",
+        "status": "passed",
+        "tests": 1
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/push.test.ts",
+        "status": "passed",
+        "tests": 3
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/router-auth.test.ts",
+        "status": "passed",
+        "tests": 4
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/squad-visibility.test.ts",
+        "status": "passed",
+        "tests": 5
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/squads.test.ts",
+        "status": "passed",
+        "tests": 4
+      },
+      {
+        "path": "artifacts/api-server/src/routes/__tests__/workouts.test.ts",
+        "status": "passed",
+        "tests": 3
+      },
+      {
+        "path": "artifacts/api-server/src/middlewares/__tests__/requireAuth.test.ts",
+        "status": "passed",
+        "tests": 4
+      },
+      {
+        "path": "artifacts/api-server/src/services/__tests__/directives-service.test.ts",
+        "status": "passed",
+        "tests": 1
+      },
+      {
+        "path": "artifacts/api-server/src/services/__tests__/directives.test.ts",
+        "status": "passed",
+        "tests": 4
+      }
+    ],
+    "source_still_matches": true,
+    "scope": "Mocked development unit tests; not live delivery, physical-device or production verification."
+  },
+  "files": {
+    "vital_sync_current_product_state.json": {
+      "sha256": "b50ec2db8dad7279340a1d0adf982f827e3d02ae11e0a2676c359aa405cd6104",
+      "bytes": 159954
+    },
+    "reports/vital_sync/Vital_Sync_Current_Product_State.md": {
+      "sha256": "af1827f00040e122776b98d807141ff689b5ec099a83ca8530dcab675b94ae6c",
+      "bytes": 51516
+    },
+    "scripts/product-state/observations.json": {
+      "sha256": "eaf9938fc05bf5236b00606e9513ff6238d3d49578050b66d0617004b53937e3",
+      "bytes": 10644
+    },
+    "scripts/product-state/reviewed-evidence.json": {
+      "sha256": "d0e1d3fe9d1b2a2049e768993ef0b88dc76e2119e031976dfa2ee5db6e73a733",
+      "bytes": 7725
+    },
+    "scripts/product-state/historical-baseline.json": {
+      "sha256": "9d8f6731b516a4cb8c3d0fbcb5a28d18d59f80383a3e1669a73160538734df89",
+      "bytes": 1307
+    }
+  },
+  "product_runtime_modified_by_exporter": false,
+  "database_access_by_exporter": false
+}

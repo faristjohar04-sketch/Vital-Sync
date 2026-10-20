@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:vital-sync:product-state:1.0.0",
+  "title": "Vital Sync authoritative source product-state handoff",
+  "type": "object",
+  "required": ["schema_version", "exporter_version", "generated_at", "source", "freshness", "product", "connections", "security", "production", "development", "roadmap", "claim_safety", "blockers", "historical_findings", "state_delta", "evidence_summary", "handoff", "semantic_sha256"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "exporter_version": {"const": "1.0.0"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "semantic_sha256": {"$ref": "#/$defs/hash"},
+    "source": {
+      "type": "object",
+      "required": ["type", "environment", "git_commit", "git_branch", "deployment_identifier", "application_version", "product_inventory_sha256", "inspected_file_count", "dirty_product_paths", "verification_method", "audit_seal"],
+      "properties": {
+        "type": {"const": "replit_current_source"},
+        "environment": {"const": "development"},
+        "git_commit": {"type": ["string", "null"]},
+        "git_branch": {"type": ["string", "null"]},
+        "deployment_identifier": {"type": ["string", "null"]},
+        "product_inventory_sha256": {"$ref": "#/$defs/hash"},
+        "inspected_file_count": {"type": "integer"},
+        "dirty_product_paths": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "freshness": {
+      "type": "object",
+      "required": ["status", "scope", "verified_at", "human_audit_at", "source_age_hours", "confidence", "rule"],
+      "properties": {
+        "status": {"enum": ["CURRENT_VERIFIED", "LIKELY_CURRENT", "STALE", "UNKNOWN", "CONFLICTING"]},
+        "scope": {"const": "SOURCE STATE ONLY"},
+        "verified_at": {"type": "string", "format": "date-time"},
+        "human_audit_at": {"type": "string", "format": "date-time"},
+        "confidence": {"$ref": "#/$defs/confidence"}
+      }
+    },
+    "product": {"type": "object", "minProperties": 35, "additionalProperties": {"$ref": "#/$defs/area"}},
+    "connections": {"type": "array", "minItems": 20, "items": {"$ref": "#/$defs/connection"}},
+    "security": {"type": "object", "required": ["scope", "authentication", "route_ownership", "cross_user_isolation", "squad_authentication", "squad_privacy", "database_ownership", "production_constraint_state", "secret_exposure", "known_limitations"]},
+    "production": {
+      "type": "object",
+      "required": ["observed_at", "observations_status", "deployment_matches_current_source", "feature_runtime_verification", "migration_0002", "migration_0003", "schema_observations"],
+      "properties": {
+        "observed_at": {"type": "string", "format": "date-time"},
+        "feature_runtime_verification": {"enum": ["NOT_VERIFIED", "PRODUCTION_VERIFIED", "UNKNOWN"]},
+        "migration_0002": {"enum": ["APPLIED", "NOT_APPLIED", "UNKNOWN", "BLOCKED"]},
+        "migration_0003": {"enum": ["APPLIED", "NOT_APPLIED", "UNKNOWN", "BLOCKED"]}
+      }
+    },
+    "development": {"type": "object", "required": ["schema_status", "observed_at", "migration_0002", "migration_0003"]},
+    "roadmap": {"type": "object", "minProperties": 8, "additionalProperties": {"type": "object", "required": ["status", "evidence_area", "production_status", "note"], "properties": {"status": {"enum": ["NOT_STARTED", "IN_PROGRESS", "IMPLEMENTED", "VERIFIED", "BLOCKED", "DEFERRED", "UNKNOWN"]}}}},
+    "claim_safety": {"type": "object", "required": ["safe", "qualifier_required", "unsafe"], "additionalProperties": {"type": "array", "items": {"type": "object", "required": ["claim", "evidence_areas", "qualification", "current_evidence_verified", "scope"]}}},
+    "blockers": {"type": "array", "items": {"type": "object", "required": ["id", "active", "evidence", "summary"]}},
+    "historical_findings": {"type": "array"},
+    "state_delta": {"type": "object", "required": ["compared_to", "areas"]},
+    "evidence_summary": {"type": "object", "required": ["areas_audited", "connections_audited", "source_status_counts", "tests", "output_secret_scan", "no_product_code_modified", "no_database_modified"]},
+    "handoff": {"type": "object", "required": ["authority", "consumer_rule", "chain", "workflow_03", "stop_condition"]}
+  },
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "confidence": {"enum": ["HIGH", "MEDIUM", "LOW"]},
+    "status": {"enum": ["IMPLEMENTED", "PARTIAL", "MISSING", "BROKEN", "PROTOTYPE", "BLOCKED", "UNKNOWN", "IMPLEMENTED_NOT_PRODUCTION_VERIFIED"]},
+    "evidence": {
+      "type": "object",
+      "required": ["type", "path", "symbol", "reason", "line", "sha256", "reviewed_sha256", "verified"],
+      "properties": {
+        "type": {"const": "source_file"},
+        "path": {"type": "string", "pattern": "^(artifacts|lib)/"},
+        "symbol": {"type": "string"},
+        "reason": {"type": "string"},
+        "line": {"type": ["integer", "null"]},
+        "sha256": {"anyOf": [{"$ref": "#/$defs/hash"}, {"type": "null"}]},
+        "reviewed_sha256": {"anyOf": [{"$ref": "#/$defs/hash"}, {"type": "null"}]},
+        "verified": {"type": "boolean"}
+      }
+    },
+    "area": {
+      "type": "object",
+      "required": ["id", "source_status", "audited_status", "summary", "confidence", "verification_method", "requires_reaudit", "evidence", "production_status", "production_evidence"],
+      "properties": {
+        "source_status": {"$ref": "#/$defs/status"},
+        "audited_status": {"$ref": "#/$defs/status"},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "requires_reaudit": {"type": "boolean"},
+        "production_status": {"enum": ["NOT_VERIFIED", "PRODUCTION_VERIFIED", "BLOCKED", "UNKNOWN"]},
+        "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}},
+        "production_evidence": {"type": "array"}
+      }
+    },
+    "connection": {
+      "type": "object",
+      "required": ["id", "from", "to", "status", "audited_status", "summary", "confidence", "verification_method", "requires_reaudit", "evidence"],
+      "properties": {
+        "status": {"enum": ["CONNECTED", "PARTIAL", "MISSING", "BROKEN", "UNKNOWN"]},
+        "confidence": {"$ref": "#/$defs/confidence"},
+        "requires_reaudit": {"type": "boolean"},
+        "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}}
+      }
+    }
+  }
+}

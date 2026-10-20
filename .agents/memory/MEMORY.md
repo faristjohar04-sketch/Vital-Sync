@@ -23,3 +23,4 @@
 - [Expo browser Clerk limitation](expo-browser-clerk-limitation.md) — legacy development cookies can prevent Clerk loading in browser previews; never fabricate a signed-in session.
 - [Mission confirmation feedback](mission-confirmation-policy.md) — request failure does not prove work was lost; offer a retry and reserve success cues for confirmation.
 - [Controlled browser web push](controlled-browser-web-push.md) — incognito Chrome rejects real push subscriptions even with granted permission; delivery needs a normal profile.
+- [Product-state authority](product-state-authority.md) — current source outranks stale mirrors, but never substitutes for production verification or authorizes product changes.
