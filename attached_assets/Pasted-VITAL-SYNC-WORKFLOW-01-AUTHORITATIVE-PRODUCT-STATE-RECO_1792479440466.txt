@@ -1,0 +1,1077 @@
+VITAL SYNC — WORKFLOW 01
+AUTHORITATIVE PRODUCT-STATE RECONCILIATION
+
+You are working on the EXISTING Vital Sync Workflow 01:
+Product + Competition Intelligence.
+
+This is a reconciliation task.
+
+DO NOT modify the Vital Sync application.
+
+DO NOT implement product features.
+
+DO NOT modify Replit.
+
+DO NOT modify Workflow 02.
+
+DO NOT modify Workflow 03.
+
+DO NOT redesign Workflow 01.
+
+The objective is to make Workflow 01 consume the new authoritative
+Replit product-state handoff and replace stale product assumptions with
+current verified source truth.
+
+==================================================
+1. NEW AUTHORITATIVE INPUT
+==================================================
+
+A new authoritative Replit product-state export now exists:
+
+vital_sync_current_product_state.json
+
+It was generated directly from the current Replit source.
+
+Its freshness classification is:
+
+CURRENT_VERIFIED
+
+Its scope is:
+
+SOURCE STATE ONLY
+
+Source commit:
+
+cd600b884994a58887c0b9ad9a2e246ed8a02931
+
+Branch:
+
+main
+
+Generated:
+
+2026-10-20T06:39:55.322Z
+
+The export explicitly distinguishes:
+
+SOURCE IMPLEMENTATION
+
+from:
+
+PRODUCTION VERIFICATION
+
+This distinction MUST be preserved.
+
+==================================================
+2. SOURCE PRIORITY RULE
+==================================================
+
+Workflow 01 must use this priority model for CURRENT PRODUCT STATE:
+
+PRIORITY 1
+Current authoritative Replit product-state export
+when freshness = CURRENT_VERIFIED
+
+PRIORITY 2
+Newer directly verified current-source audit
+
+PRIORITY 3
+Current Git/repository source inspection
+
+PRIORITY 4
+Previous Workflow 01 report
+
+PRIORITY 5
+Historical product/competition reports
+
+An older GitHub mirror MUST NOT override a newer CURRENT_VERIFIED
+Replit export.
+
+Competition intelligence remains separately sourced from current
+external research.
+
+==================================================
+3. DO NOT CONFUSE PRODUCT TRUTH WITH MARKET TRUTH
+==================================================
+
+Workflow 01 has two separate responsibilities:
+
+A. PRODUCT REALITY
+
+What Vital Sync actually implements.
+
+B. COMPETITIVE / MARKET INTELLIGENCE
+
+What competitors and the market are doing.
+
+The new Replit export is authoritative for A.
+
+It does NOT replace current external research for B.
+
+Maintain this separation.
+
+==================================================
+4. VERIFY THE EXPORT BEFORE TRUSTING IT
+==================================================
+
+Load:
+
+vital_sync_current_product_state.json
+
+Validate:
+
+- JSON parses
+- freshness exists
+- freshness = CURRENT_VERIFIED
+- source scope is SOURCE STATE ONLY
+- generated_at exists
+- source commit exists
+- evidence exists
+- statuses use expected vocabulary
+- no obvious malformed concatenated legacy export remains
+
+If validation fails:
+
+STOP.
+
+Return:
+
+AUTHORITATIVE PRODUCT STATE REJECTED
+
+with the exact reason.
+
+Do not silently fall back to stale product truth.
+
+==================================================
+5. CURRENT PRODUCT TRUTH TO RECONCILE
+==================================================
+
+Do not hardcode the following values merely because they are written in
+this prompt.
+
+Read them from the authoritative JSON and confirm them.
+
+The current audit indicates:
+
+IMPLEMENTED:
+
+authentication
+user scoping
+basic training
+nutrition
+recovery
+Alignment
+Directive Engine
+Directive → Mission
+missions
+XP
+streaks
+boss battles
+real Squad activity
+Squad authorization
+Squad privacy
+AI Coach
+web push
+mobile push
+mobile application
+
+PARTIAL:
+
+database integrity
+training depth
+nutrition intelligence
+recovery adaptation
+challenges
+Squad roles
+Squads overall
+AI Coach context
+analytics
+monetization
+adaptive intelligence
+ambient AI brief
+Keep the Promise
+
+MISSING:
+
+training load
+progressive overload
+personal records
+RPE
+Squad invites
+Squad challenges
+Apple Health
+wearables
+Performance Context
+
+Reconcile against the JSON itself.
+
+==================================================
+6. CRITICAL HISTORICAL CORRECTIONS
+==================================================
+
+Workflow 01 must explicitly re-evaluate these old findings:
+
+OLD:
+Squad routes are unauthenticated.
+
+CURRENT EXPECTED:
+RESOLVED IN SOURCE.
+
+OLD:
+Private Squad privacy is broken.
+
+CURRENT EXPECTED:
+RESOLVED IN SOURCE.
+
+OLD:
+Database integrity is entirely broken.
+
+CURRENT EXPECTED:
+SUPERSEDED.
+Security hardening exists in development/source, but production migration
+remains unapplied.
+
+OLD:
+Directive Engine is missing.
+
+CURRENT EXPECTED:
+RESOLVED IN SOURCE.
+
+OLD:
+Directive → Mission is missing.
+
+CURRENT EXPECTED:
+RESOLVED IN SOURCE.
+
+OLD:
+Analytics is missing.
+
+CURRENT EXPECTED:
+SUPERSEDED.
+Analytics foundation exists but remains partial.
+
+OLD:
+Per-user scoping is missing.
+
+CURRENT EXPECTED:
+RESOLVED IN SOURCE.
+
+Use the JSON evidence.
+
+Do not blindly trust these expected values if the authoritative export
+says otherwise.
+
+==================================================
+7. STAGE 3.25 CORRECTION
+==================================================
+
+This is critical.
+
+Workflow 01 must no longer recommend building:
+
+Alignment → Directive → Mission
+
+as if it does not exist.
+
+Current source evidence indicates:
+
+Alignment → Directive
+CONNECTED
+
+Directive → Mission
+CONNECTED
+
+Directive → Analytics
+CONNECTED
+
+Directive → AI Coach
+CONNECTED
+
+Stage 3.25 should therefore be represented as:
+
+SOURCE:
+IMPLEMENTED
+
+PRODUCTION:
+BLOCKED
+
+Do not classify Stage 3.25 as fully live.
+
+Production does not currently contain the required Directive schema.
+
+==================================================
+8. PRODUCTION REALITY
+==================================================
+
+Preserve these distinctions.
+
+Current authoritative export indicates:
+
+Production Directive migration-equivalent objects:
+NOT_APPLIED
+
+Production security migration-equivalent objects:
+NOT_APPLIED
+
+Therefore:
+
+Directive Engine may be IMPLEMENTED IN SOURCE
+
+while simultaneously:
+
+NOT VERIFIED / BLOCKED IN PRODUCTION.
+
+This is not a contradiction.
+
+Workflow 01 must model both dimensions.
+
+==================================================
+9. PRODUCTION BLOCKERS
+==================================================
+
+Read the blocker section from the authoritative export.
+
+Expected current blockers include:
+
+production_directive_schema_gap
+
+production_security_schema_gap
+
+A previous malformed Replit Publish SQL issue exists historically, but the
+current export classifies whether that blocker is:
+
+ACTIVE
+RESOLVED
+UNKNOWN
+
+Do not automatically state that the malformed SQL blocker still exists.
+
+If current state says UNKNOWN:
+
+report UNKNOWN.
+
+Do not convert UNKNOWN into BROKEN.
+
+==================================================
+10. ALIGNMENT REALITY
+==================================================
+
+Workflow 01 should now understand that Alignment is not merely a dashboard
+score.
+
+Current source evidence should be evaluated for:
+
+Training → Alignment
+
+Nutrition → Alignment
+
+Recovery → Alignment
+
+Alignment → Directive
+
+Directive → Mission
+
+Directive → AI Coach
+
+Directive → Analytics
+
+This is now the central Vital Sync product loop.
+
+Do not describe these connections as live production behavior unless
+production evidence supports it.
+
+==================================================
+11. AI COACH REALITY
+==================================================
+
+Do not classify AI Coach as missing.
+
+But do not overstate it either.
+
+Separate:
+
+AI Coach:
+IMPLEMENTED
+
+from:
+
+AI Coach Context:
+PARTIAL
+
+Current expected context includes:
+
+profile/onboarding
+XP
+level
+rank
+streak
+recent missions
+Directive
+saved Alignment snapshot
+
+Current expected missing context includes:
+
+detailed workout history
+sets/reps/load
+nutrition history
+recovery history
+PRs
+
+Therefore avoid describing Vital Sync as having a fully longitudinal
+fitness-aware AI Coach.
+
+==================================================
+12. SQUAD REALITY
+==================================================
+
+Do not classify Squads as:
+
+FAKE
+
+SIMULATED
+
+UNAUTHENTICATED
+
+or globally:
+
+BROKEN
+
+unless new evidence establishes that.
+
+Separate:
+
+Real Squad activity:
+IMPLEMENTED
+
+Authentication:
+IMPLEMENTED
+
+Private visibility:
+IMPLEMENTED
+
+Invites:
+MISSING
+
+Roles/admin management:
+PARTIAL
+
+Squad challenges:
+MISSING
+
+Overall Squads:
+PARTIAL
+
+==================================================
+13. TRAINING REALITY
+==================================================
+
+Do not use:
+
+TRAINING = MISSING
+
+Current source has basic session tracking.
+
+Correct conceptual distinction:
+
+Basic Training:
+IMPLEMENTED
+
+Training Depth:
+PARTIAL
+
+Training Load:
+MISSING
+
+Progressive Overload:
+MISSING
+
+PR Model:
+MISSING
+
+RPE:
+MISSING
+
+This distinction matters for competition comparisons.
+
+==================================================
+14. NUTRITION REALITY
+==================================================
+
+Current source supports:
+
+meal logging
+calories
+protein
+carbs
+fat
+hydration
+targets
+goal adherence
+Alignment integration
+
+But longitudinal/adaptive nutrition intelligence remains partial.
+
+Do not turn basic tracking into claims of adaptive nutrition coaching.
+
+==================================================
+15. RECOVERY REALITY
+==================================================
+
+Current recovery is manual.
+
+It includes:
+
+sleep input
+energy/readiness-type inputs
+soreness/stress/mobility
+bounded recovery scoring
+Alignment integration
+Directive influence
+
+It does NOT equal:
+
+wearable readiness
+HRV readiness
+sleep staging
+training-load recovery
+adaptive workout prescription
+
+Preserve this distinction.
+
+==================================================
+16. ANALYTICS REALITY
+==================================================
+
+Do not classify analytics as missing.
+
+Current foundation includes evidence for:
+
+event schema
+validation
+property allowlists
+anonymous identity
+authenticated identity
+session identity
+dedupe
+product events
+acquisition events
+Alignment events
+Directive events
+Mission events
+Squad events
+Coach events
+restricted export
+summary aggregation
+
+Remaining limitations include:
+
+process-local rate limiting
+no full cohort engine
+no automated retention purge
+incomplete privacy/retention enforcement
+
+Workflow 03 remains responsible for actual funnel/retention intelligence.
+
+==================================================
+17. CLAIM SAFETY
+==================================================
+
+Workflow 01 should expose product reality in a form Workflow 02 can safely
+consume.
+
+Expected SAFE source-supported territories include:
+
+Gamified consistency
+
+Track training, nutrition and recovery
+
+See how training, nutrition and recovery line up
+
+Expected QUALIFIER REQUIRED:
+
+Daily Directive based on Alignment
+because source implementation exists but production schema is blocked
+
+AI Coach knows your fitness context
+because context depth is partial
+
+Real Squad accountability
+because real activity exists but Squad depth is incomplete
+
+Expected UNSAFE:
+
+Adaptive workout programming
+
+Wearable-based readiness
+
+Again:
+
+derive this from the current JSON rather than hardcoding the prompt.
+
+==================================================
+18. COMPETITION RESEARCH
+==================================================
+
+After product reconciliation, perform the normal Workflow 01 competition
+research using the existing approved process.
+
+Do not skip current competitor research merely because product truth was
+updated.
+
+Recheck the established watchlist.
+
+Preserve the existing evidence/confidence rules.
+
+Do not count unchanged homepages as meaningful changes.
+
+Do not manufacture competitor changes.
+
+==================================================
+19. IMPORTANT STRATEGIC QUESTION
+==================================================
+
+Re-evaluate Vital Sync's differentiation now that the actual current source
+contains:
+
+Training
++
+Nutrition
++
+Recovery
+↓
+Alignment
+↓
+Directive
+↓
+Mission
+↓
+XP / Streak / Gamification
+
+Ask:
+
+Does the current market still leave meaningful whitespace for:
+
+ALIGNMENT-DRIVEN DAILY EXECUTION?
+
+Compare mechanisms, not marketing adjectives.
+
+Do not assume the answer is yes.
+
+Research it.
+
+==================================================
+20. MARKET THREATS
+==================================================
+
+Re-evaluate current threats from:
+
+Apple / Apple Health / Fitness
+Google / Fitbit / Gemini
+WHOOP
+Strava
+Freeletics
+Habitica
+and the existing Workflow 01 watchlist
+
+Add/remove competitors only according to Workflow 01's established
+criteria.
+
+Do not alter the watchlist merely for novelty.
+
+==================================================
+21. ROADMAP RECONCILIATION
+==================================================
+
+Update roadmap intelligence based on actual current product state.
+
+Expected direction:
+
+Analytics Hardening:
+IN PROGRESS
+
+Stage 3.25:
+IMPLEMENTED IN SOURCE / PRODUCTION BLOCKED
+
+Stage 3.5:
+IN PROGRESS / INCOMPLETE
+
+Stage 4 Apple Health:
+NOT STARTED
+
+Stage 5 Training Depth:
+NOT STARTED as a roadmap stage even though basic training exists
+
+Stage 6 Performance Context:
+NOT STARTED
+
+Stage 7 Adaptive Intelligence:
+PARTIAL / IN PROGRESS at bounded Directive level
+
+Stage 8 Keep the Promise:
+PARTIAL / IN PROGRESS at primitive capability level
+
+Do not interpret PARTIAL capability as authorization to skip prerequisite
+stages.
+
+==================================================
+22. BUILD-NOW RECOMMENDATIONS
+==================================================
+
+Workflow 01 must regenerate BUILD NOW recommendations.
+
+Do NOT carry forward:
+
+"Build Directive Engine"
+
+or:
+
+"Connect Alignment to Missions"
+
+if current source proves those are already implemented.
+
+Recommendations should reflect CURRENT gaps.
+
+However:
+
+do not automatically recommend Stage 3.5, Apple Health, Training Depth,
+Performance Context, etc.
+
+Use:
+
+product reality
++
+production blockers
++
+competitive evidence
++
+dependency order
+
+to determine recommendations.
+
+==================================================
+23. PRODUCTION FIRST
+==================================================
+
+Explicitly consider whether the highest-priority current task is now:
+
+getting the existing source implementation safely into production
+
+rather than:
+
+adding another major feature.
+
+Because:
+
+source capability ≠ production availability.
+
+Do not recommend expanding aggressively while critical existing source
+capabilities remain blocked from production unless evidence justifies it.
+
+==================================================
+24. REPORT VERSION
+==================================================
+
+Generate the next Workflow 01 report using the existing naming/version
+convention.
+
+This should be the next Brief after the latest existing Workflow 01 report.
+
+Do not overwrite historical reports.
+
+==================================================
+25. MACHINE-READABLE OUTPUT
+==================================================
+
+Update the existing Workflow 01 machine-readable intelligence output.
+
+It must include:
+
+product_source
+
+product_source_generated_at
+
+product_source_commit
+
+product_freshness
+
+product_scope
+
+production_verification_state
+
+product_state_summary
+
+resolved_stale_findings
+
+active_blockers
+
+competitive_changes
+
+market_threats
+
+opportunities
+
+build_now
+
+monitor
+
+do_not_build
+
+confidence
+
+==================================================
+26. DOWNSTREAM WORKFLOW 02 HANDOFF
+==================================================
+
+The output must make it impossible for Workflow 02 to accidentally revive
+old product claims.
+
+For example, Workflow 02 should be able to determine:
+
+Directive:
+IMPLEMENTED SOURCE / PRODUCTION BLOCKED
+
+not:
+
+MISSING
+
+Squad auth:
+IMPLEMENTED SOURCE / PRODUCTION NOT VERIFIED
+
+not:
+
+BROKEN
+
+Analytics:
+PARTIAL
+
+not:
+
+MISSING
+
+Training:
+IMPLEMENTED BASIC / DEPTH PARTIAL
+
+not:
+
+MISSING
+
+==================================================
+27. STALE-FINDING INVALIDATION
+==================================================
+
+Implement or verify a rule:
+
+A historical finding must not be carried into a new report merely because
+it existed previously.
+
+Before repeating an unresolved product finding:
+
+compare it against the newest authoritative product-state export.
+
+If contradicted by CURRENT_VERIFIED evidence:
+
+mark it:
+
+RESOLVED
+
+SUPERSEDED
+
+or:
+
+CHANGED
+
+Do not repeat it as current.
+
+==================================================
+28. PRODUCT SOURCE FRESHNESS GATE
+==================================================
+
+Workflow 01 must expose a visible freshness gate.
+
+If authoritative product state is:
+
+CURRENT_VERIFIED
+→ use it.
+
+LIKELY_CURRENT
+→ use with qualifier.
+
+STALE
+→ warn and restrict product recommendations.
+
+UNKNOWN
+→ restrict product recommendations.
+
+CONFLICTING
+→ surface conflict and do not silently choose.
+
+If both:
+
+CURRENT_VERIFIED Replit export
+
+and:
+
+older stale GitHub mirror
+
+exist:
+
+Replit export wins for current product state.
+
+==================================================
+29. DO NOT MODIFY THE REPLIT EXPORT
+==================================================
+
+Workflow 01 is a CONSUMER.
+
+Do not rewrite:
+
+vital_sync_current_product_state.json
+
+Do not "correct" it silently.
+
+If Workflow 01 finds a contradiction:
+
+report:
+
+PRODUCT SOURCE CONFLICT
+
+with evidence.
+
+The authoritative export should be regenerated from Replit separately.
+
+==================================================
+30. VALIDATION
+==================================================
+
+Before finalizing the new Workflow 01 report, verify:
+
+- current Replit export was actually consumed
+- commit recorded correctly
+- freshness recorded correctly
+- source/production distinction preserved
+- Stage 3.25 not called missing
+- Squad auth not called broken
+- Squad privacy not called broken
+- analytics not called missing
+- user scoping not called missing
+- training not globally called missing
+- Apple Health still correctly missing
+- Performance Context still correctly missing
+- production schema blockers preserved
+- old stale findings explicitly reconciled
+
+==================================================
+31. REQUIRED FINAL REPORT
+==================================================
+
+Return:
+
+WORKFLOW 01
+AUTHORITATIVE PRODUCT-REALITY RECONCILIATION REPORT
+
+Include:
+
+1. Authoritative product source consumed
+2. Source commit
+3. Freshness
+4. Scope
+5. Previous stale product source
+6. Stale findings removed
+7. Stale findings superseded
+8. Current implemented areas
+9. Current partial areas
+10. Current missing areas
+11. Current production blockers
+12. Stage 3.25 status
+13. Squad status
+14. AI Coach status
+15. Analytics status
+16. Training status
+17. Wearable status
+18. Updated competitor findings
+19. Meaningful competitor changes
+20. Updated differentiation assessment
+21. Updated market threats
+22. Updated BUILD NOW
+23. Updated MONITOR
+24. Updated DO NOT BUILD
+25. Workflow 02 handoff status
+26. New report filename
+27. Machine-readable output filename
+28. Files changed
+
+Then explicitly answer:
+
+A. Is Workflow 01 now using the October 20 CURRENT_VERIFIED Replit product
+state?
+
+B. Can an older stale GitHub snapshot override it?
+
+C. Is Stage 3.25 still being incorrectly reported as missing?
+
+D. Are Squad authentication/privacy still incorrectly reported as broken?
+
+E. Is Analytics still incorrectly reported as missing?
+
+F. Does the report distinguish source implementation from production
+availability?
+
+G. What is the single highest-priority BUILD NOW recommendation after the
+reconciliation?
+
+H. Has Vital Sync's differentiation changed now that
+Alignment → Directive → Mission is confirmed implemented in source?
+
+I. Is the resulting report safe to hand to Workflow 02?
+
+==================================================
+32. GIT SAFETY
+==================================================
+
+Before editing:
+
+inspect git status.
+
+Do not overwrite or commit unrelated existing modifications.
+
+Only modify Workflow 01 files required for this reconciliation.
+
+Do not modify Workflow 02/03.
+
+Do not modify unrelated content workflows.
+
+Do not push unless explicitly authorized.
+
+At completion report:
+
+files modified
+files created
+files intentionally untouched
+whether a commit was created
+whether anything was pushed
+
+==================================================
+33. STOP CONDITION
+==================================================
+
+After:
+
+- validating the authoritative Replit export
+- reconciling current product reality
+- refreshing competition intelligence
+- generating the new Workflow 01 report
+- updating machine-readable output
+- validating downstream handoff
+- returning the reconciliation report
+
+STOP.
+
+Do not run Workflow 02 automatically.
+
+Do not run Workflow 03.
+
+Do not modify Replit.
+
+Do not implement product recommendations.
+
+Wait for approval.
