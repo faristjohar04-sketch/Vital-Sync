@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Shield } from "lucide-react";
 import {
   ClerkProvider, SignIn, SignUp, Show, useClerk, useUser,
@@ -124,18 +124,74 @@ function AuthLogo() {
   );
 }
 
+const CLERK_LOAD_FALLBACK_MS = 1000;
+
+function useClerkLoadTimedOut(delayMs = CLERK_LOAD_FALLBACK_MS): boolean {
+  const { isLoaded } = useUser();
+  const [timedOut, setTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (isLoaded) {
+      setTimedOut(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setTimedOut(true);
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [isLoaded, delayMs]);
+
+  return !isLoaded && timedOut;
+}
+
+function ClerkUnavailableNotice() {
+  return (
+    <div className="w-full rounded-2xl border border-[#22222e] bg-[#0e0e17] p-6 text-center space-y-3">
+      <p className="text-sm font-bold uppercase tracking-wider text-white">
+        Authentication unavailable in preview
+      </p>
+      <p className="text-xs text-[#9c9ca8] leading-relaxed">
+        Clerk failed to initialize in this development environment. Reload to retry, or explore the app via the live demo.
+      </p>
+      <div className="flex items-center justify-center gap-3 pt-1">
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="px-4 py-2 rounded-lg bg-[#1a1a26] border border-[#22222e] text-xs font-bold uppercase tracking-wider text-white hover:border-[#00e640]/40 transition-colors"
+        >
+          Retry
+        </button>
+        <Link
+          href="/demo"
+          className="px-4 py-2 rounded-lg bg-[#00e640] text-xs font-black uppercase tracking-wider text-black hover:bg-[#00e640]/90 transition-colors"
+        >
+          Try Live Demo
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 function SignInPage() {
+  const clerkTimedOut = useClerkLoadTimedOut();
+
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-8 relative">
       <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 blur-[100px] rounded-full pointer-events-none" />
       <div className="w-full max-w-[440px] flex flex-col items-center gap-3 z-10">
         <AuthLogo />
-        <SignIn
-          routing="path"
-          path={`${basePath}/login`}
-          signUpUrl={`${basePath}/signup`}
-          fallbackRedirectUrl={`${basePath}/dashboard`}
-        />
+        {clerkTimedOut ? (
+          <ClerkUnavailableNotice />
+        ) : (
+          <SignIn
+            routing="path"
+            path={`${basePath}/login`}
+            signUpUrl={`${basePath}/signup`}
+            fallbackRedirectUrl={`${basePath}/dashboard`}
+          />
+        )}
         <div className="text-center">
           <span className="text-[11px] text-muted-foreground uppercase tracking-widest font-bold">
             Just browsing?{" "}
@@ -150,17 +206,23 @@ function SignInPage() {
 }
 
 function SignUpPage() {
+  const clerkTimedOut = useClerkLoadTimedOut();
+
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-8 relative">
       <div className="absolute bottom-0 left-0 w-96 h-96 bg-primary/10 blur-[100px] rounded-full pointer-events-none" />
       <div className="w-full max-w-[440px] flex flex-col items-center gap-3 z-10">
         <AuthLogo />
-        <SignUp
-          routing="path"
-          path={`${basePath}/signup`}
-          signInUrl={`${basePath}/login`}
-          fallbackRedirectUrl={`${basePath}/dashboard`}
-        />
+        {clerkTimedOut ? (
+          <ClerkUnavailableNotice />
+        ) : (
+          <SignUp
+            routing="path"
+            path={`${basePath}/signup`}
+            signInUrl={`${basePath}/login`}
+            fallbackRedirectUrl={`${basePath}/dashboard`}
+          />
+        )}
       </div>
     </div>
   );
@@ -261,6 +323,20 @@ function AnalyticsRouteTracker() {
 // ── Route guards ──────────────────────────────────────────────────────────────
 
 function HomeRedirect() {
+  const { isLoaded } = useUser();
+  const clerkTimedOut = useClerkLoadTimedOut();
+
+  if (!isLoaded) {
+    if (clerkTimedOut) {
+      return <LandingPage />;
+    }
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-7 h-7 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   return (
     <>
       <Show when="signed-in"><Redirect to="/dashboard" /></Show>
